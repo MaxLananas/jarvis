@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down.js';
-import Minus from 'lucide-react/dist/esm/icons/minus.js';
-import Search from 'lucide-react/dist/esm/icons/search.js';
-import Square from 'lucide-react/dist/esm/icons/square.js';
-import X from 'lucide-react/dist/esm/icons/x.js';
+import {
+  ChevronDown,
+  Minus,
+  Search,
+  Square,
+  X,
+} from 'lucide-react';
 import Brain from '@tabler/icons-react/icons/IconBrain';
 import Monitor from '@tabler/icons-react/icons/IconDeviceDesktop';
 import FileText from '@tabler/icons-react/icons/IconFileText';
 import Command from '@tabler/icons-react/icons/IconFlask';
 import GitBranch from '@tabler/icons-react/icons/IconGitPullRequest';
+import HomeIcon from '@tabler/icons-react/icons/IconHome';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles.js';
 import LayoutDashboard from '@tabler/icons-react/icons/IconLayoutDashboard';
 import ListTodo from '@tabler/icons-react/icons/IconListCheck';
 import MessageSquare from '@tabler/icons-react/icons/IconMessage';
@@ -72,6 +76,7 @@ export default function App() {
   const [reduced, setReduced] = useState(false);
   const [pendingNote, setPendingNote] = useState<string | null>(null);
   const [chatSeed, setChatSeed] = useState<string | null>(null);
+  const [corbelPage, setCorbelPage] = useState<'dashboard' | 'tasks' | 'today' | 'settings'>('dashboard');
   const toastId = useRef(1);
   const [loadError, setLoadError] = useState<string | null>(null);
   const motionReduced = useReducedMotion();
@@ -192,7 +197,60 @@ export default function App() {
 
   return (
     <>
-      <div className="titlebar" style={view === 'home' ? { display: 'none' } : undefined}>
+      {view !== 'home' ? (
+        <div className="cb" data-theme="dark" data-palette="mono" style={{ position: 'fixed', inset: 0, zIndex: 70, pointerEvents: 'none', background: 'transparent' }}>
+          <header className="cb-topbar" style={{ pointerEvents: 'auto', background: 'rgba(11,11,11,0.88)', backdropFilter: 'blur(16px)', padding: '14px 28px 12px' }}>
+            <button className="cb-brand" data-tauri-drag-region onClick={() => { setCorbelPage('dashboard'); setView('home'); }}>
+              <span className="cb-brand-mark"><Sparkles size={19} /></span>
+              <span>
+                <span className="cb-brand-name">Corbel</span>
+                <span className="cb-brand-sub" style={{ display: 'block' }}>Jarvis · {system?.hostname || 'this PC'}</span>
+              </span>
+            </button>
+            <nav className="cb-tabs" aria-label="Sections">
+              <button className={`cb-tab ${corbelPage === 'dashboard' ? 'on' : ''}`} onClick={() => { setCorbelPage('dashboard'); setView('home'); }} aria-current={corbelPage === 'dashboard' ? 'page' : undefined}>
+                <LayoutDashboard size={15} /> Dashboard
+              </button>
+              <button className={`cb-tab ${corbelPage === 'tasks' ? 'on' : ''}`} onClick={() => { setCorbelPage('tasks'); setView('home'); }} aria-current={corbelPage === 'tasks' ? 'page' : undefined}>
+                <ListTodo size={15} /> Tasks{(dashboard?.counts?.open ?? 0) > 0 ? <span className="cnt">{dashboard.counts.open}</span> : null}
+              </button>
+              <button className={`cb-tab ${corbelPage === 'today' ? 'on' : ''}`} onClick={() => { setCorbelPage('today'); setView('home'); }} aria-current={corbelPage === 'today' ? 'page' : undefined}>
+                <HomeIcon size={15} /> Today
+              </button>
+              <button className="cb-tab" onClick={() => setView('chat')} title="Ask Jarvis">
+                <Sparkles size={15} /> Ask Jarvis
+              </button>
+            </nav>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button className="cb-btn cb-btn-sm" onClick={() => setPaletteOpen(true)} title="Search everything (Ctrl K)">
+                <Search size={14} /> Search <span className="cb-kbd">Ctrl K</span>
+              </button>
+              <button className="cb-avatar-chip" onClick={() => setView('settings')} title="Settings" aria-label="Settings">
+                <span className="cb-av" style={{ width: 36, height: 36, fontSize: 12.5, ['--h' as any]: 42 }}>MX</span>
+              </button>
+              <div className="cb-winbtns">
+                <button className="cb-winbtn" onClick={() => win.minimize()} aria-label="Minimize"><Minus size={15} /></button>
+                <button className="cb-winbtn" onClick={() => win.toggleMaximize()} aria-label="Maximize"><Square size={11} /></button>
+                <button className="cb-winbtn close" onClick={() => win.close()} aria-label="Close"><X size={15} /></button>
+              </div>
+            </div>
+          </header>
+          <nav className="cb-docknav" aria-label="Dock" style={{ pointerEvents: 'auto' }}>
+            {NAV.map((item) => {
+              const Icon = item.icon;
+              const badge = navBadges[item.id];
+              const active = view === item.id;
+              return (
+                <button key={item.id} className="cb-dock-btn" data-on={active || undefined} onClick={() => { if (item.id === 'home') setCorbelPage('dashboard'); setView(item.id); }} aria-label={item.label} aria-current={active ? 'page' : undefined}>
+                  <Icon size={21} /><span className="cb-tipr">{item.label}</span>
+                  {badge ? <span style={{ position: 'absolute', top: 1, right: 1, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: '#ededeb', color: '#111111', fontSize: 11, fontWeight: 700, lineHeight: '18px', textAlign: 'center' }}>{badge}</span> : null}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      ) : null}
+      <div className="titlebar" style={{ display: 'none' }}>
         <div className="titlebar-drag" data-tauri-drag-region>
           <div className="brand-mark">J</div>
           <div>
@@ -223,8 +281,8 @@ export default function App() {
         </div>
       </div>
 
-      <div className="shell" style={view === 'home' ? { height: '100dvh', gridTemplateColumns: 'minmax(0,1fr)' } : undefined}>
-        <aside className="sidebar" style={view === 'home' ? { display: 'none' } : undefined}>
+      <div className="shell" style={{ height: '100dvh', gridTemplateColumns: 'minmax(0,1fr)' }}>
+        <aside className="sidebar" style={{ display: 'none' }}>
           {grouped.map((section) => (
             <div key={section.group}>
               <div className="nav-section">{section.group}</div>
@@ -262,7 +320,7 @@ export default function App() {
           </div>
         </aside>
 
-        <main className="main" style={view === 'home' ? { padding: 0, overflow: 'hidden' } : undefined}>
+        <main className="main" style={view === 'home' ? { padding: 0, overflow: 'hidden' } : { padding: '80px 26px 28px 104px' }}>
           {loadError ? (
             <div className="view">
               <div className="panel" style={{ borderColor: 'var(--danger)' }}>
@@ -297,6 +355,8 @@ export default function App() {
                     onNavigate={navigate}
                     onRefresh={refreshDashboard}
                     onOpenPalette={() => setPaletteOpen(true)}
+                    page={corbelPage}
+                    onPageChange={setCorbelPage}
                     onToast={pushToast}
                   />
                 )}

@@ -135,41 +135,7 @@ export default function Agents({ onApproval, onNavigate, onToast }: Props) {
       ) : null}
       {error ? <div className="msg error" style={{ marginBottom: 14 }}>{error}</div> : null}
 
-      <div className="cb-dashgrid" style={{ marginBottom: 18 }}>
-        <div className="panel">
-          <div className="panel-head">
-            <div className="panel-title">
-              <Bot size={15} /> Provider
-            </div>
-            <span className={`chip ${provider.keySet ? 'accent' : 'warn'}`}>{provider.keySet ? 'connected' : 'no key'}</span>
-          </div>
-          <div className="panel-body col" style={{ gap: 8 }}>
-            <div className="row">
-              <span className="muted" style={{ width: 74 }}>Model</span>
-              <span className="mono grow truncate">{provider.model}</span>
-            </div>
-            <div className="row">
-              <span className="muted" style={{ width: 74 }}>Endpoint</span>
-              <span className="mono grow truncate" style={{ fontSize: 12 }}>{provider.baseUrl}</span>
-            </div>
-            <div className="row">
-              <span className="muted" style={{ width: 74 }}>Agent</span>
-              <span className="grow">Orchestrator · tool calling · streaming</span>
-            </div>
-            <div className="hint">
-              The model proposes tool calls. Rust checks the risk table, asks you for high-risk actions and logs every call.
-            </div>
-            <div className="row">
-              <button className="btn small" onClick={() => onNavigate('settings')}>
-                Configure provider
-              </button>
-              <button className="btn small" onClick={() => onNavigate('chat')}>
-                Open chat
-              </button>
-            </div>
-          </div>
-        </div>
-
+      <div className="cb-cols"><div className="cb-colmain">
         <div className="panel">
           <div className="panel-head">
             <div className="panel-title">
@@ -208,9 +174,7 @@ export default function Agents({ onApproval, onNavigate, onToast }: Props) {
             ) : null}
           </div>
         </div>
-      </div>
-
-      <div className="panel" style={{ marginBottom: 16 }}>
+<div className="panel" style={{ marginBottom: 16 }}>
         <div className="panel-head">
           <div className="panel-title">
             <Cloud size={15} /> Tunnel Cloudflare & agents IA externes (arena.ai)
@@ -385,6 +349,39 @@ export default function Agents({ onApproval, onNavigate, onToast }: Props) {
           )}
         </div>
       </div>
+      </div><aside className="cb-colside"><div className="panel">
+          <div className="panel-head">
+            <div className="panel-title">
+              <Bot size={15} /> Provider
+            </div>
+            <span className={`chip ${provider.keySet ? 'accent' : 'warn'}`}>{provider.keySet ? 'connected' : 'no key'}</span>
+          </div>
+          <div className="panel-body col" style={{ gap: 8 }}>
+            <div className="row">
+              <span className="muted" style={{ width: 74 }}>Model</span>
+              <span className="mono grow truncate">{provider.model}</span>
+            </div>
+            <div className="row">
+              <span className="muted" style={{ width: 74 }}>Endpoint</span>
+              <span className="mono grow truncate" style={{ fontSize: 12 }}>{provider.baseUrl}</span>
+            </div>
+            <div className="row">
+              <span className="muted" style={{ width: 74 }}>Agent</span>
+              <span className="grow">Orchestrator · tool calling · streaming</span>
+            </div>
+            <div className="hint">
+              The model proposes tool calls. Rust checks the risk table, asks you for high-risk actions and logs every call.
+            </div>
+            <div className="row">
+              <button className="btn small" onClick={() => onNavigate('settings')}>
+                Configure provider
+              </button>
+              <button className="btn small" onClick={() => onNavigate('chat')}>
+                Open chat
+              </button>
+            </div>
+          </div>
+        </div></aside></div>
     </div>
   );
 }

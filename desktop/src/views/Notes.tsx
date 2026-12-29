@@ -179,6 +179,7 @@ export default function Notes({ onToast }: Props) {
 
       {error ? <div className="msg error" style={{ marginBottom: 14 }}>{error}</div> : null}
 
+      <div className="cb-cols"><div className="cb-colmain">
       <div className="panel" style={{ marginBottom: 14 }}>
         <div className="panel-head">
           <div className="panel-title">Notes en vrac</div>
@@ -214,7 +215,7 @@ export default function Notes({ onToast }: Props) {
       </div>
 
       {notes.length + tasks.length > 0 ? (
-        <div className="cb-dashgrid" style={{ marginBottom: 18 }}>
+        
           <div className="panel">
             <div className="panel-head">
               <div className="panel-title"><FileText size={12} /> Notes proposées</div>
@@ -267,7 +268,13 @@ export default function Notes({ onToast }: Props) {
             </div>
           </div>
 
-          <div className="panel">
+          
+      ) : null}
+
+      
+      </div><aside className="cb-colside">
+      {tasks.length > 0 ? (
+        <div className="panel">
             <div className="panel-head">
               <div className="panel-title"><ListTodo size={12} /> Tâches proposées</div>
               <span className="hint">{tasks.length}</span>
@@ -295,9 +302,7 @@ export default function Notes({ onToast }: Props) {
               {tasks.length === 0 ? <div className="hint">Aucune tâche proposée.</div> : null}
             </div>
           </div>
-        </div>
       ) : null}
-
       {graph.titles.length > 0 ? (
         <div className="panel">
           <div className="panel-head">
@@ -334,6 +339,7 @@ export default function Notes({ onToast }: Props) {
           </div>
         </div>
       ) : null}
+      </aside></div>
     </div>
   );
 }

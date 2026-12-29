@@ -170,10 +170,22 @@ export default function Cerveau({ onToast }: Props) {
         </div>
       </div>
 
+      {counts ? (
+        <div className="cb-kpis">
+          {[['Tâches ouvertes', counts.tasks_open, 'partout dans Jarvis'], ['Mémoires', counts.memories, 'faits et souvenirs'], ['Notes', counts.notes, 'dans vos notes'], ['Briefings', briefings.length, 'synthèses générées']].map(([label, value, sub]) => (
+            <div key={String(label)} className="cb-kpi">
+              <div className="cb-kpi-label">{label}</div>
+              <div className="cb-kpi-value">{num(value)}</div>
+              <div className="cb-kpi-sub">{sub}</div>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {loading && <p className="hint">Chargement du Cerveau…</p>}
 
+      <div className="cb-cols"><div className="cb-colmain">
       {/* ── Bloc 1 : le worker de nuit ─────────────────────────────────────── */}
-      <h2 style={{ fontSize: 16, margin: '4px 0 2px' }}>1 · Worker de nuit</h2>
+      <h2 className="cb-sect">1 · Worker de nuit</h2>
       <p className="hint" style={{ marginBottom: 10 }}>
         Pendant votre absence, Jarvis examine son propre code, cherche des bugs, confronte plusieurs modèles IA
         (chacun sur un provider différent), vérifie chaque proposition dans un espace isolé et ne fusionne
@@ -181,30 +193,8 @@ export default function Cerveau({ onToast }: Props) {
       </p>
       <NightEnginePanel onToast={(t, b) => onToast(t, b)} />
 
-      {/* ── Bloc 2 : vue d'ensemble ────────────────────────────────────────── */}
-      <h2 style={{ fontSize: 16, margin: '20px 0 10px' }}>2 · Vue d'ensemble</h2>
-      {counts ? (
-        <div className="cb-dashgrid" style={{ marginBottom: 18 }}>
-          <div className="panel"><div className="panel-head">Ce que Jarvis a en mémoire</div><div className="panel-body">
-            <p className="hint">
-              Tâches ouvertes : <b>{num(counts.tasks_open)}</b> · Mémoires : <b>{num(counts.memories)}</b> · Notes : <b>{num(counts.notes)}</b> · Briefings : <b>{num(counts.briefings)}</b> · Activité (24h) : <b>{num(counts.activity_today)}</b>
-            </p>
-          </div></div>
-          <div className="panel"><div className="panel-head">Dernière synthèse</div><div className="panel-body">
-            {briefings.length > 0 ? (
-              <div>
-                <b>{str(briefings[0].title)}</b>
-                <p className="hint" style={{ whiteSpace: 'pre-wrap', marginTop: 6 }}>{str(briefings[0].narrative).slice(0, 600)}</p>
-              </div>
-            ) : (
-              <p className="hint">Aucune synthèse pour le moment. « Briefing matin » ou « Bilan soir » en produisent une à partir de vos tâches, notes et activité.</p>
-            )}
-          </div></div>
-        </div>
-      ) : null}
-
       {/* ── Bloc 3 : routines + graphe ─────────────────────────────────────── */}
-      <h2 style={{ fontSize: 16, margin: '16px 0 10px' }}>3 · Objectifs et connaissances</h2>
+      <h2 className="cb-sect">3 · Objectifs et connaissances</h2>
       <div className="grid-2">
         <div className="panel">
           <div className="panel-head"><Target size={14} /> Routines long-terme</div>
@@ -250,7 +240,7 @@ export default function Cerveau({ onToast }: Props) {
       </div>
 
       {/* ── Bloc 4 : sens + rêve ───────────────────────────────────────────── */}
-      <h2 style={{ fontSize: 16, margin: '16px 0 10px' }}>4 · Ce que Jarvis perçoit et consolide</h2>
+      <h2 className="cb-sect">4 · Ce que Jarvis perçoit et consolide</h2>
       <div className="grid-2">
         <div className="panel">
           <div className="panel-head"><Activity size={14} /> Sens ambiant</div>
@@ -282,7 +272,7 @@ export default function Cerveau({ onToast }: Props) {
       </div>
 
       {/* ── Bloc 5 : boucle agent + profil ─────────────────────────────────── */}
-      <h2 style={{ fontSize: 16, margin: '16px 0 10px' }}>5 · Boucle agent et profil personnel</h2>
+      <h2 className="cb-sect">5 · Boucle agent et profil personnel</h2>
       <div className="grid-2">
         <div className="panel">
           <div className="panel-head"><RefreshCw size={14} /> Boucle agent (percevoir → réfléchir)</div>
@@ -328,6 +318,29 @@ export default function Cerveau({ onToast }: Props) {
           </div>
         </div>
       </div>
+      </div><aside className="cb-colside">{/* ── Bloc 2 : vue d'ensemble ────────────────────────────────────────── */}
+      <h2 className="cb-sect">2 · Vue d'ensemble</h2>
+      {counts ? (
+        <div className="cb-dashside">
+          <div className="panel"><div className="panel-head">Ce que Jarvis a en mémoire</div><div className="panel-body">
+            <p className="hint">
+              Tâches ouvertes : <b>{num(counts.tasks_open)}</b> · Mémoires : <b>{num(counts.memories)}</b> · Notes : <b>{num(counts.notes)}</b> · Briefings : <b>{num(counts.briefings)}</b> · Activité (24h) : <b>{num(counts.activity_today)}</b>
+            </p>
+          </div></div>
+          <div className="panel"><div className="panel-head">Dernière synthèse</div><div className="panel-body">
+            {briefings.length > 0 ? (
+              <div>
+                <b>{str(briefings[0].title)}</b>
+                <p className="hint" style={{ whiteSpace: 'pre-wrap', marginTop: 6 }}>{str(briefings[0].narrative).slice(0, 600)}</p>
+              </div>
+            ) : (
+              <p className="hint">Aucune synthèse pour le moment. « Briefing matin » ou « Bilan soir » en produisent une à partir de vos tâches, notes et activité.</p>
+            )}
+          </div></div>
+        </div>
+      ) : null}
+
+      </aside></div>
     </div>
   );
 }

@@ -469,6 +469,10 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
         </div>
 
         <div className="panel chat-pane">
+          <div className="panel-head">
+            <div className="panel-title">{sessions.find((session) => session.id === sessionId)?.title ?? 'Conversation'}</div>
+            <span className="hint">{messages.length} messages</span>
+          </div>
           <div className="chat-scroll" ref={scrollRef}>
             {Object.keys(columns).length > 0 ? (
               <div

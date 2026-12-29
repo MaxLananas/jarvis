@@ -260,3 +260,32 @@
 .cb-page .au-controls{border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
 .cb-page .au-cols{grid-template-columns:minmax(0,1fr) 380px;gap:18px}
 @media (max-width:1100px){.cb-page .ws-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cb-page .au-cols{grid-template-columns:minmax(0,1fr)}.cb-page .chat-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* ── Corbel unified shell + page structures (v11 audit → exact Corbel grammar) ── */
+.view.cb-page{padding:6px 2px 26px}
+.cb-kpi{border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);padding:18px 20px;min-width:0}
+.cb-kpi-label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cb-kpi-value{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin-top:4px;color:var(--text)}
+.cb-kpi-sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.cb-sect{font-size:15px;font-weight:700;letter-spacing:-.01em;margin:22px 0 12px;color:var(--text)}
+.cb-cols{display:flex;gap:18px;align-items:flex-start}
+.cb-colmain{flex:1;min-width:0}
+.cb-colside{width:380px;flex:none;display:grid;gap:18px;position:sticky;top:96px}
+.cb-page .chat-layout{height:calc(100dvh - 196px)}
+.cb-page .composer{margin:14px 18px 18px;padding:10px 12px 10px 20px;border-radius:999px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px var(--line)}
+.cb-page .composer textarea{background:transparent;border:0;outline:none;color:var(--text);resize:none}
+.cb-page .tool-card{border-radius:16px}
+.cb-page .session-item{border-radius:16px}
+.cb-page .ws-stat-label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cb-page .ws-stat-value{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+@media (max-width:1100px){.cb-cols{flex-direction:column}.cb-colside{width:100%;position:static}.cb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cb-page .stat{border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);padding:18px 20px}
+.cb-page .stat-label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.cb-page .stat-value{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.cb-page .tabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px var(--line);flex-wrap:wrap;margin-bottom:16px}
+.cb-page .tab{border-radius:999px;border:0;background:none;padding:8px 15px;font-size:13px;font-weight:600;color:var(--muted)}
+.cb-page .tab.active{background:var(--text);color:var(--bg)}
+.cb-page .au-stat{border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.cb-page .depot-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px var(--line);flex-wrap:wrap;margin-bottom:16px}
+.cb-page .depot-tabs button{border-radius:999px;border:0;background:none;padding:8px 15px;font-size:13px;font-weight:600;color:var(--muted)}
+.cb-page .depot-tabs button.on{background:var(--text);color:var(--bg)}
