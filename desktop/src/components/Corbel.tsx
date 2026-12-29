@@ -54,11 +54,12 @@ interface Props {
   onOpenPalette: () => void;
   page?: Page;
   onPageChange?: (page: Page) => void;
+  hideChrome?: boolean;
   onRefresh: () => void;
 }
 
 export default function Corbel(props: Props) {
-  const { dashboard, system, onNavigate, onToast, onOpenPalette, onRefresh, page: pageProp, onPageChange } = props;
+  const { dashboard, system, onNavigate, onToast, onOpenPalette, onRefresh, page: pageProp, onPageChange, hideChrome } = props;
   const reducedMotion = useReducedMotion();
   const [pageState, setPageState] = useState<Page>('dashboard');
   const page = pageProp ?? pageState;
@@ -202,7 +203,7 @@ export default function Corbel(props: Props) {
     : { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -6 }, transition: { duration: 0.28, ease: [0.22, 0.9, 0.36, 1] as const } };
 
   return (
-    <div className="cb cb-root" data-theme="dark" data-palette="mono">
+    <div className={['cb cb-root', hideChrome ? 'cb-nochrome' : ''].filter(Boolean).join(' ')} data-theme="dark" data-palette="mono">
       <div className="cb-meshbg cb-mesh" aria-hidden="true"><i /><i /><i /></div>
 
       {/* ── Top bar ─────────────────────────────────────────────── */}

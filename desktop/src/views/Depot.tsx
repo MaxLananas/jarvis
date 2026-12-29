@@ -331,6 +331,7 @@ export default function Depot({ onToast }: Props) {
               {entries.map((e) => {
                 const isDir = pick(e, 'dir') === true || pick(e, 'is_dir') === true;
                 const name = str(e, 'name');
+                if ((name.startsWith('.') && name !== '.github') || name.startsWith('%') || name.startsWith('target-') || name === 'node_modules') return null;
                 return (
                   <button
                     key={name}

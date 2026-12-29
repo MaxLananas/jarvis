@@ -22,6 +22,7 @@ interface Props {
 
 export default function Settings({ onThemeChange, onReducedChange, onToast }: Props) {
   const [settings, setSettings] = useState<any>(null);
+  const [section, setSection] = useState<'appearance' | 'model' | 'connect' | 'data'>('appearance');
   const [baseUrl, setBaseUrl] = useState('');
   const [model, setModel] = useState('');
   const [apiKey, setApiKey] = useState('');
@@ -261,8 +262,15 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
         </div>
       </div>
 
+      <div className="tabs" style={{ marginBottom: 18 }}>
+        {([['appearance', 'Apparence'], ['model', 'Modèle & clés'], ['connect', 'Connexions'], ['data', 'Données & sécurité']] as [typeof section, string][]).map(([id, label]) => (
+          <button key={id} className={`tab ${section === id ? 'active' : ''}`} onClick={() => setSection(id)}>{label}</button>
+        ))}
+      </div>
+
       <div className="settings-grid">
-        <div className="panel">
+{section === 'appearance' ? (
+                <div className="panel">
           <div className="panel-head">
             <div className="panel-title">
               <Palette size={15} /> Appearance & launcher
@@ -317,8 +325,8 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
             </div>
           </div>
         </div>
-
-        <div className="panel">
+      ) : null}{section === 'model' ? (
+                <div className="panel">
           <div className="panel-head">
             <div className="panel-title">
               <Bot size={15} /> Model provider
@@ -406,8 +414,8 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
             {keyless ? <div className="hint">Ce fournisseur fonctionne sans clé : le champ API key peut rester vide.</div> : null}
           </div>
         </div>
-
-        <div className="panel">
+      ) : null}{section === 'connect' ? (
+                <div className="panel">
           <div className="panel-head">
             <div className="panel-title">
               <Send size={15} /> Telegram
@@ -476,8 +484,8 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
             </div>
           </div>
         </div>
-
-        <div className="panel">
+      ) : null}{section === 'connect' ? (
+                <div className="panel">
           <div className="panel-head">
             <div className="panel-title">
               <Cloud size={15} /> Cloudflare & remote access
@@ -501,8 +509,8 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
             </div>
           </div>
         </div>
-
-        <div className="panel">
+      ) : null}{section === 'data' ? (
+                <div className="panel">
           <div className="panel-head">
             <div className="panel-title">
               <Database size={15} /> Storage & backup
@@ -565,8 +573,8 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
             </div>
           </div>
         </div>
-
-        <div className="panel">
+      ) : null}{section === 'data' ? (
+                <div className="panel">
           <div className="panel-head">
             <div className="panel-title">
               <ShieldCheck size={15} /> Security posture
@@ -607,8 +615,10 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
             </div>
           </div>
         </div>
+      ) : null}
       </div>
-      <div className="panel" style={{ marginTop: 14 }}>
+{section === 'model' ? (
+              <div className="panel" style={{ marginTop: 14 }}>
         <div className="panel-head">
           <div className="panel-title"><KeyRound size={12} /> Clés API gratuites (Power Lab & Worker de nuit)</div>
           <span className="hint">Stockées localement pour tests rapides</span>
@@ -636,6 +646,7 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
           ))}
         </div>
       </div>
+      ) : null}
     </div>
   );
 }

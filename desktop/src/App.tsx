@@ -197,7 +197,7 @@ export default function App() {
 
   return (
     <>
-      {view !== 'home' ? (
+      {(
         <div className="cb" data-theme="dark" data-palette="mono" style={{ position: 'fixed', inset: 0, zIndex: 70, pointerEvents: 'none', background: 'transparent' }}>
           <header className="cb-topbar" style={{ pointerEvents: 'auto', background: 'rgba(11,11,11,0.88)', backdropFilter: 'blur(16px)', padding: '14px 28px 12px' }}>
             <button className="cb-brand" data-tauri-drag-region onClick={() => { setCorbelPage('dashboard'); setView('home'); }}>
@@ -208,16 +208,16 @@ export default function App() {
               </span>
             </button>
             <nav className="cb-tabs" aria-label="Sections">
-              <button className={`cb-tab ${corbelPage === 'dashboard' ? 'on' : ''}`} onClick={() => { setCorbelPage('dashboard'); setView('home'); }} aria-current={corbelPage === 'dashboard' ? 'page' : undefined}>
+              <button className={`cb-tab ${view === 'home' && corbelPage === 'dashboard' ? 'on' : ''}`} onClick={() => { setCorbelPage('dashboard'); setView('home'); }} aria-current={view === 'home' && corbelPage === 'dashboard' ? 'page' : undefined}>
                 <LayoutDashboard size={15} /> Dashboard
               </button>
-              <button className={`cb-tab ${corbelPage === 'tasks' ? 'on' : ''}`} onClick={() => { setCorbelPage('tasks'); setView('home'); }} aria-current={corbelPage === 'tasks' ? 'page' : undefined}>
+              <button className={`cb-tab ${view === 'home' && corbelPage === 'tasks' ? 'on' : ''}`} onClick={() => { setCorbelPage('tasks'); setView('home'); }} aria-current={view === 'home' && corbelPage === 'tasks' ? 'page' : undefined}>
                 <ListTodo size={15} /> Tasks{(dashboard?.counts?.open ?? 0) > 0 ? <span className="cnt">{dashboard.counts.open}</span> : null}
               </button>
-              <button className={`cb-tab ${corbelPage === 'today' ? 'on' : ''}`} onClick={() => { setCorbelPage('today'); setView('home'); }} aria-current={corbelPage === 'today' ? 'page' : undefined}>
+              <button className={`cb-tab ${view === 'home' && corbelPage === 'today' ? 'on' : ''}`} onClick={() => { setCorbelPage('today'); setView('home'); }} aria-current={view === 'home' && corbelPage === 'today' ? 'page' : undefined}>
                 <HomeIcon size={15} /> Today
               </button>
-              <button className="cb-tab" onClick={() => setView('chat')} title="Ask Jarvis">
+              <button className={`cb-tab ${view === 'chat' ? 'on' : ''}`} onClick={() => setView('chat')} title="Ask Jarvis" aria-current={view === 'chat' ? 'page' : undefined}>
                 <Sparkles size={15} /> Ask Jarvis
               </button>
             </nav>
@@ -249,7 +249,7 @@ export default function App() {
             })}
           </nav>
         </div>
-      ) : null}
+      )}
       <div className="titlebar" style={{ display: 'none' }}>
         <div className="titlebar-drag" data-tauri-drag-region>
           <div className="brand-mark">J</div>
@@ -357,6 +357,7 @@ export default function App() {
                     onOpenPalette={() => setPaletteOpen(true)}
                     page={corbelPage}
                     onPageChange={setCorbelPage}
+                    hideChrome
                     onToast={pushToast}
                   />
                 )}

@@ -344,8 +344,45 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
           <h1 className="cb-pagetitle">Jarvis Chat</h1>
           <div className="cb-pagesub">Streaming responses, tool calling and owner approval. Every call is logged.</div>
         </div>
-        <div className="cb-pageactions">
-          <div style={{ position: 'relative' }}>
+        
+      </div>
+
+      <div className="chat-layout">
+        <div className="panel session-pane">
+          <div className="panel-head">
+            <div className="panel-title">Conversations</div>
+            <span className="hint">{sessions.length}</span>
+          </div>
+          <div className="session-list">
+            {sessions.map((session) => (
+              <div key={session.id} className={`session-item ${session.id === sessionId ? 'active' : ''}`} onClick={() => void openSession(session.id)}>
+                <div className="grow" style={{ minWidth: 0 }}>
+                  <div className="session-title">{session.title}</div>
+                  <div className="session-meta">
+                    {session.messageCount} messages · {relativeTime(session.updatedAt)}
+                  </div>
+                </div>
+                <button
+                  className="icon-btn"
+                  aria-label="Delete conversation"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void removeSession(session.id);
+                  }}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="panel chat-pane">
+          <div className="panel-head">
+            <div className="panel-title">{sessions.find((session) => session.id === sessionId)?.title ?? 'Conversation'}</div>
+            <span className="hint">{messages.length} messages</span>
+            <div className="chat-toolbar">
+              <div style={{ position: 'relative' }}>
             <button className="btn" onClick={() => { setShowProvider((open) => !open); setShowModel(false); }} title="Fournisseur utilisé pour le prochain message">
               <Bot size={14} /> <span className="truncate" style={{ maxWidth: 150 }}>{currentPreset?.name ?? 'Fournisseur'}</span> <ChevronDown size={13} />
             </button>
@@ -435,43 +472,7 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
           <button className="btn primary" onClick={() => void newChat()}>
             <MessageSquarePlus size={14} /> New chat
           </button>
-        </div>
-      </div>
-
-      <div className="chat-layout">
-        <div className="panel session-pane">
-          <div className="panel-head">
-            <div className="panel-title">Conversations</div>
-            <span className="hint">{sessions.length}</span>
-          </div>
-          <div className="session-list">
-            {sessions.map((session) => (
-              <div key={session.id} className={`session-item ${session.id === sessionId ? 'active' : ''}`} onClick={() => void openSession(session.id)}>
-                <div className="grow" style={{ minWidth: 0 }}>
-                  <div className="session-title">{session.title}</div>
-                  <div className="session-meta">
-                    {session.messageCount} messages · {relativeTime(session.updatedAt)}
-                  </div>
-                </div>
-                <button
-                  className="icon-btn"
-                  aria-label="Delete conversation"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    void removeSession(session.id);
-                  }}
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="panel chat-pane">
-          <div className="panel-head">
-            <div className="panel-title">{sessions.find((session) => session.id === sessionId)?.title ?? 'Conversation'}</div>
-            <span className="hint">{messages.length} messages</span>
+            </div>
           </div>
           <div className="chat-scroll" ref={scrollRef}>
             {Object.keys(columns).length > 0 ? (
