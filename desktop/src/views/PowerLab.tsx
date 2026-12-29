@@ -98,13 +98,13 @@ export default function PowerLab({ onToast }: { onToast: (title: string, body?: 
   const activeTab = tabs.find((t) => t.id === tab)!;
 
   return (
-    <div className="view">
-      <div className="view-header">
+    <div className="view cb-page">
+      <div className="cb-pagehead">
         <div>
-          <h1 className="view-title">Power Lab</h1>
-          <div className="view-sub">{activeTab.desc}</div>
+          <h1 className="cb-pagetitle">Power Lab</h1>
+          <div className="cb-pagesub">{activeTab.desc}</div>
         </div>
-        <div className="view-actions" style={{ flexWrap: 'wrap' }}>
+        <div className="cb-pageactions" style={{ flexWrap: 'wrap' }}>
           {tabs.map((t) => {
             const Icon = t.icon;
             return (

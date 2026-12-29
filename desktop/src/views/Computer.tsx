@@ -137,13 +137,13 @@ export default function Computer({ onToast }: Props) {
   };
 
   return (
-    <div className="view">
-      <div className="view-header">
+    <div className="view cb-page">
+      <div className="cb-pagehead">
         <div>
-          <h1 className="view-title">Computer</h1>
-          <div className="view-sub">The machine Jarvis can inspect and control. Tools run through the risk table and the approval dialog.</div>
+          <h1 className="cb-pagetitle">Computer</h1>
+          <div className="cb-pagesub">The machine Jarvis can inspect and control. Tools run through the risk table and the approval dialog.</div>
         </div>
-        <div className="view-actions">
+        <div className="cb-pageactions">
           <button className="btn" onClick={() => void screenshot()} disabled={busy}>
             <Camera size={14} /> {busy ? 'Capturing…' : 'Capture screen'}
           </button>

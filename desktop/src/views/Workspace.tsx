@@ -89,17 +89,17 @@ export default function Workspace({ pendingNote, onNoteConsumed, onToast, onNavi
   }, [tasks]);
 
   return (
-    <div className="view ws-view">
+    <div className="view cb-page ws-view">
       <style>{STYLE}</style>
 
-      <header className="view-header">
+      <header className="cb-pagehead">
         <div>
-          <h1 className="view-title">Atelier</h1>
-          <div className="view-sub">
+          <h1 className="cb-pagetitle">Atelier</h1>
+          <div className="cb-pagesub">
             Tâches, projets, mémoire et savoir-faire. Tout ce qui est appris reste à toi, en fichiers lisibles.
           </div>
         </div>
-        <div className="view-actions">
+        <div className="cb-pageactions">
           <button className="btn" onClick={() => onNavigate('chat', { chatSeed: 'Aide-moi à organiser ma journée à partir de mes tâches ouvertes.' })}>
             <Sparkles size={14} /> Planifier avec Jarvis
           </button>

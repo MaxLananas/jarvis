@@ -154,16 +154,16 @@ export default function Cerveau({ onToast }: Props) {
   };
 
   return (
-    <div className="view">
-      <div className="view-header">
+    <div className="view cb-page">
+      <div className="cb-pagehead">
         <div>
-          <h1><Brain size={20} /> Cerveau</h1>
-          <p className="hint">
+          <h1 className="cb-pagetitle">Cerveau</h1>
+          <p className="cb-pagesub">
             Tout ce que Jarvis sait, surveille et améliore seul — rangé en blocs, du plus utile au plus discret.
             Commencez par le <b>bloc 1</b> : c'est là que la nuit se joue.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="cb-pageactions">
           <button className="btn" onClick={() => void makeBriefing('morning')}><Zap size={14} /> Briefing matin</button>
           <button className="btn" onClick={() => void makeBriefing('evening')}><Moon size={14} /> Bilan soir</button>
           <button className="btn" onClick={() => void refresh()}><RefreshCw size={14} /> Actualiser</button>
@@ -184,7 +184,7 @@ export default function Cerveau({ onToast }: Props) {
       {/* ── Bloc 2 : vue d'ensemble ────────────────────────────────────────── */}
       <h2 style={{ fontSize: 16, margin: '20px 0 10px' }}>2 · Vue d'ensemble</h2>
       {counts ? (
-        <div className="grid-2" style={{ marginBottom: 0 }}>
+        <div className="cb-dashgrid" style={{ marginBottom: 18 }}>
           <div className="panel"><div className="panel-head">Ce que Jarvis a en mémoire</div><div className="panel-body">
             <p className="hint">
               Tâches ouvertes : <b>{num(counts.tasks_open)}</b> · Mémoires : <b>{num(counts.memories)}</b> · Notes : <b>{num(counts.notes)}</b> · Briefings : <b>{num(counts.briefings)}</b> · Activité (24h) : <b>{num(counts.activity_today)}</b>

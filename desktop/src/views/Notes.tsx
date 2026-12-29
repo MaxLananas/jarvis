@@ -153,13 +153,13 @@ export default function Notes({ onToast }: Props) {
   const pending = notes.filter((note) => note.keep).length + tasks.filter((task) => task.keep).length;
 
   return (
-    <div className="view">
-      <div className="view-header">
+    <div className="view cb-page">
+      <div className="cb-pagehead">
         <div>
-          <h1 className="view-title">Notes</h1>
-          <div className="view-sub">Colle en vrac, organise, relis, puis enregistre. Rien n'est écrit avant ton accord.</div>
+          <h1 className="cb-pagetitle">Notes</h1>
+          <div className="cb-pagesub">Colle en vrac, organise, relis, puis enregistre. Rien n'est écrit avant ton accord.</div>
         </div>
-        <div className="view-actions">
+        <div className="cb-pageactions">
           <select className="input" value={presetId} onChange={(event) => setPresetId(event.target.value)} disabled={busy}>
             {presets.map((item) => (
               <option key={item.id} value={item.id}>
@@ -214,7 +214,7 @@ export default function Notes({ onToast }: Props) {
       </div>
 
       {notes.length + tasks.length > 0 ? (
-        <div className="grid-2" style={{ marginBottom: 14 }}>
+        <div className="cb-dashgrid" style={{ marginBottom: 18 }}>
           <div className="panel">
             <div className="panel-head">
               <div className="panel-title"><FileText size={12} /> Notes proposées</div>

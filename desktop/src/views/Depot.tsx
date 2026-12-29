@@ -257,17 +257,17 @@ export default function Depot({ onToast }: Props) {
   const criteriaOf = (i: Json): Json[] => asList(i, 'criteria');
 
   return (
-    <div className="view" style={{ height: '100%', overflowY: 'auto', paddingBottom: 28 }}>
+    <div className="view cb-page" style={{ height: '100%', overflowY: 'auto', paddingBottom: 28 }}>
       <style>{STYLE}</style>
-      <header className="view-header">
+      <header className="cb-pagehead">
         <div>
-          <h1 className="view-title">Dépôt</h1>
-          <div className="view-sub">
+          <h1 className="cb-pagetitle">Dépôt</h1>
+          <div className="cb-pagesub">
             {str(overview ?? {}, 'repo') || '…'} — le code de Jarvis, ses issues et ses pull requests,
             comme sur GitHub. Les IA de nuit ouvrent des issues et des PR ; toi, tu relis et tu fusionnes.
           </div>
         </div>
-        <div className="view-actions">
+        <div className="cb-pageactions">
           {str(overview ?? {}, 'branch') && (
             <span className="depot-chip"><GitBranch size={12} /> {str(overview ?? {}, 'branch')}</span>
           )}

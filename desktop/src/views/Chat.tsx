@@ -338,13 +338,13 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
   }, [currentPreset, detected]);
 
   return (
-    <div className="view" style={{ paddingBottom: 12, display: 'flex', flexDirection: 'column' }}>
-      <div className="view-header" style={{ marginBottom: 12 }}>
+    <div className="view cb-page" style={{ paddingBottom: 12, display: 'flex', flexDirection: 'column' }}>
+      <div className="cb-pagehead" style={{ marginBottom: 12 }}>
         <div>
-          <h1 className="view-title">Jarvis Chat</h1>
-          <div className="view-sub">Streaming responses, tool calling and owner approval. Every call is logged.</div>
+          <h1 className="cb-pagetitle">Jarvis Chat</h1>
+          <div className="cb-pagesub">Streaming responses, tool calling and owner approval. Every call is logged.</div>
         </div>
-        <div className="view-actions">
+        <div className="cb-pageactions">
           <div style={{ position: 'relative' }}>
             <button className="btn" onClick={() => { setShowProvider((open) => !open); setShowModel(false); }} title="Fournisseur utilisé pour le prochain message">
               <Bot size={14} /> <span className="truncate" style={{ maxWidth: 150 }}>{currentPreset?.name ?? 'Fournisseur'}</span> <ChevronDown size={13} />

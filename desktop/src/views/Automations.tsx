@@ -172,15 +172,15 @@ export default function Automations({ onToast }: Props) {
   const succeeded = useMemo(() => runs.filter((item) => statusTone(pick(item, 'status')) === 'ok').length, [runs]);
 
   return (
-    <div className="view au-view">
+    <div className="view cb-page au-view">
       <style>{STYLE}</style>
 
-      <header className="view-header">
+      <header className="cb-pagehead">
         <div>
-          <h1 className="view-title">Actions — Workflows</h1>
-          <div className="view-sub">Tes workflows façon GitHub Actions : ils compilent et tournent sur cette machine, avec l'historique de chaque exécution.</div>
+          <h1 className="cb-pagetitle">Actions — Workflows</h1>
+          <div className="cb-pagesub">Tes workflows façon GitHub Actions : ils compilent et tournent sur cette machine, avec l'historique de chaque exécution.</div>
         </div>
-        <div className="view-actions">
+        <div className="cb-pageactions">
           <button className="btn" onClick={() => void reload()}>
             <RefreshCw size={14} /> Rafraîchir
           </button>

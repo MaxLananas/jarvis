@@ -108,13 +108,13 @@ export default function Agents({ onApproval, onNavigate, onToast }: Props) {
   const provider = status?.provider ?? {};
 
   return (
-    <div className="view">
-      <div className="view-header">
+    <div className="view cb-page">
+      <div className="cb-pagehead">
         <div>
-          <h1 className="view-title">Agent Center</h1>
-          <div className="view-sub">Providers, active runs, tool permissions and approval requests.</div>
+          <h1 className="cb-pagetitle">Agent Center</h1>
+          <div className="cb-pagesub">Providers, active runs, tool permissions and approval requests.</div>
         </div>
-        <div className="view-actions">
+        <div className="cb-pageactions">
           <button className="btn" onClick={() => void refresh()}>
             <RefreshCw size={14} /> Refresh
           </button>
@@ -135,7 +135,7 @@ export default function Agents({ onApproval, onNavigate, onToast }: Props) {
       ) : null}
       {error ? <div className="msg error" style={{ marginBottom: 14 }}>{error}</div> : null}
 
-      <div className="grid-2" style={{ marginBottom: 16 }}>
+      <div className="cb-dashgrid" style={{ marginBottom: 18 }}>
         <div className="panel">
           <div className="panel-head">
             <div className="panel-title">

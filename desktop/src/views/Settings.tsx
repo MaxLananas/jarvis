@@ -253,11 +253,11 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
   const provider = settings?.provider ?? {};
 
   return (
-    <div className="view">
-      <div className="view-header">
+    <div className="view cb-page">
+      <div className="cb-pagehead">
         <div>
-          <h1 className="view-title">Settings</h1>
-          <div className="view-sub">Models, Telegram, launcher, storage and security. Secrets are encrypted with Windows DPAPI and never shown again.</div>
+          <h1 className="cb-pagetitle">Settings</h1>
+          <div className="cb-pagesub">Models, Telegram, launcher, storage and security. Secrets are encrypted with Windows DPAPI and never shown again.</div>
         </div>
       </div>
 
