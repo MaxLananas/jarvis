@@ -141,6 +141,15 @@ pub fn recall(
 
 pub fn link(conn: &Connection, from_id: &str, to_id: &str, relation: &str) -> Result<MemoryLink, String> {
     init_schema(conn)?;
+    // Refuse les liens orphelins : les deux extrémités doivent exister.
+    for (label, endpoint) in [("from", from_id), ("to", to_id)] {
+        let exists: i64 = conn
+            .query_row("SELECT COUNT(*) FROM memory_items WHERE id = ?1", params![endpoint], |r| r.get(0))
+            .unwrap_or(0);
+        if exists == 0 {
+            return Err(format!("memory.link: {label}_id '{endpoint}' does not exist"));
+        }
+    }
     let id = new_id("lnk");
     let ts = now();
     conn.execute(
@@ -173,6 +182,16 @@ pub fn build_context_block(conn: &Connection, query: &str, max_items: usize) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn link_refuses_an_unknown_endpoint() {
+        let conn = Connection::open_in_memory().unwrap();
+        let a = remember(&conn, "fact", "Ancre", "contenu ancre", &[], 5).unwrap();
+        let err = link(&conn, &a.id, "mem-inexistante", "relates_to").unwrap_err();
+        assert!(err.contains("does not exist"), "{err}");
+        let err2 = link(&conn, "mem-inexistante", &a.id, "relates_to").unwrap_err();
+        assert!(err2.contains("does not exist"), "{err2}");
+    }
 
     #[test]
     fn remember_recall_and_context_block() {

@@ -746,6 +746,23 @@ pub async fn complete_once(
     complete_once_with_target(state, &target, prompt, system, Some(&model)).await
 }
 
+/// Extract the assistant text from a chat-completions response body.
+///
+/// Reasoning models sometimes answer HTTP 200 with an empty `content`
+/// (their whole budget went to reasoning, or the gateway drops it):
+/// that is a failure, not a success — callers must fall through to the
+/// next candidate instead of treating "" as a reply.
+fn extract_content(value: &Value) -> Result<String, String> {
+    let content = value["choices"][0]["message"]["content"]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| "the provider returned no text".to_string())?;
+    if content.trim().is_empty() {
+        return Err("the provider returned no text".into());
+    }
+    Ok(content)
+}
+
 pub async fn complete_once_with_target(
     state: &Arc<AppState>,
     target: &ProviderTarget,
@@ -794,10 +811,7 @@ pub async fn complete_once_with_target(
     }
     let value: Value =
         serde_json::from_str(&text).map_err(|e| format!("malformed provider answer: {e}"))?;
-    value["choices"][0]["message"]["content"]
-        .as_str()
-        .map(str::to_string)
-        .ok_or_else(|| "the provider returned no text".to_string())
+    extract_content(&value)
 }
 
 fn filter_ids_for_preset(preset_id: &str, items: &[(String, bool)], all_ids: &[String]) -> Vec<String> {
@@ -2041,6 +2055,25 @@ async fn run_multi_continue(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_provider_content_is_an_error_not_a_success() {
+        let body = serde_json::json!({"choices": [{"message": {"content": ""}}]});
+        let err = extract_content(&body).unwrap_err();
+        assert!(err.contains("no text"), "{err}");
+    }
+
+    #[test]
+    fn whitespace_only_provider_content_is_an_error() {
+        let body = serde_json::json!({"choices": [{"message": {"content": "  \n\t "}}]});
+        assert!(extract_content(&body).is_err());
+    }
+
+    #[test]
+    fn real_provider_content_passes_through() {
+        let body = serde_json::json!({"choices": [{"message": {"content": "Bonjour"}}]});
+        assert_eq!(extract_content(&body).unwrap(), "Bonjour");
+    }
 
     #[tokio::test]
     async fn a_turn_without_a_provider_key_fails_with_a_clear_message() {
