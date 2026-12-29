@@ -46,15 +46,34 @@ pub fn run_cycle(conn: &Connection, perception: &str) -> Result<Cycle, String> {
         "Aucune tâche ouverte : proposer une revue de la mémoire".to_string()
     };
 
-    // ACT : action la plus sûre (lecture seule par défaut)
-    let action = "Synthèse de l'état courant et journalisation".to_string();
+    // ACT : exécution réelle — un artefact de synthèse est écrit en mémoire
+    // (lecture seule sur le reste du système) ; la réflexion le cite par id.
+    crate::memory::init_schema(conn)?;
+    let lessons_count: i64 = conn
+        .query_row("SELECT COUNT(*) FROM memory_items WHERE layer = 'lesson'", [], |r| r.get(0))
+        .unwrap_or(0);
+    let artefact = crate::memory::remember(
+        conn,
+        "working",
+        "Artefact du cycle agent",
+        &format!(
+            "Synthèse ACT: {} tâches ouvertes, {} leçons mémorisées. Perception: {}",
+            open_tasks, lessons_count, perception
+        ),
+        &["agentloop".to_string()],
+        3,
+    )?;
+    let action = format!(
+        "Artefact {} écrit en mémoire ({} tâches ouvertes, {} leçons, lecture seule)",
+        artefact.id, open_tasks, lessons_count
+    );
 
     // REFLECT : leçon si la perception contient un signal fort
     let lesson_learned = perception.contains("erreur") || perception.contains("échec") || perception.contains("warning");
     let reflection = if lesson_learned {
-        "Signal d'alerte détecté : enregistrer une leçon pour éviter la répétition".to_string()
+        format!("Signal d'alerte détecté : leçon enregistrée (artefact {})", artefact.id)
     } else {
-        "Cycle nominal, aucune anomalie".to_string()
+        format!("Cycle nominal, aucune anomalie (artefact {})", artefact.id)
     };
 
     if lesson_learned {
@@ -118,6 +137,17 @@ pub fn history(conn: &Connection, limit: usize) -> Result<Vec<Cycle>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn act_writes_a_real_artefact_that_the_cycle_cites() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::memory::init_schema(&conn).unwrap();
+        let c = run_cycle(&conn, "rien de spécial").unwrap();
+        let artefacts = crate::memory::recall(&conn, "Artefact du cycle agent", Some("working"), 5).unwrap();
+        assert_eq!(artefacts.len(), 1, "ACT doit écrire un artefact réel en mémoire");
+        assert!(c.action.contains(&artefacts[0].id), "l'action doit citer l'artefact: {}", c.action);
+        assert!(c.reflection.contains(&artefacts[0].id), "la réflexion doit citer l'artefact: {}", c.reflection);
+    }
 
     #[test]
     fn cycle_runs_and_learns() {
