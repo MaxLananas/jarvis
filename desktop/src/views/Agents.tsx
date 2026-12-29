@@ -353,7 +353,7 @@ export default function Agents({ onApproval, onNavigate, onToast }: Props) {
       <div className="panel">
         <div className="panel-head">
           <div className="panel-title">Recent tool executions</div>
-          <button className="btn ghost small" onClick={() => onNavigate('activity')}>
+          <button className="btn ghost small" onClick={() => onNavigate('home')}>
             Full activity
           </button>
         </div>

@@ -1069,4 +1069,13 @@ mod tests {
             Some(false)
         );
     }
+
+    #[test]
+    fn overview_reports_branch_and_counts() {
+        let state = test_state();
+        let ov = overview(&state).unwrap();
+        assert!(ov.get("branch").and_then(|v| v.as_str()).is_some());
+        assert!(ov.get("uncommitted_changes").and_then(|v| v.as_u64()).is_some());
+        assert_eq!(ov.get("git").and_then(|v| v.as_bool()), Some(false));
+    }
 }

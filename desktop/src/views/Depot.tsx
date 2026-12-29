@@ -12,14 +12,13 @@ import {
   Folder,
   GitBranch,
   GitMerge,
-  GitPullRequest,
-  History,
   Moon,
   Play,
   RotateCcw,
   Square,
   X,
 } from 'lucide-react';
+import { GitPullRequestIcon as GitPullRequest, HistoryIcon as History } from 'lucide-animated';
 import { api, errorText, type Json } from '../lib/api';
 
 interface Props {

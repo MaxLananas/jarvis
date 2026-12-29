@@ -6,7 +6,6 @@ import {
   Bot,
   FileText,
   FolderKanban,
-  History,
   LayoutDashboard,
   ListTodo,
   MemoryStick,
@@ -105,7 +104,7 @@ export default function CommandPalette({ open, onOpenChange, onNavigate, onToast
       subtitle: subtitle ?? 'Open view',
       kind: 'command',
       icon: icon(
-        view === 'home' ? <LayoutDashboard size={15} /> : view === 'chat' ? <MessageSquare size={15} /> : view === 'agents' ? <Bot size={15} /> : view === 'workspace' ? <ListTodo size={15} /> : view === 'computer' ? <Monitor size={15} /> : view === 'automations' ? <Workflow size={15} /> : view === 'activity' ? <History size={15} /> : <SettingsIcon size={15} />,
+        view === 'home' ? <LayoutDashboard size={15} /> : view === 'chat' ? <MessageSquare size={15} /> : view === 'agents' ? <Bot size={15} /> : view === 'workspace' ? <ListTodo size={15} /> : view === 'computer' ? <Monitor size={15} /> : view === 'automations' ? <Workflow size={15} /> : <SettingsIcon size={15} />,
       ),
       run: () => onNavigate(view, extra ? { noteId: extra } : undefined),
     });
@@ -116,7 +115,6 @@ export default function CommandPalette({ open, onOpenChange, onNavigate, onToast
       go('workspace', 'Tasks, notes, projects'),
       go('computer', 'Processes, windows, screenshot'),
       go('automations', 'Visual workflows'),
-      go('activity', 'Everything Jarvis did'),
       go('settings', 'Models, Telegram, hotkey, backup'),
       {
         id: 'action-new-chat',

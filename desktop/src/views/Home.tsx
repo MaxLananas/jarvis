@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -6,9 +6,11 @@ import {
   Check,
   Command,
   FolderKanban,
+  History,
   MessageSquare,
   Plus,
   RefreshCw,
+  Search,
   ShieldAlert,
   StickyNote,
   Timer,
@@ -16,6 +18,8 @@ import {
 import { api, errorText } from '../lib/api';
 import { dueLabel, formatDateTime, formatTime, priorityLabel, relativeTime } from '../lib/format';
 import type { Navigate, ToastFn } from '../App';
+
+const ACTIVITY_KINDS = ['all', 'tool', 'task', 'note', 'fs', 'telegram', 'automation', 'approval', 'workflow', 'secret', 'backup', 'project', 'memory', 'screen', 'app'];
 
 interface Props {
   dashboard: any;
@@ -28,6 +32,22 @@ interface Props {
 export default function Home({ dashboard, onNavigate, onRefresh, onOpenPalette, onToast }: Props) {
   const [capture, setCapture] = useState('');
   const [busy, setBusy] = useState(false);
+  const [actQuery, setActQuery] = useState('');
+  const [actKind, setActKind] = useState('all');
+  const [actItems, setActItems] = useState<any[]>([]);
+  const [actError, setActError] = useState<string | null>(null);
+  const refreshActivity = useCallback(async () => {
+    try {
+      setActItems(await api.listActivity(actQuery || undefined, 300, actKind));
+      setActError(null);
+    } catch (e) {
+      setActError(errorText(e));
+    }
+  }, [actKind, actQuery]);
+  useEffect(() => {
+    const t = window.setTimeout(() => void refreshActivity(), 120);
+    return () => window.clearTimeout(t);
+  }, [refreshActivity]);
 
   const plan: any[] = dashboard?.plan ?? [];
   const upcoming: any[] = dashboard?.upcoming ?? [];
@@ -286,32 +306,51 @@ export default function Home({ dashboard, onNavigate, onRefresh, onOpenPalette, 
           <div className="panel">
             <div className="panel-head">
               <div className="panel-title">
-                <RefreshCw size={15} /> Recent activity
+                <History size={15} /> Activity — full log
               </div>
-              <button className="btn ghost small" onClick={() => onNavigate('activity')}>
-                Full history
+              <button className="btn ghost small" onClick={() => void refreshActivity()}>
+                <RefreshCw size={13} /> Refresh
               </button>
             </div>
-            <div className="panel-body flush">
-              {activity.length === 0 ? (
-                <div className="empty">Nothing has happened yet.</div>
+            <div className="panel-body row wrap" style={{ gap: 8 }}>
+              <div className="row grow" style={{ minWidth: 220, gap: 6 }}>
+                <Search size={14} style={{ color: 'var(--muted)' }} />
+                <input className="input" placeholder="Search title, detail or actor…" value={actQuery} onChange={(e) => setActQuery(e.target.value)} aria-label="Search activity" />
+              </div>
+              <select className="select" style={{ width: 170 }} value={actKind} onChange={(e) => setActKind(e.target.value)} aria-label="Filter by kind">
+                {ACTIVITY_KINDS.map((k) => (
+                  <option key={k} value={k}>{k === 'all' ? 'All kinds' : k}</option>
+                ))}
+              </select>
+              <span className="hint">{actItems.length} entries</span>
+            </div>
+            {actError ? <div className="msg error" style={{ margin: '0 14px 10px' }}>{actError}</div> : null}
+            <div className="panel-body flush" style={{ maxHeight: 440, overflowY: 'auto' }}>
+              {actItems.length === 0 ? (
+                <div className="empty">
+                  <strong>No matching activity</strong>
+                  Actions appear here as soon as Jarvis, Telegram or a workflow touches something.
+                </div>
               ) : (
-                activity.map((item) => (
-                  <div className="list-row" key={item.id}>
-                    {item.status === 'error' || item.status === 'denied' ? (
-                      <AlertTriangle size={13} style={{ color: 'var(--danger)' }} />
-                    ) : (
-                      <span className="dot ok" />
-                    )}
+                actItems.map((item) => (
+                  <div className="list-row" key={item.id} style={{ alignItems: 'flex-start', padding: '10px 16px' }}>
+                    <History size={13} style={{ marginTop: 3, color: 'var(--muted)' }} />
                     <div className="grow" style={{ minWidth: 0 }}>
-                      <div className="truncate" style={{ fontWeight: 500 }}>
-                        {item.title}
+                      <div className="row wrap" style={{ gap: 7 }}>
+                        <span style={{ fontWeight: 560 }}>{item.title}</span>
+                        <span className={`chip ${item.actor === 'owner' ? '' : 'indigo'}`}>{item.actor}</span>
+                        <span className={`chip ${item.status === 'ok' ? 'accent' : item.status === 'denied' ? 'warn' : 'danger'}`}>{item.status}</span>
+                        <span className={`risk ${item.risk}`}>{item.risk}</span>
+                        <span className="hint mono" style={{ fontSize: 10.5 }}>{item.kind}</span>
                       </div>
-                      <div className="hint truncate">
-                        {item.actor} · {relativeTime(item.createdAt)}
-                      </div>
+                      {item.detail ? (
+                        <div className="hint" style={{ marginTop: 3, wordBreak: 'break-word', userSelect: 'text' }}>{item.detail}</div>
+                      ) : null}
                     </div>
-                    <span className={`risk ${item.risk}`}>{item.risk}</span>
+                    <div style={{ textAlign: 'right', flex: 'none' }}>
+                      <div className="hint">{relativeTime(item.createdAt)}</div>
+                      <div className="hint mono" style={{ fontSize: 10.5 }}>{formatDateTime(item.createdAt)}</div>
+                    </div>
                   </div>
                 ))
               )}

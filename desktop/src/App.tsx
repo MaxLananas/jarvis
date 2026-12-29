@@ -1,24 +1,26 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  Bot,
   ChevronDown,
-  Command, Brain,
-  FileText,
-  GitBranch,
-  History,
-  LayoutDashboard,
-  ListTodo,
-  MessageSquare,
   Minus,
-  Monitor,
   Search,
-  Settings as SettingsIcon,
   Square,
-  Workflow,
   X,
 } from 'lucide-react';
+import {
+  IconBrain as Brain,
+  IconDeviceDesktop as Monitor,
+  IconFileText as FileText,
+  IconFlask as Command,
+  IconGitPullRequest as GitBranch,
+  IconLayoutDashboard as LayoutDashboard,
+  IconListCheck as ListTodo,
+  IconMessage as MessageSquare,
+  IconRobot as Bot,
+  IconSettings as SettingsIcon,
+  IconAutomation as Workflow,
+} from '@tabler/icons-react';
 import { api, errorText, onJarvisEvent } from './lib/api';
 import CommandPalette from './components/CommandPalette';
 import WakeWordListener from './components/WakeWordListener';
@@ -28,14 +30,13 @@ import Agents from './views/Agents';
 import Workspace from './views/Workspace';
 import Computer from './views/Computer';
 import Automations from './views/Automations';
-import Activity from './views/Activity';
 import Settings from './views/Settings';
 import Notes from './views/Notes';
 import PowerLab from './views/PowerLab';
 import Cerveau from './views/Cerveau';
 import Depot from './views/Depot';
 
-export type ViewId = 'home' | 'chat' | 'agents' | 'workspace' | 'notes' | 'computer' | 'automations' | 'depot' | 'powerlab' | 'cerveau' | 'activity' | 'settings';
+export type ViewId = 'home' | 'chat' | 'agents' | 'workspace' | 'notes' | 'computer' | 'automations' | 'depot' | 'powerlab' | 'cerveau' | 'settings';
 
 interface Toast {
   id: number;
@@ -44,7 +45,7 @@ interface Toast {
   kind?: 'info' | 'error';
 }
 
-const NAV: { id: ViewId; label: string; icon: typeof LayoutDashboard; group: string }[] = [
+const NAV: { id: ViewId; label: string; icon: ComponentType<any>; group: string }[] = [
   { id: 'home', label: 'Command Center', icon: LayoutDashboard, group: 'Overview' },
   { id: 'chat', label: 'Jarvis Chat', icon: MessageSquare, group: 'Assistant' },
   { id: 'agents', label: 'Agents', icon: Bot, group: 'Assistant' },
@@ -55,7 +56,6 @@ const NAV: { id: ViewId; label: string; icon: typeof LayoutDashboard; group: str
   { id: 'depot', label: 'Dépôt', icon: GitBranch, group: 'Automation' },
   { id: 'powerlab', label: 'Power Lab', icon: Command, group: 'Automation' },
   { id: 'cerveau', label: 'Cerveau', icon: Brain, group: 'Automation' },
-  { id: 'activity', label: 'Activity', icon: History, group: 'System' },
   { id: 'settings', label: 'Settings', icon: SettingsIcon, group: 'System' },
 ];
 
@@ -314,8 +314,7 @@ export default function App() {
                 {view === 'depot' && <Depot onToast={pushToast} />}
                 {view === 'powerlab' && <PowerLab onToast={pushToast} />}
         {view === 'cerveau' && <Cerveau onToast={pushToast} />}
-                {view === 'activity' && <Activity />}
-                {view === 'settings' && (
+                                {view === 'settings' && (
                   <Settings
                     onThemeChange={(next) => {
                       setTheme(next);
