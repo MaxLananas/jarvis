@@ -1345,6 +1345,12 @@ pub fn consolidate_memory(state: &Arc<AppState>) -> Result<Value, String> {
         "at": now(),
         "note": "contradictory facts are closed (invalid_at), never deleted; duplicates are reported, never removed",
     });
+    drop(conn);
+    // Forge: memory contradictions become reviewable issues (deduplicated, best-effort).
+    if closed > 0 || dupes > 0 {
+        let _ = crate::forge::open_issue_for_memory_conflict(state, closed, dupes);
+    }
+    let conn = state.store.lock();
     log_activity(
         &conn,
         "night.consolidate",

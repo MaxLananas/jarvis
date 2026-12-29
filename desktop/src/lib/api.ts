@@ -183,15 +183,17 @@ export const api = {
   forgeOverview: () => invoke<Json>('forge_overview'),
   forgeTree: (path: string) => invoke<Json>('forge_tree', { path }),
   forgeFile: (path: string) => invoke<Json>('forge_file', { path }),
-  forgeCommits: () => invoke<Json[]>('forge_commits'),
+  forgeCommits: () => invoke<Json>('forge_commits'),
   forgeIssues: (state?: string) => invoke<Json[]>('forge_issues', { stateFilter: state ?? null }),
-  forgeIssueCreate: (title: string, body: string, labels: string[] = []) => invoke<Json>('forge_issue_create', { title, body, labels }),
+  forgeIssueCreate: (title: string, body: string, labels: string[] = [], criteria: string[] = []) => invoke<Json>('forge_issue_create', { title, body, labels, criteria }),
   forgeIssueClose: (id: string) => invoke<Json>('forge_issue_close', { id }),
   forgeIssueReopen: (id: string) => invoke<Json>('forge_issue_reopen', { id }),
   forgeIssueToJob: (id: string) => invoke<Json>('forge_issue_to_job', { id }),
   forgePrs: () => invoke<Json[]>('forge_prs'),
   forgePrMerge: (id: string) => invoke<Json>('forge_pr_merge', { id }),
   forgePrClose: (id: string) => invoke<Json>('forge_pr_close', { id }),
+  forgeIssueCriterion: (id: string, index: number, done: boolean) => invoke<Json>('forge_issue_criterion', { id, index, done }),
+  forgePrCi: (id: string) => invoke<Json>('forge_pr_ci', { id }),
 
 };
 

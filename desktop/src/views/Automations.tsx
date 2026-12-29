@@ -11,6 +11,8 @@ import {
   RefreshCw,
   Repeat,
   Trash2,
+  Download,
+  Upload,
   Workflow as WorkflowIcon,
   XCircle,
   Zap,
@@ -130,6 +132,44 @@ export default function Automations({ onToast }: Props) {
     }
   };
 
+  const exportWorkflow = (workflow: any) => {
+    const payload = {
+      format: 'proxtrace-workflow/1',
+      name: String(pick(workflow, 'name') ?? 'Workflow'),
+      description: String(pick(workflow, 'description') ?? ''),
+      graph: pick(workflow, 'graph') ?? { nodes: [], edges: [] },
+      enabled: pick(workflow, 'enabled') !== false,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `workflow-${String(pick(workflow, 'name') ?? 'sans-nom').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    onToast('Workflow exporté', String(pick(workflow, 'name') ?? ''));
+  };
+
+  const importWorkflow = async (file: File) => {
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || typeof data !== 'object' || !data.graph || !Array.isArray(data.graph.nodes)) {
+        throw new Error('Fichier invalide : workflow Proxtrace attendu (champ graph.nodes manquant).');
+      }
+      await api.saveWorkflow({
+        id: null,
+        name: String(data.name ?? 'Workflow importé'),
+        description: String(data.description ?? ''),
+        graph: data.graph,
+        enabled: data.enabled !== false,
+      });
+      await reload();
+      onToast('Workflow importé', String(data.name ?? ''));
+    } catch (error) {
+      onToast('Import impossible', errorText(error), 'error');
+    }
+  };
+
   const running = useMemo(() => runs.filter((item) => statusTone(pick(item, 'status')) === 'warn').length, [runs]);
   const succeeded = useMemo(() => runs.filter((item) => statusTone(pick(item, 'status')) === 'ok').length, [runs]);
 
@@ -195,6 +235,21 @@ export default function Automations({ onToast }: Props) {
           <h2 className="au-h2">
             <WorkflowIcon size={14} /> Workflows
           </h2>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+            <label className="au-btn" style={{ cursor: 'pointer' }}>
+              <Upload size={13} /> Importer un workflow (.json)
+              <input
+                type="file"
+                accept="application/json,.json"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void importWorkflow(f);
+                }}
+              />
+            </label>
+          </div>
           {loading && <p className="au-empty">Chargement…</p>}
           {!loading && workflows.length === 0 && (
             <p className="au-empty">Aucun workflow. Prends un modèle ci-dessous : il arrive tout prêt, tu le renommes, puis tu le lances (« Run »).</p>
@@ -216,6 +271,9 @@ export default function Automations({ onToast }: Props) {
                     <div className="au-actions">
                       <button className="au-btn au-btn-go" onClick={() => void run(workflow)}>
                         <Play size={13} /> Lancer
+                      </button>
+                      <button className="au-icon" title="Exporter le workflow (JSON)" onClick={() => exportWorkflow(workflow)}>
+                        <Download size={13} />
                       </button>
                       <button className="au-icon au-danger" title="Supprimer" onClick={() => void remove(workflow)}>
                         <Trash2 size={13} />

@@ -681,6 +681,8 @@ pub fn run() {
             forge::forge_prs,
             forge::forge_pr_merge,
             forge::forge_pr_close,
+            forge::forge_issue_criterion,
+            forge::forge_pr_ci,
             commands::computer_details,
             atelier::atelier_ics,
         ])
