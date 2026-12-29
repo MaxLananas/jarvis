@@ -241,6 +241,8 @@ fn daily_limit(preset: &str) -> u32 {
         "kilo" => 300,
         "blockrun" => 200,
         "vexa" => 200,
+        "llm7" => 120,
+        "pollinations-text" => 120,
         _ => 200,
     }
 }
@@ -255,11 +257,11 @@ fn daily_limit(preset: &str) -> u32 {
 /// cycle. `pollinations` is image-only and never used here.
 fn role_candidates(role: Role) -> &'static [&'static str] {
     match role {
-        Role::Architect => &["groq", "kilo", "vireonix", "vexa", "blockrun", "ovh", "apisfreellm", "gcf"],
-        Role::Researcher => &["kilo", "vireonix", "apisfreellm", "vexa", "blockrun", "ovh", "aihorde", "gcf"],
-        Role::Implementer => &["groq", "kilo", "vireonix", "blockrun", "vexa", "ovh", "apisfreellm", "gcf"],
-        Role::Critic => &["vireonix", "apisfreellm", "vexa", "kilo", "aihorde", "gcf"],
-        Role::Orchestrator => &["kilo", "vireonix", "ovh", "groq", "vexa", "blockrun", "gcf"],
+        Role::Architect => &["groq", "kilo", "vireonix", "vexa", "blockrun", "ovh", "apisfreellm", "llm7", "pollinations-text", "gcf"],
+        Role::Researcher => &["kilo", "vireonix", "apisfreellm", "vexa", "blockrun", "ovh", "aihorde", "llm7", "pollinations-text", "gcf"],
+        Role::Implementer => &["groq", "kilo", "vireonix", "blockrun", "vexa", "ovh", "apisfreellm", "llm7", "pollinations-text", "gcf"],
+        Role::Critic => &["vireonix", "apisfreellm", "vexa", "kilo", "aihorde", "llm7", "pollinations-text", "gcf"],
+        Role::Orchestrator => &["kilo", "vireonix", "ovh", "groq", "vexa", "blockrun", "llm7", "pollinations-text", "gcf"],
         Role::Verifier => &["vireonix", "kilo", "apisfreellm"],
     }
 }

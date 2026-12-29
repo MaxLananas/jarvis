@@ -470,8 +470,28 @@ pub const PRESETS: &[ProviderPreset] = &[
         model: "",
         keyless: true,
         kind: "image",
-        notes: "Sans clé, une image toutes les 45 secondes par IP : https://image.pollinations.ai/prompt/{prompt}. Pas un LLM (l'API texte Pollinations demande une clé).",
+        notes: "Sans clé, une image toutes les 45 secondes par IP : https://image.pollinations.ai/prompt/{prompt}. Pour le texte anonyme, utilise le preset Pollinations texte (openai-fast).",
         models: &[],
+    },
+    ProviderPreset {
+        id: "llm7",
+        name: "LLM7 (gpt-oss:20b anonyme, sans clé)",
+        base_url: "https://api.llm7.io/v1",
+        model: "gpt-oss:20b",
+        keyless: true,
+        kind: "chat",
+        notes: "Sans clé : envoi automatique de Bearer « unused ». Testé en direct (HTTP 200) sur gpt-oss:20b. Les autres modèles répondent souvent 402/429 en anonyme : quota partagé, à utiliser en secours.",
+        models: &["gpt-oss:20b", "mistral-Nemo-Instruct-2407", "gemma4:31b", "gpt-oss:120b", "minimax-m3"],
+    },
+    ProviderPreset {
+        id: "pollinations-text",
+        name: "Pollinations texte (openai-fast anonyme)",
+        base_url: "https://text.pollinations.ai/openai",
+        model: "openai-fast",
+        keyless: true,
+        kind: "chat",
+        notes: "Sans clé via l'endpoint legacy anonyme (le endpoint gen.pollinations.ai demande une clé, lui non). Testé en direct (HTTP 200) ; limite anonyme : environ 1 réponse / 45 s par IP. Appels d'outils annoncés.",
+        models: &["openai-fast", "gpt-oss-20b"],
     },
 ];
 
@@ -544,7 +564,10 @@ fn decorate_request(
     auth: &Option<String>,
 ) -> reqwest::RequestBuilder {
     let base = &target.base_url;
-    if is_aihorde_base(base) {
+    if base.contains("api.llm7.io") {
+        let key = auth.clone().unwrap_or_else(|| "unused".to_string());
+        request.bearer_auth(key)
+    } else if is_aihorde_base(base) {
         let key = auth.clone().unwrap_or_else(|| "0000000000".to_string());
         request
             .header("apikey", key)

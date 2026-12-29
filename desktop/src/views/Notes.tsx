@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Check from 'lucide-react/dist/esm/icons/check.js';
 import FileText from 'lucide-react/dist/esm/icons/file-text.js';
 import ListTodo from 'lucide-react/dist/esm/icons/list-todo.js';
 import Loader2 from 'lucide-react/dist/esm/icons/loader-2.js';
-import Mic from 'lucide-react/dist/esm/icons/mic.js';
-import MicOff from 'lucide-react/dist/esm/icons/mic-off.js';
 import Sparkles from 'lucide-react/dist/esm/icons/sparkles.js';
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
 import { api, errorText } from '../lib/api';
+import DictationDune from '../components/DictationDune';
 import type { Navigate, ToastFn } from '../App';
 
 interface Props {
@@ -49,57 +48,7 @@ export default function Notes({ onToast }: Props) {
   const [notes, setNotes] = useState<DraftNote[]>([]);
   const [tasks, setTasks] = useState<DraftTask[]>([]);
   const [links, setLinks] = useState<DraftLink[]>([]);
-  const [listening, setListening] = useState(false);
-  const [interim, setInterim] = useState('');
-  const recogRef = useRef<any>(null);
 
-  const toggleDictation = () => {
-    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec) {
-      onToast('Micro', 'Reconnaissance vocale non disponible dans ce navigateur.', 'error');
-      return;
-    }
-    if (listening && recogRef.current) {
-      recogRef.current.stop();
-      setListening(false);
-      setInterim('');
-      return;
-    }
-    const rec = new SpeechRec();
-    rec.lang = 'fr-FR';
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.onresult = (ev: any) => {
-      let live = '';
-      let finalChunk = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const transcript = ev.results[i][0]?.transcript ?? '';
-        if (ev.results[i].isFinal) {
-          finalChunk += transcript + ' ';
-        } else {
-          live += transcript;
-        }
-      }
-      if (finalChunk.trim()) {
-        setRaw((prev) => (prev ? prev.trimEnd() + ' ' + finalChunk.trim() : finalChunk.trim()));
-      }
-      setInterim(live);
-    };
-    rec.onerror = () => {
-      setListening(false);
-      setInterim('');
-    };
-    rec.onend = () => {
-      setListening(false);
-      setInterim('');
-    };
-    recogRef.current = rec;
-    rec.start();
-    setListening(true);
-    onToast('Dictée active', 'Parle normalement en français…');
-  };
-
-  useEffect(() => () => { try { recogRef.current?.stop(); } catch {} }, []);
 
   useEffect(() => {
     api
@@ -219,9 +168,6 @@ export default function Notes({ onToast }: Props) {
             ))}
             {presets.length === 0 ? <option value="groq">Groq (API key)</option> : null}
           </select>
-          <button className={listening ? 'btn primary' : 'btn'} onClick={toggleDictation} title="Dicter au micro">
-            {listening ? <MicOff size={14} /> : <Mic size={14} />} {listening ? 'Stop micro' : 'Dicter'}
-          </button>
           <button className="btn primary" onClick={() => void organize()} disabled={busy || !raw.trim()}>
             {busy ? <Loader2 size={14} /> : <Sparkles size={14} />} Organiser
           </button>
@@ -236,9 +182,27 @@ export default function Notes({ onToast }: Props) {
       <div className="panel" style={{ marginBottom: 14 }}>
         <div className="panel-head">
           <div className="panel-title">Notes en vrac</div>
-          <span className="hint">{listening ? 'Micro actif… ' + (interim || '') : raw.length + ' caractères'}</span>
+          <span className="hint">{raw.length} caractères</span>
         </div>
         <div className="panel-body">
+          <DictationDune
+            microphone
+            lang="fr-FR"
+            value={raw}
+            onTranscript={(text) => setRaw(text)}
+            placeholder="Colle du texte, ou appuie sur le micro et parle…"
+            listeningLabel="Dicte maintenant…"
+            processingLabel="Prêt"
+            color="#ededeb"
+            muted="#8e8e8a"
+            surface="#161616"
+            border="rgba(255,255,255,0.085)"
+            buttonColor="#262626"
+            font="'Urbanist','Segoe UI Variable Display','Segoe UI',system-ui,sans-serif"
+            ariaLabel="Dictée"
+            style={{ minHeight: 0, height: 190, marginBottom: 12 }}
+            onError={(e) => onToast('Micro', e.message, 'error')}
+          />
           <textarea
             className="input"
             style={{ minHeight: 160, fontFamily: 'inherit', resize: 'vertical' }}
