@@ -431,27 +431,27 @@ function Stat({ icon: Icon, value, label, tone }: { icon: any; value: number; la
 
 const STYLE = `
 .au-view { --au-line: var(--border, rgba(255,255,255,.09)); --au-card: var(--panel-2, rgba(255,255,255,.03)); }
-.au-controls { border: 1px solid var(--au-line); border-radius: 16px; background: linear-gradient(180deg, rgba(124,140,255,.10), transparent 70%), var(--au-card); padding: 15px 16px; margin-bottom: 14px; }
+.au-controls { border: 1px solid var(--au-line); border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.10), transparent 70%), var(--au-card); padding: 15px 16px; margin-bottom: 14px; }
 .au-controls-head { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
 .au-controls-head strong { font-size: 14px; }
 .au-controls-head p { margin: 3px 0 0; font-size: 12.5px; opacity: .68; max-width: 70ch; }
 .au-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
 .au-toggle { display: flex; gap: 11px; align-items: flex-start; padding: 11px 12px; border: 1px solid var(--au-line); border-radius: 13px; background: rgba(0,0,0,.16); }
-.au-toggle-on { border-color: rgba(105,219,164,.4); }
+.au-toggle-on { border-color: rgba(111,211,176,.4); }
 .au-toggle-wait { opacity: .5; }
 .au-toggle strong { font-size: 12.8px; }
 .au-toggle p { margin: 3px 0 0; font-size: 11.5px; opacity: .62; line-height: 1.45; }
 .au-switch { width: 38px; height: 22px; border-radius: 999px; border: 1px solid var(--au-line); background: rgba(255,255,255,.06); position: relative; cursor: pointer; flex: none; transition: background .18s, border-color .18s; }
 .au-switch span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: rgba(255,255,255,.6); transition: transform .18s, background .18s; }
-.au-toggle-on .au-switch { background: rgba(105,219,164,.28); border-color: rgba(105,219,164,.65); }
-.au-toggle-on .au-switch span { transform: translateX(16px); background: #8ee3b8; }
+.au-toggle-on .au-switch { background: rgba(111,211,176,.28); border-color: rgba(111,211,176,.65); }
+.au-toggle-on .au-switch span { transform: translateX(16px); background: #6fd3b0; }
 .au-path { display: block; margin-top: 10px; font-size: 10.5px; opacity: .45; word-break: break-all; }
 .au-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
 .au-stat { display: flex; align-items: center; gap: 8px; padding: 11px 13px; border: 1px solid var(--au-line); border-radius: 13px; background: var(--au-card); }
 .au-stat-value { font-size: 18px; font-weight: 650; }
 .au-stat-label { font-size: 11.5px; opacity: .6; }
-.au-stat-ok { color: #8ee3b8; }
-.au-stat-warn { color: #ffb092; }
+.au-stat-ok { color: #6fd3b0; }
+.au-stat-warn { color: #f2937c; }
 .au-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .au-panel { border: 1px solid var(--au-line); border-radius: 16px; background: var(--au-card); padding: 14px; }
 .au-h2 { display: flex; align-items: center; gap: 7px; font-size: 12px; text-transform: uppercase; letter-spacing: .09em; opacity: .6; margin: 4px 0 10px; font-weight: 600; }
@@ -464,27 +464,27 @@ const STYLE = `
 .au-card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 11.5px; opacity: .62; }
 .au-actions { display: flex; gap: 6px; align-items: center; opacity: 1; }
 .au-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--au-line); background: transparent; color: inherit; border-radius: 999px; padding: 5px 11px; font-size: 11.5px; cursor: pointer; }
-.au-btn-go:hover { border-color: rgba(105,219,164,.6); color: #8ee3b8; }
+.au-btn-go:hover { border-color: rgba(111,211,176,.6); color: #6fd3b0; }
 .au-icon { background: transparent; border: 1px solid transparent; color: inherit; opacity: .65; border-radius: 8px; width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; }
 .au-icon:hover { opacity: 1; background: rgba(255,255,255,.07); }
-.au-danger:hover { color: #ff8a5b; }
+.au-danger:hover { color: #e8bd62; }
 .au-chip { font-size: 10.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--au-line); text-transform: lowercase; }
-.au-chip-ok { border-color: rgba(105,219,164,.5); color: #8ee3b8; }
-.au-chip-warn { border-color: rgba(255,176,146,.5); color: #ffb092; }
-.au-chip-bad { border-color: rgba(255,138,91,.55); color: #ff8a5b; }
+.au-chip-ok { border-color: rgba(111,211,176,.5); color: #6fd3b0; }
+.au-chip-warn { border-color: rgba(255,176,146,.5); color: #f2937c; }
+.au-chip-bad { border-color: rgba(255,138,91,.55); color: #e8bd62; }
 .au-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
 .au-template { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 1px dashed var(--au-line); border-radius: 12px; background: transparent; color: inherit; padding: 10px; cursor: pointer; }
-.au-template:hover { border-color: rgba(124,140,255,.6); background: rgba(124,140,255,.08); }
+.au-template:hover { border-color: rgba(255,255,255,.6); background: rgba(255,255,255,.08); }
 .au-template span { font-size: 12.5px; font-weight: 550; }
 .au-template em { font-size: 11px; opacity: .55; font-style: normal; }
 .au-run { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--au-line); border-radius: 12px; background: rgba(0,0,0,.14); }
 .au-run-dot { margin-top: 2px; opacity: .8; }
-.au-run-ok .au-run-dot { color: #8ee3b8; }
-.au-run-bad .au-run-dot { color: #ff8a5b; }
-.au-run-warn .au-run-dot { color: #ffb092; }
+.au-run-ok .au-run-dot { color: #6fd3b0; }
+.au-run-bad .au-run-dot { color: #e8bd62; }
+.au-run-warn .au-run-dot { color: #f2937c; }
 .au-run-title { font-size: 12.8px; }
 .au-run-meta { font-size: 11px; opacity: .58; margin-top: 2px; }
-.au-run-error { font-size: 11px; color: #ff9c78; margin-top: 4px; font-family: ui-monospace, Menlo, monospace; }
+.au-run-error { font-size: 11px; color: #f2937c; margin-top: 4px; font-family: ui-monospace, Menlo, monospace; }
 .au-events { gap: 4px; }
 .au-events li { display: flex; justify-content: space-between; font-size: 11.5px; opacity: .7; border-bottom: 1px dashed var(--au-line); padding: 4px 0; }
 .au-events em { font-style: normal; opacity: .55; }

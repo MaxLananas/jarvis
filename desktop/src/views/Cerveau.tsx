@@ -219,7 +219,7 @@ export default function Cerveau({ onToast }: Props) {
               <div key={str(r.id)} style={{ marginBottom: 10, paddingBottom: 10, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                 <b>{str(r.title)}</b> <span className="hint">· {num(r.progress)}%</span>
                 <div style={{ height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 3, marginTop: 6 }}>
-                  <div style={{ width: `${num(r.progress)}%`, height: '100%', background: '#5eead4', borderRadius: 3 }} />
+                  <div style={{ width: `${num(r.progress)}%`, height: '100%', background: '#6fd3b0', borderRadius: 3 }} />
                 </div>
                 {(r.signals as Json[] | undefined)?.length ? (
                   <p className="hint" style={{ marginTop: 4 }}>{(r.signals as string[]).slice(-2).join(' · ')}</p>
@@ -240,7 +240,7 @@ export default function Cerveau({ onToast }: Props) {
             {entities.length === 0 && <p className="hint">Aucune entité. Le graphe se remplit aussi automatiquement via l'extraction et le rêve nocturne.</p>}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {entities.slice(0, 30).map((e) => (
-                <span key={str(e.id)} className="hint" style={{ border: '1px solid rgba(94,234,212,0.3)', borderRadius: 12, padding: '2px 10px' }}>
+                <span key={str(e.id)} className="hint" style={{ border: '1px solid rgba(111,211,176,0.3)', borderRadius: 12, padding: '2px 10px' }}>
                   {str(e.name)} <small>({str(e.kind)})</small>
                 </span>
               ))}

@@ -390,10 +390,10 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
               </button>
             </div>
             {testResult ? (
-              <div className="hint" style={{ marginTop: 8, color: '#22c55e' }}>✓ Test réussi : {testResult}</div>
+              <div className="hint" style={{ marginTop: 8, color: '#6fd3b0' }}>✓ Test réussi : {testResult}</div>
             ) : null}
             {testError ? (
-              <div className="hint" style={{ marginTop: 8, color: '#ef4444' }}>✗ Échec du test : {testError}</div>
+              <div className="hint" style={{ marginTop: 8, color: '#f2937c' }}>✗ Échec du test : {testError}</div>
             ) : null}
             <div className="field" style={{ marginTop: 14 }}>
               <span className="label">Fournisseur d’images (outil generate_image)</span>

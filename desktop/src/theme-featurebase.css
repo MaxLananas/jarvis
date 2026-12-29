@@ -6,7 +6,7 @@
    ========================================================================== */
 
 @font-face {
-  font-family: 'Geist';
+  font-family: 'Urbanist';
   src: url('/fonts/geist.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -14,7 +14,7 @@
 }
 
 @font-face {
-  font-family: 'Geist Mono';
+  font-family: 'Cascadia Mono';
   src: url('/fonts/geist-mono.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
@@ -24,8 +24,8 @@
 /* ------------------------------------------------------------------ jetons */
 
 :root {
-  --font-sans: 'Geist', 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Geist Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
+  --font-sans: 'Urbanist', 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Cascadia Mono', 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
 
   --text-xs: 11.5px;
   --text-sm: 13px;
@@ -45,15 +45,15 @@
   --speed: 160ms;
 
   /* Le bleu de Featurebase, et ses déclinaisons. */
-  --fb-blue: #2563eb;
-  --fb-blue-strong: #1d4ed8;
-  --fb-blue-soft: #eff6ff;
-  --fb-ink: #0e1726;
-  --fb-muted: #667085;
-  --fb-line: #e6e9ef;
-  --fb-surface: #ffffff;
-  --fb-canvas: #f7f9fc;
-  --fb-ring: rgba(37, 99, 235, 0.18);
+  --fb-blue: #ededeb;
+  --fb-blue-strong: #d6d6d2;
+  --fb-blue-soft: rgba(255,255,255,0.10);
+  --fb-ink: #ededeb;
+  --fb-muted: #a9a9a5;
+  --fb-line: rgba(255,255,255,0.085);
+  --fb-surface: #161616;
+  --fb-canvas: #0b0b0b;
+  --fb-ring: rgba(0,0,0,0.18);
   --fb-shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04);
   --fb-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 12px 32px -12px rgba(16, 24, 40, 0.12);
 }
@@ -63,56 +63,56 @@
 :root,
 :root[data-theme='light'] {
   --bg: var(--fb-canvas);
-  --bg-elev: #ffffff;
-  --panel: #ffffff;
-  --panel-2: #f8fafc;
-  --panel-3: #f1f5f9;
+  --bg-elev: #161616;
+  --panel: #161616;
+  --panel-2: #1a1a1a;
+  --panel-3: #202020;
   --line: var(--fb-line);
-  --line-strong: #d7dce5;
+  --line-strong: rgba(255,255,255,0.16);
   --text: var(--fb-ink);
-  --text-soft: #344054;
+  --text-soft: #b8b8b4;
   --muted: var(--fb-muted);
   --accent: var(--fb-blue);
-  --accent-ink: #ffffff;
+  --accent-ink: #111111;
   --accent-soft: var(--fb-blue-soft);
-  --indigo: #7c5cff;
-  --indigo-soft: #f4f0ff;
-  --warn: #b54708;
-  --warn-soft: #fff6e9;
-  --danger: #d92d20;
-  --danger-soft: #fef3f2;
-  --ok: #067647;
-  --ok-soft: #ecfdf3;
+  --indigo: #a9a9a5;
+  --indigo-soft: rgba(255,255,255,0.08);
+  --warn: #e8bd62;
+  --warn-soft: rgba(232,189,98,0.13);
+  --danger: #f2937c;
+  --danger-soft: rgba(242,147,124,0.13);
+  --ok: #6fd3b0;
+  --ok-soft: rgba(111,211,176,0.13);
   --shadow: var(--fb-shadow-card);
-  --selection: rgba(37, 99, 235, 0.16);
+  --selection: rgba(0,0,0,0.16);
 }
 
 /* ---------------------------------------------------------- thème sombre --- */
 
 :root[data-theme='dark'] {
-  --bg: #0a1120;
-  --bg-elev: #0e1729;
-  --panel: #0f1a2e;
-  --panel-2: #14203a;
-  --panel-3: #1a2740;
+  --bg: #0b0b0b;
+  --bg-elev: #161616;
+  --panel: #161616;
+  --panel-2: #1a1a1a;
+  --panel-3: #202020;
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
-  --text: #e9eefb;
-  --text-soft: #c2cde4;
-  --muted: #8798b8;
-  --accent: #7aa2ff;
-  --accent-ink: #061127;
-  --accent-soft: rgba(122, 162, 255, 0.14);
-  --indigo: #b3a1ff;
-  --indigo-soft: rgba(179, 161, 255, 0.14);
-  --warn: #f5c26b;
-  --warn-soft: rgba(245, 194, 107, 0.14);
-  --danger: #ff8b8b;
-  --danger-soft: rgba(255, 139, 139, 0.14);
-  --ok: #6ee7b7;
-  --ok-soft: rgba(110, 231, 183, 0.14);
+  --text: #ededeb;
+  --text-soft: #b8b8b4;
+  --muted: #a9a9a5;
+  --accent: #ededeb;
+  --accent-ink: #111111;
+  --accent-soft: rgba(255,255,255,0.10);
+  --indigo: #a9a9a5;
+  --indigo-soft: rgba(255,255,255,0.08);
+  --warn: #e8bd62;
+  --warn-soft: rgba(232,189,98,0.13);
+  --danger: #f2937c;
+  --danger-soft: rgba(242,147,124,0.13);
+  --ok: #6fd3b0;
+  --ok-soft: rgba(111,211,176,0.13);
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-  --selection: rgba(122, 162, 255, 0.26);
+  --selection: rgba(255,255,255,0.26);
   --fb-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
 }
 
@@ -128,16 +128,12 @@ body {
 
 body {
   background:
-    radial-gradient(1100px 520px at 12% -12%, rgba(59, 130, 246, 0.10), transparent 62%),
-    radial-gradient(900px 460px at 92% -18%, rgba(124, 92, 255, 0.08), transparent 60%),
     var(--bg);
   background-attachment: fixed;
 }
 
 :root[data-theme='dark'] body {
   background:
-    radial-gradient(1100px 520px at 12% -12%, rgba(37, 99, 235, 0.22), transparent 62%),
-    radial-gradient(900px 460px at 92% -18%, rgba(124, 92, 255, 0.16), transparent 60%),
     var(--bg);
 }
 
@@ -193,12 +189,12 @@ h3 {
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  background: linear-gradient(140deg, #3b82f6, var(--fb-blue) 55%, #4f46e5);
+  background: #ededeb;
   color: #ffffff;
   font-weight: 650;
   font-size: 14px;
   letter-spacing: -0.03em;
-  box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.6);
+  box-shadow: 0 4px 12px -4px rgba(0,0,0,0.6);
 }
 
 .titlebar .brand-name {
@@ -325,13 +321,13 @@ h3 {
 }
 
 .dot.ok {
-  background: #12b76a;
-  box-shadow: 0 0 0 3px rgba(18, 183, 106, 0.16);
+  background: #6fd3b0;
+  box-shadow: 0 0 0 3px rgba(111, 211, 176, 0.18);
 }
 
 .dot.warn {
-  background: #f79009;
-  box-shadow: 0 0 0 3px rgba(247, 144, 9, 0.16);
+  background: #e8bd62;
+  box-shadow: 0 0 0 3px rgba(232, 189, 98, 0.18);
 }
 
 .dot.bad {
@@ -421,15 +417,15 @@ h3 {
 }
 
 .btn.primary {
-  background: linear-gradient(180deg, #2f6df0, var(--fb-blue));
-  border-color: #1f5ae0;
+  background: #ededeb;
+  border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12), 0 10px 22px -12px rgba(37, 99, 235, 0.75);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12), 0 10px 22px -12px rgba(0, 0, 0, 0.55);
 }
 
 .btn.primary:hover {
-  background: linear-gradient(180deg, #2a63e4, var(--fb-blue-strong));
-  border-color: #1a4fd0;
+  background: #d6d6d2;
+  border-color: transparent;
 }
 
 .btn.danger {
@@ -787,3 +783,13 @@ tbody tr:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Corbel noir : peau finale 100% (featurebase charge en dernier) ── */
+.btn{border-radius:999px;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.primary:hover{background:#d6d6d2}
+.panel{border-radius:20px;box-shadow:inset 0 0 0 1px var(--line),var(--shadow)}
+.nav-item.active{background:var(--accent);color:var(--accent-ink)}
+.nav-item.active::before{display:none}
+.titlebar{background:transparent}
+.sidebar{background:transparent;border-right:0}

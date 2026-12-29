@@ -233,7 +233,7 @@ export default function Computer({ onToast }: Props) {
                       <p className="hint">Démarré le {details.os?.boot ? new Date(details.os.boot).toLocaleString('fr-FR') : '—'} · en marche depuis <b>{details.os?.uptime_hours} h</b></p>
                       <p className="hint" style={{ marginTop: 6 }}>RAM totale : <b>{details.os?.total_ram_mb} Mo</b> · libre : {details.os?.free_ram_mb} Mo</p>
                       <div style={{ height: 7, borderRadius: 4, background: 'rgba(255,255,255,0.08)', marginTop: 4 }}>
-                        <div style={{ width: `${bar(100 - (Number(details.os?.free_ram_mb || 0) / Math.max(1, Number(details.os?.total_ram_mb || 1))) * 100)}%`, height: '100%', borderRadius: 4, background: '#5eead4' }} />
+                        <div style={{ width: `${bar(100 - (Number(details.os?.free_ram_mb || 0) / Math.max(1, Number(details.os?.total_ram_mb || 1))) * 100)}%`, height: '100%', borderRadius: 4, background: '#6fd3b0' }} />
                       </div>
                     </div>
                     <div>
@@ -256,7 +256,7 @@ export default function Computer({ onToast }: Props) {
                           <div key={d.DeviceID}>
                             <p className="hint"><b>{d.DeviceID}</b> {d.VolumeName ? `· ${d.VolumeName}` : ''} · {d.FileSystem} · {go(free)} libre / {go(size)} ({bar(usedPct)}% utilisé)</p>
                             <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.08)' }}>
-                              <div style={{ width: `${bar(usedPct)}%`, height: '100%', borderRadius: 3, background: usedPct > 90 ? '#f87171' : usedPct > 75 ? '#fbbf24' : '#5eead4' }} />
+                              <div style={{ width: `${bar(usedPct)}%`, height: '100%', borderRadius: 3, background: usedPct > 90 ? '#f2937c' : usedPct > 75 ? '#e8bd62' : '#6fd3b0' }} />
                             </div>
                           </div>
                         );
@@ -280,7 +280,7 @@ export default function Computer({ onToast }: Props) {
                         <div style={{ marginTop: 6 }}>
                           <p className="hint">Charge : <b>{details.battery.EstimatedChargeRemaining}%</b> · état {details.battery.BatteryStatus}</p>
                           <div style={{ height: 7, borderRadius: 4, background: 'rgba(255,255,255,0.08)', marginTop: 4 }}>
-                            <div style={{ width: `${bar(Number(details.battery.EstimatedChargeRemaining) || 0)}%`, height: '100%', borderRadius: 4, background: '#5eead4' }} />
+                            <div style={{ width: `${bar(Number(details.battery.EstimatedChargeRemaining) || 0)}%`, height: '100%', borderRadius: 4, background: '#6fd3b0' }} />
                           </div>
                         </div>
                       ) : (

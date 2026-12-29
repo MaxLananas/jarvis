@@ -3,7 +3,7 @@
    Semantic tokens for both themes; no gradients, no glass, no decorative charts. */
 
 :root {
-  --font-sans: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Urbanist', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
 
   --text-xs: 11px;
@@ -31,53 +31,53 @@
 
 :root,
 :root[data-theme='dark'] {
-  --bg: #0b0d11;
-  --bg-elev: #10131a;
-  --panel: #131720;
-  --panel-2: #181d28;
-  --panel-3: #1e2533;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.13);
-  --text: #e8ebf1;
-  --text-soft: #b9c0cd;
-  --muted: #7f8899;
-  --accent: #6ee7c7;
-  --accent-ink: #062019;
-  --accent-soft: rgba(110, 231, 199, 0.12);
-  --indigo: #93a4ff;
-  --indigo-soft: rgba(147, 164, 255, 0.13);
-  --warn: #f0b45a;
-  --warn-soft: rgba(240, 180, 90, 0.13);
-  --danger: #ff7373;
-  --danger-soft: rgba(255, 115, 115, 0.13);
-  --ok: #6ee7c7;
-  --shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
-  --selection: rgba(110, 231, 199, 0.28);
+  --bg: #0b0b0b;
+  --bg-elev: #161616;
+  --panel: #161616;
+  --panel-2: #1a1a1a;
+  --panel-3: #202020;
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --text: #ededeb;
+  --text-soft: #b8b8b4;
+  --muted: #a9a9a5;
+  --accent: #ededeb;
+  --accent-ink: #111111;
+  --accent-soft: rgba(255, 255, 255, 0.10);
+  --indigo: #a9a9a5;
+  --indigo-soft: rgba(255, 255, 255, 0.08);
+  --warn: #e8bd62;
+  --warn-soft: rgba(232, 189, 98, 0.13);
+  --danger: #f2937c;
+  --danger-soft: rgba(242, 147, 124, 0.13);
+  --ok: #6fd3b0;
+  --shadow: 0 24px 48px -30px rgba(0, 0, 0, 0.8);
+  --selection: rgba(255, 255, 255, 0.22);
 }
 
 :root[data-theme='light'] {
-  --bg: #eff1f4;
-  --bg-elev: #f7f8fa;
-  --panel: #ffffff;
-  --panel-2: #f4f6f9;
-  --panel-3: #e9edf2;
-  --line: rgba(15, 23, 42, 0.09);
-  --line-strong: rgba(15, 23, 42, 0.16);
-  --text: #151a22;
-  --text-soft: #3c4656;
-  --muted: #677185;
-  --accent: #0f8f76;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(15, 143, 118, 0.11);
-  --indigo: #4a5bd6;
-  --indigo-soft: rgba(74, 91, 214, 0.1);
-  --warn: #a5680f;
-  --warn-soft: rgba(165, 104, 15, 0.12);
-  --danger: #c23636;
-  --danger-soft: rgba(194, 54, 54, 0.1);
-  --ok: #0f8f76;
-  --shadow: 0 18px 44px rgba(15, 23, 42, 0.16);
-  --selection: rgba(15, 143, 118, 0.22);
+  --bg: #0b0b0b;
+  --bg-elev: #161616;
+  --panel: #161616;
+  --panel-2: #1a1a1a;
+  --panel-3: #202020;
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --text: #ededeb;
+  --text-soft: #b8b8b4;
+  --muted: #a9a9a5;
+  --accent: #ededeb;
+  --accent-ink: #111111;
+  --accent-soft: rgba(255, 255, 255, 0.10);
+  --indigo: #a9a9a5;
+  --indigo-soft: rgba(255, 255, 255, 0.08);
+  --warn: #e8bd62;
+  --warn-soft: rgba(232, 189, 98, 0.13);
+  --danger: #f2937c;
+  --danger-soft: rgba(242, 147, 124, 0.13);
+  --ok: #6fd3b0;
+  --shadow: 0 24px 48px -30px rgba(0, 0, 0, 0.8);
+  --selection: rgba(255, 255, 255, 0.22);
 }
 
 * {
@@ -1573,3 +1573,21 @@ kbd {
 .wf-flow .react-flow__attribution {
   display: none;
 }
+
+/* ── Corbel noir : peau 100% des vues Jarvis (cascade finale) ── */
+.btn{border-radius:999px;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:#d6d6d2}
+.input{border-radius:14px}
+.panel{border-radius:20px;box-shadow:inset 0 0 0 1px var(--line),var(--shadow)}
+.nav-item{border-radius:12px}
+.nav-item.active{background:var(--accent);color:var(--accent-ink);font-weight:650}
+.nav-item.active::before{display:none}
+.titlebar{background:transparent;border-bottom:1px solid var(--line)}
+.sidebar{background:transparent;border-right:0}
+.chip{border-radius:999px}
+.chip.indigo{background:rgba(255,255,255,.08);color:var(--text-soft)}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px;border:2px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-track{background:transparent}

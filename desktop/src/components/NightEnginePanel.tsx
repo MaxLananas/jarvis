@@ -30,11 +30,11 @@ function statusStyle(status: string): React.CSSProperties {
     borderRadius: 999, padding: '1px 8px', fontSize: 11, fontWeight: 650, whiteSpace: 'nowrap',
   };
   switch (status) {
-    case 'running': return { ...base, background: 'rgba(56,189,248,0.18)', color: '#7dd3fc' };
-    case 'validated_awaiting_approval': return { ...base, background: 'rgba(74,222,128,0.16)', color: '#86efac' };
-    case 'failed': return { ...base, background: 'rgba(248,113,113,0.16)', color: '#fca5a5' };
-    case 'integrated': return { ...base, background: 'rgba(94,234,212,0.16)', color: '#5eead4' };
-    default: return { ...base, background: 'rgba(148,163,184,0.16)', color: '#cbd5e1' };
+    case 'running': return { ...base, background: 'rgba(168,168,164,0.18)', color: '#b8b8b4' };
+    case 'validated_awaiting_approval': return { ...base, background: 'rgba(111,211,176,0.16)', color: '#6fd3b0' };
+    case 'failed': return { ...base, background: 'rgba(242,147,124,0.16)', color: '#f2937c' };
+    case 'integrated': return { ...base, background: 'rgba(111,211,176,0.16)', color: '#6fd3b0' };
+    default: return { ...base, background: 'rgba(168,168,164,0.16)', color: '#b8b8b4' };
   }
 }
 
@@ -202,7 +202,7 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
                       {cooldownS > 0 ? <span style={{ ...statusStyle('failed'), fontSize: 10 }}>Pause {cooldownS} s</span> : null}
                     </div>
                     <div style={{ height: 5, borderRadius: 3, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
-                      <div style={{ width: `${pct}%`, height: '100%', background: pct > 85 ? '#f87171' : '#5eead4' }} />
+                      <div style={{ width: `${pct}%`, height: '100%', background: pct > 85 ? '#f2937c' : '#6fd3b0' }} />
                     </div>
                     <div className="hint" style={{ fontSize: 10.5, marginTop: 3 }}>{used}/{limit} aujourd'hui</div>
                     <div className="hint" style={{ fontSize: 10.5 }}>
@@ -237,7 +237,7 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
 
       {/* ── Validées : à décider ──────────────────────────────────────────── */}
       {validated.length > 0 ? (
-        <div className="panel" style={{ borderColor: 'rgba(74,222,128,0.35)' }}>
+        <div className="panel" style={{ borderColor: 'rgba(111,211,176,0.35)' }}>
           <div className="panel-head"><div className="panel-title">Validées — à vous de décider ({validated.length})</div></div>
           <div className="panel-body" style={{ display: 'grid', gap: 10 }}>
             {validated.slice(0, 6).map((j) => (
@@ -254,7 +254,7 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
                     <CheckCircle2 size={14} /> Valider l'intégration
                   </button>
                   {confirmDelete === str(j.id) ? (
-                    <button className="btn" disabled={busy !== ''} onClick={() => void removeJob(j)} style={{ color: '#fca5a5' }}><Trash2 size={14} /> Confirmer la suppression</button>
+                    <button className="btn" disabled={busy !== ''} onClick={() => void removeJob(j)} style={{ color: '#f2937c' }}><Trash2 size={14} /> Confirmer la suppression</button>
                   ) : (
                     <button className="btn" onClick={() => setConfirmDelete(str(j.id))}><Trash2 size={14} /> Supprimer</button>
                   )}
@@ -288,7 +288,7 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
                 {st === 'running' ? (
                   <span className="hint">en cours…</span>
                 ) : confirmDelete === id ? (
-                  <button className="btn small" disabled={busy !== ''} onClick={() => void removeJob(j)} style={{ color: '#fca5a5' }}><Trash2 size={12} /> Confirmer ?</button>
+                  <button className="btn small" disabled={busy !== ''} onClick={() => void removeJob(j)} style={{ color: '#f2937c' }}><Trash2 size={12} /> Confirmer ?</button>
                 ) : (
                   <button className="btn small" onClick={() => setConfirmDelete(id)} aria-label={`Supprimer ${str(j.title)}`}><Trash2 size={12} /> Supprimer</button>
                 )}

@@ -334,7 +334,7 @@ function ProjectsTab({
   onToast: ToastFn;
 }) {
   const [name, setName] = useState('');
-  const [color, setColor] = useState('#7c8cff');
+  const [color, setColor] = useState('#a9a9a5');
 
   const create = async () => {
     const value = name.trim();
@@ -379,7 +379,7 @@ function ProjectsTab({
           return (
             <article key={id} className="ws-card">
               <div className="ws-card-top">
-                <span className="ws-dot" style={{ background: pick(project, 'color') ?? '#7c8cff' }} />
+                <span className="ws-dot" style={{ background: pick(project, 'color') ?? '#a9a9a5' }} />
                 <strong>{project.name}</strong>
                 <button className="ws-icon ws-danger" onClick={() => void remove(project)} title="Supprimer">
                   <Trash2 size={13} />
@@ -387,7 +387,7 @@ function ProjectsTab({
               </div>
               {project.description ? <p className="ws-card-sub">{project.description}</p> : null}
               <div className="ws-bar">
-                <span style={{ width: `${ratio}%`, background: pick(project, 'color') ?? '#7c8cff' }} />
+                <span style={{ width: `${ratio}%`, background: pick(project, 'color') ?? '#a9a9a5' }} />
               </div>
               <div className="ws-card-foot">
                 <span>{mine.length - done} ouvertes</span>
@@ -703,12 +703,12 @@ const STYLE = `
 .ws-stat { background: var(--ws-card); border: 1px solid var(--ws-line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
 .ws-stat-value { font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .ws-stat-label { font-size: 11.5px; opacity: .62; text-transform: uppercase; letter-spacing: .08em; }
-.ws-stat-alert .ws-stat-value { color: #ff8a5b; }
+.ws-stat-alert .ws-stat-value { color: #e8bd62; }
 .ws-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
 .ws-tab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--ws-line); background: transparent; color: inherit; font-size: 13px; cursor: pointer; transition: background .15s, border-color .15s; }
 .ws-tab:hover { background: rgba(255,255,255,.05); }
-.ws-tab-on { background: rgba(124,140,255,.16); border-color: rgba(124,140,255,.5); }
-.ws-badge { background: #ff8a5b; color: #101018; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 6px; }
+.ws-tab-on { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.5); }
+.ws-badge { background: #e8bd62; color: #161616; font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 6px; }
 .ws-panel { display: flex; flex-direction: column; gap: 12px; }
 .ws-add { display: flex; gap: 8px; flex-wrap: wrap; }
 .ws-input, .ws-select, .ws-textarea { background: var(--ws-card); border: 1px solid var(--ws-line); color: inherit; border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 13px; }
@@ -718,29 +718,29 @@ const STYLE = `
 .ws-toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .ws-segment { display: inline-flex; border: 1px solid var(--ws-line); border-radius: 999px; overflow: hidden; }
 .ws-segment button { background: transparent; border: 0; color: inherit; padding: 7px 13px; font-size: 12.5px; cursor: pointer; opacity: .72; }
-.ws-segment button.on { background: rgba(124,140,255,.18); opacity: 1; }
+.ws-segment button.on { background: rgba(255,255,255,.18); opacity: 1; }
 .ws-search { display: inline-flex; align-items: center; gap: 7px; background: var(--ws-card); border: 1px solid var(--ws-line); border-radius: 999px; padding: 7px 12px; }
 .ws-search-wide { width: 100%; }
 .ws-search input { background: transparent; border: 0; outline: none; color: inherit; font: inherit; font-size: 13px; width: 100%; }
 .ws-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ws-row { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid var(--ws-line); border-radius: 12px; background: var(--ws-card); }
 .ws-row-click { cursor: pointer; }
-.ws-row-click:hover { border-color: rgba(124,140,255,.45); }
-.ws-row-on { border-color: rgba(124,140,255,.7); background: rgba(124,140,255,.1); }
+.ws-row-click:hover { border-color: rgba(255,255,255,.45); }
+.ws-row-on { border-color: rgba(255,255,255,.7); background: rgba(255,255,255,.1); }
 .ws-row-done .ws-row-title { text-decoration: line-through; opacity: .5; }
 .ws-row-main { flex: 1; min-width: 0; }
 .ws-row-title { font-size: 13.5px; font-weight: 520; overflow: hidden; text-overflow: ellipsis; }
 .ws-row-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; align-items: center; }
 .ws-row-actions { display: flex; gap: 4px; }
 .ws-check { background: transparent; border: 1px solid var(--ws-line); color: inherit; border-radius: 999px; width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; flex: none; }
-.ws-check:hover { border-color: rgba(124,140,255,.6); }
+.ws-check:hover { border-color: rgba(255,255,255,.6); }
 .ws-icon { background: transparent; border: 1px solid transparent; color: inherit; opacity: .7; border-radius: 8px; width: 28px; height: 28px; display: grid; place-items: center; cursor: pointer; }
 .ws-icon:hover { opacity: 1; background: rgba(255,255,255,.07); }
-.ws-danger:hover { color: #ff8a5b; }
+.ws-danger:hover { color: #e8bd62; }
 .ws-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ws-line); background: rgba(255,255,255,.03); opacity: .85; }
-.ws-chip-accent { border-color: rgba(124,140,255,.45); color: #b9c2ff; }
-.ws-chip-warn { border-color: rgba(255,138,91,.5); color: #ffb092; }
-.ws-chip-ok { border-color: rgba(105,219,164,.45); color: #8ee3b8; }
+.ws-chip-accent { border-color: rgba(255,255,255,.45); color: #b8b8b4; }
+.ws-chip-warn { border-color: rgba(255,138,91,.5); color: #f2937c; }
+.ws-chip-ok { border-color: rgba(111,211,176,.45); color: #6fd3b0; }
 .ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .ws-card { border: 1px solid var(--ws-line); border-radius: 14px; padding: 13px; background: var(--ws-card); display: flex; flex-direction: column; gap: 9px; }
 .ws-card-top { display: flex; align-items: center; gap: 8px; }
@@ -752,7 +752,7 @@ const STYLE = `
 .ws-card-foot { display: flex; justify-content: space-between; font-size: 11.5px; opacity: .6; }
 .ws-chart { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding: 10px 4px 0; }
 .ws-chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
-.ws-chart-bar { width: 100%; max-width: 42px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, rgba(124,140,255,.85), rgba(124,140,255,.25)); }
+.ws-chart-bar { width: 100%; max-width: 42px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.25)); }
 .ws-chart-label { font-size: 11px; opacity: .6; text-transform: capitalize; }
 .ws-chart-value { font-size: 11px; opacity: .85; }
 .ws-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }

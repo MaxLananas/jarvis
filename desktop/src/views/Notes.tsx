@@ -351,7 +351,7 @@ export default function Notes({ onToast }: Props) {
               })}
               {Array.from(graph.at('Notes') ? [['Notes', graph.at('Notes')] as const] : []).map(([name, point]) => (
                 <g key="center">
-                  <circle cx={point.x} cy={point.y} r={26} fill="var(--accent, #6366f1)" opacity={0.9} />
+                  <circle cx={point.x} cy={point.y} r={26} fill="var(--accent, #a9a9a5)" opacity={0.9} />
                   <text x={point.x} y={point.y + 4} textAnchor="middle" fontSize={11} fill="#fff">{name}</text>
                 </g>
               ))}
