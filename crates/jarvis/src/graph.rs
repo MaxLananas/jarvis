@@ -137,10 +137,11 @@ pub fn add_relation(
 /// Relations actives (invalid_at IS NULL) touchant une entité.
 pub fn neighbors(conn: &Connection, entity_name: &str) -> Result<Vec<Relation>, String> {
     init_schema(conn)?;
-    let ent = list_entities(conn, 1000)?
-        .into_iter()
-        .find(|e| e.name == entity_name);
-    let Some(ent) = ent else {
+    // Direct indexed lookup (name is UNIQUE) — never scan a capped list.
+    let ent_id: Option<String> = conn
+        .query_row("SELECT id FROM graph_entities WHERE name = ?1", params![entity_name], |r| r.get(0))
+        .ok();
+    let Some(ent_id) = ent_id else {
         return Ok(Vec::new());
     };
     let mut stmt = conn
@@ -149,7 +150,7 @@ pub fn neighbors(conn: &Connection, entity_name: &str) -> Result<Vec<Relation>, 
         )
         .map_err(|e| e.to_string())?;
     let rows = stmt
-        .query_map(params![ent.id], |r| {
+        .query_map(params![ent_id], |r| {
             Ok(Relation {
                 id: r.get(0)?,
                 from_id: r.get(1)?,
@@ -198,6 +199,19 @@ pub fn extract_entities(text: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn neighbors_finds_entities_beyond_the_first_thousand() {
+        let conn = Connection::open_in_memory().unwrap();
+        for i in 0..1005 {
+            upsert_entity(&conn, &format!("Entite{i}"), "concept", "").unwrap();
+            add_relation(&conn, &format!("Entite{i}"), "Cible", "relates_to", "test").unwrap();
+        }
+        for i in [0usize, 1, 500, 1003, 1004] {
+            let neigh = neighbors(&conn, &format!("Entite{i}")).unwrap();
+            assert_eq!(neigh.len(), 1, "Entite{i} doit être retrouvée par lookup direct");
+        }
+    }
 
     #[test]
     fn entities_relations_and_temporal_edges() {
