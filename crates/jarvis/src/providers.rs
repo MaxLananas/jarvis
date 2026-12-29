@@ -128,6 +128,9 @@ pub struct TurnResult {
 #[derive(Default, Debug)]
 pub struct AssistantTurn {
     pub content: String,
+    /// Reasoning-mode deltas (`reasoning_content` / `reasoning`), collected
+    /// separately from the user-facing answer. Never treated as content.
+    pub reasoning: String,
     pub tool_calls: Vec<ToolCall>,
 }
 
@@ -624,6 +627,79 @@ fn build_request(
     body
 }
 
+/// Apply one SSE `delta` to the accumulating turn. Pure (no network) so the
+/// wire-format quirks of each gateway can be unit-tested offline.
+fn apply_stream_delta<F: FnMut(&str)>(
+    turn: &mut AssistantTurn,
+    pending: &mut BTreeMap<usize, ToolCall>,
+    delta: &Value,
+    on_content: &mut F,
+) {
+    // Reasoning-mode gateways (DeepSeek, Qwen, vLLM...) stream their thinking on
+    // `reasoning_content` (a smaller set uses `reasoning`). Collected separately,
+    // never shown as the answer; an empty `reasoning_content` falls back.
+    let reasoning = delta
+        .get("reasoning_content")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .or_else(|| delta.get("reasoning").and_then(Value::as_str).filter(|s| !s.is_empty()));
+    if let Some(reasoning) = reasoning {
+        turn.reasoning.push_str(reasoning);
+    }
+    if let Some(content) = delta.get("content").and_then(Value::as_str) {
+        if !content.is_empty() {
+            turn.content.push_str(content);
+            on_content(content);
+        }
+    }
+    if let Some(calls) = delta.get("tool_calls").and_then(Value::as_array) {
+        for call in calls {
+            let index = call["index"].as_u64().unwrap_or(0) as usize;
+            let entry = pending.entry(index).or_default();
+            if let Some(id) = call["id"].as_str() {
+                if !id.is_empty() {
+                    entry.id = id.to_string();
+                }
+            }
+            if let Some(name) = call["function"]["name"].as_str() {
+                if !name.is_empty() {
+                    entry.name.push_str(name);
+                }
+            }
+            if let Some(args) = call["function"]["arguments"].as_str() {
+                entry.arguments.push_str(args);
+            }
+        }
+    }
+}
+
+/// Close a streamed turn: fold accumulated tool calls in, then judge the result.
+fn finalize_stream_turn(
+    mut turn: AssistantTurn,
+    pending: BTreeMap<usize, ToolCall>,
+) -> Result<AssistantTurn, String> {
+    for (_, mut call) in pending {
+        if call.id.is_empty() {
+            call.id = new_id("call");
+        }
+        if !call.name.is_empty() {
+            turn.tool_calls.push(call);
+        }
+    }
+    // D1 principle, streaming edition: no answer text and no tool calls is a
+    // failure, not a success — even when the model "thought" a lot.
+    if turn.content.trim().is_empty() && turn.tool_calls.is_empty() {
+        if turn.reasoning.trim().is_empty() {
+            return Err("the provider returned no text".into());
+        }
+        return Err(
+            "the provider returned no text (reasoning only — the answer never came; raise max_tokens or switch model)"
+                .into(),
+        );
+    }
+    Ok(turn)
+}
+
 /// One streaming chat completion. Text deltas go to `on_delta` as they arrive; tool-call deltas
 /// are accumulated by index and returned once the stream ends.
 pub async fn stream_chat<F>(
@@ -691,45 +767,10 @@ where
             let Some(choice) = value["choices"].get(0) else {
                 continue;
             };
-            let Some(delta) = choice["delta"].as_object() else {
-                continue;
-            };
-            if let Some(content) = delta.get("content").and_then(Value::as_str) {
-                if !content.is_empty() {
-                    turn.content.push_str(content);
-                    on_delta(content);
-                }
-            }
-            if let Some(calls) = delta.get("tool_calls").and_then(Value::as_array) {
-                for call in calls {
-                    let index = call["index"].as_u64().unwrap_or(0) as usize;
-                    let entry = pending.entry(index).or_default();
-                    if let Some(id) = call["id"].as_str() {
-                        if !id.is_empty() {
-                            entry.id = id.to_string();
-                        }
-                    }
-                    if let Some(name) = call["function"]["name"].as_str() {
-                        if !name.is_empty() {
-                            entry.name.push_str(name);
-                        }
-                    }
-                    if let Some(args) = call["function"]["arguments"].as_str() {
-                        entry.arguments.push_str(args);
-                    }
-                }
-            }
+            apply_stream_delta(&mut turn, &mut pending, &choice["delta"], &mut on_delta);
         }
     }
-    for (_, mut call) in pending {
-        if call.id.is_empty() {
-            call.id = new_id("call");
-        }
-        if !call.name.is_empty() {
-            turn.tool_calls.push(call);
-        }
-    }
-    Ok(turn)
+    finalize_stream_turn(turn, pending)
 }
 
 /// One non-streaming completion, used by automation AI nodes.
@@ -2055,6 +2096,65 @@ async fn run_multi_continue(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn feed_delta(turn: &mut AssistantTurn, pending: &mut std::collections::BTreeMap<usize, ToolCall>, delta: &Value) {
+        let mut sink = |_: &str| {};
+        apply_stream_delta(turn, pending, delta, &mut sink);
+    }
+
+    #[test]
+    fn reasoning_deltas_are_collected_separately_from_content() {
+        let mut turn = AssistantTurn::default();
+        let mut pending = std::collections::BTreeMap::new();
+        let mut seen = String::new();
+        apply_stream_delta(&mut turn, &mut pending, &serde_json::json!({"reasoning_content": "je réfléchis"}), &mut |s: &str| seen.push_str(s));
+        apply_stream_delta(&mut turn, &mut pending, &serde_json::json!({"content": "Réponse finale"}), &mut |s: &str| seen.push_str(s));
+        assert_eq!(turn.reasoning, "je réfléchis");
+        assert_eq!(turn.content, "Réponse finale");
+        assert_eq!(seen, "Réponse finale", "le reasoning ne part jamais dans le flux utilisateur");
+    }
+
+    #[test]
+    fn reasoning_falls_back_to_the_reasoning_field_when_reasoning_content_is_empty() {
+        let mut turn = AssistantTurn::default();
+        let mut pending = std::collections::BTreeMap::new();
+        feed_delta(&mut turn, &mut pending, &serde_json::json!({"reasoning_content": "", "reasoning": "pensée"}));
+        assert_eq!(turn.reasoning, "pensée");
+    }
+
+    #[test]
+    fn reasoning_content_wins_over_reasoning_when_both_are_present() {
+        let mut turn = AssistantTurn::default();
+        let mut pending = std::collections::BTreeMap::new();
+        feed_delta(&mut turn, &mut pending, &serde_json::json!({"reasoning_content": "A", "reasoning": "B"}));
+        assert_eq!(turn.reasoning, "A");
+    }
+
+    #[test]
+    fn reasoning_only_stream_is_not_a_success() {
+        let mut turn = AssistantTurn::default();
+        let mut pending = std::collections::BTreeMap::new();
+        feed_delta(&mut turn, &mut pending, &serde_json::json!({"reasoning_content": "que des pensées"}));
+        let err = finalize_stream_turn(turn, pending).unwrap_err();
+        assert!(err.contains("no text"), "{err}");
+    }
+
+    #[test]
+    fn empty_stream_is_not_a_success() {
+        let turn = AssistantTurn::default();
+        let err = finalize_stream_turn(turn, std::collections::BTreeMap::new()).unwrap_err();
+        assert!(err.contains("no text"), "{err}");
+    }
+
+    #[test]
+    fn content_with_tool_calls_is_still_a_success() {
+        let mut turn = AssistantTurn::default();
+        let mut pending = std::collections::BTreeMap::new();
+        feed_delta(&mut turn, &mut pending, &serde_json::json!({"tool_calls": [{"index": 0, "id": "c1", "function": {"name": "fs.read", "arguments": "{}"}}]}));
+        let done = finalize_stream_turn(turn, pending).unwrap();
+        assert_eq!(done.tool_calls.len(), 1);
+        assert_eq!(done.tool_calls[0].name, "fs.read");
+    }
 
     #[test]
     fn empty_provider_content_is_an_error_not_a_success() {
