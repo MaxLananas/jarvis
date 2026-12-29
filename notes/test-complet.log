@@ -1,0 +1,120 @@
+=== JARVIS === 
+   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+    Finished `test` profile [unoptimized] target(s) in 13.90s
+     Running unittests src\lib.rs (target\debug\deps\proxtrace_jarvis_lib-23e3e8f5289ad4b9.exe)
+
+running 46 tests
+test gateway::tests::live_gateway_tunnel_probe ... ignored
+test gateway::tests::the_instructions_contain_the_url_the_code_and_the_signing_lines ... ok
+test gateway::tests::pairing_codes_are_twelve_readable_characters ... ok
+test notes::tests::ids_cannot_escape_the_notes_folder ... ok
+test automation::tests::conditions_compare_rendered_values ... ok
+test automation::tests::templates_are_valid_workflows ... ok
+test automation::tests::validation_refuses_broken_graphs ... ok
+test providers::tests::live_free_provider_probe ... ignored
+test providers::tests::provider_errors_are_readable ... ok
+test robust::tests::a_second_instance_is_told_apart ... ok
+test robust::tests::atomic_write_leaves_no_half_file ... ok
+test robust::tests::the_log_is_folded_before_it_grows_without_bound ... ok
+test tasks::tests::quick_add_reads_dates_priorities_tags_and_estimates ... ok
+test robust::tests::a_panic_in_a_thread_is_contained_and_written_down ... ok
+test tasks::tests::quick_add_reads_next_weekday_and_clock ... ok
+test tasks::tests::a_done_task_is_kept_out_of_the_open_list ... ok
+test telegram::tests::empty_messages_still_answer_something ... ok
+test telegram::tests::long_messages_are_split_without_breaking_characters ... ok
+test tasks::tests::update_ignores_unknown_fields_and_clamps_priority ... ok
+test notes::tests::search_finds_a_word_in_the_body_and_a_deleted_note_is_gone ... ok
+test notes::tests::backlinks_find_notes_that_point_at_a_title_or_id ... ok
+test notes::tests::a_daily_note_is_created_once_and_reused ... ok
+test notes::tests::notes_round_trip_as_markdown_and_survive_a_restart ... ok
+test tools::subset_tests::a_plain_request_does_not_carry_the_whole_catalogue ... ok
+test tools::subset_tests::core_is_always_present ... ok
+test tools::subset_tests::accented_and_plain_spellings_agree ... ok
+test tests::the_workspace_line_refuses_escapes ... ok
+test tools::subset_tests::no_text_falls_back_to_everything ... ok
+test tools::subset_tests::only_real_tool_names_are_offered ... ok
+test tools::subset_tests::schemas_match_the_selected_names ... ok
+test tools::subset_tests::disabling_the_subset_restores_every_schema ... ok
+test tools::subset_tests::screenshots_unlock_the_desktop_group ... ok
+test tools::tests::live_tools_probe ... ignored
+test tools::tests::every_tool_has_a_valid_openai_schema ... ok
+test tools::subset_tests::mesure_le_gain_de_jetons ... ok
+test providers::tests::a_turn_without_a_provider_key_fails_with_a_clear_message ... ok
+test automation::tests::a_branch_runs_only_the_chosen_path_and_logs_each_step ... ok
+test automation::tests::a_workflow_with_an_unapproved_high_risk_tool_fails_instead_of_running_it ... ok
+test telegram::tests::pairing_needs_a_token_and_returns_six_digits ... ok
+test tests::secrets_are_encrypted_at_rest_and_round_trip ... ok
+test tools::tests::pwsh_without_an_explanation_is_refused_before_anyone_is_asked ... ok
+test tools::tests::the_filesystem_tools_refuse_paths_outside_the_workspace ... ok
+test tasks::tests::tasks_survive_reopen_and_recurrence_creates_the_next_one ... ok
+test tools::tests::process_run_runs_without_a_shell_and_captures_output ... ok
+test robust::tests::a_second_instance_wakes_the_first ... ok
+test robust::tests::a_failing_operation_is_retried ... ok
+
+test result: ok. 43 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.77s
+
+     Running unittests src\main.rs (target\debug\deps\proxtrace_jarvis-fe7403c471e50492.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\robustesse.rs (target\debug\deps\robustesse-cad046579974cece.exe)
+
+running 3 tests
+test settings_survive_a_write_that_is_interrupted_before_it_lands ... ok
+test a_corrupt_database_is_set_aside_and_replaced ... ok
+test a_healthy_database_is_never_touched ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Doc-tests proxtrace_jarvis_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+CODE-JARVIS=0 
+=== DOCS === 
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling rustc_version v0.4.1
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling zeroize v1.9.2
+   Compiling sha2 v0.10.9
+   Compiling memchr v2.8.4
+   Compiling windows-sys v0.59.0
+   Compiling unsafe-libyaml-norway v0.2.15
+   Compiling curve25519-dalek v4.1.3
+   Compiling quote v1.0.47
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling serde_derive v1.0.230
+   Compiling winresource v0.1.34
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling proxtrace-app v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\app)
+   Compiling ed25519-dalek v2.2.0
+   Compiling proxtrace-core v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\core)
+   Compiling serde_norway v0.9.42
+   Compiling proxtrace-platform v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\platform)
+   Compiling proxtrace-server v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\server)
+   Compiling proxtrace-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\tunnel)
+   Compiling proxtrace-screen v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\screen)
+    Finished `test` profile [unoptimized] target(s) in 31.18s
+     Running tests\docs.rs (target\debug\deps\docs-c3aaa7d4faab603e.exe)
+
+running 6 tests
+test the_issue_templates_send_a_security_report_away_from_the_tracker ... ok
+test every_tool_that_is_built_is_described_in_the_tools_document ... ok
+test every_path_a_document_points_at_is_a_path_that_exists ... ok
+test the_release_key_fingerprint_in_the_documents_is_the_one_in_the_binary ... ok
+test every_refusal_code_the_documents_name_is_one_this_build_can_send ... ok
+test every_link_in_the_documents_resolves_to_a_file_that_is_there ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+CODE-DOCS=0 

@@ -1,0 +1,585 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Bot, ChevronDown, MessageSquarePlus, Send, Square, Trash2, Wrench } from 'lucide-react';
+import { api, errorText, onJarvisEvent } from '../lib/api';
+import { relativeTime } from '../lib/format';
+import type { Navigate } from '../App';
+
+interface Props {
+  onNavigate: Navigate;
+  initialPrompt: string | null;
+  onPromptConsumed: () => void;
+}
+
+/**
+ * Secours uniquement : la vraie liste vient de providerPresets() (les cinq ids Groq vérifiés sur
+ * /openai/v1/models). Les anciens llama-3.3-70b-versatile et llama-3.1-8b-instant ont été retirés par
+ * Groq et ne doivent plus apparaître nulle part, y compris ici.
+ */
+const FALLBACK_MODELS = [
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'qwen/qwen3.8-27b',
+  'openai/gpt-oss-safeguard-20b',
+  'allam-2-7b',
+];
+
+interface LiveTool {
+  callId: string;
+  name: string;
+  args: any;
+  risk: string;
+  running?: boolean;
+  ok?: boolean | null;
+  result?: any;
+}
+
+export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Props) {
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [draft, setDraft] = useState('');
+  const [streaming, setStreaming] = useState('');
+  const [running, setRunning] = useState(false);
+  const [liveTools, setLiveTools] = useState<LiveTool[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [model, setModel] = useState<string>('');
+  const [defaultModel, setDefaultModel] = useState<string>('');
+  const [showModel, setShowModel] = useState(false);
+  const [presets, setPresets] = useState<any[]>([]);
+  const [presetId, setPresetId] = useState<string>('groq');
+  const [showProvider, setShowProvider] = useState(false);
+  const [detected, setDetected] = useState<string[]>([]);
+  const [detecting, setDetecting] = useState(false);
+  const [multi, setMulti] = useState(false);
+  const [multiPicks, setMultiPicks] = useState<string[]>([]);
+  const [columns, setColumns] = useState<Record<string, { label: string; text: string; done: boolean; error?: string }>>({});
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const sessionRef = useRef<string | null>(null);
+  const draftRef = useRef<HTMLTextAreaElement>(null);
+
+  const refreshSessions = useCallback(async () => {
+    const list = await api.listSessions();
+    setSessions(list);
+    return list;
+  }, []);
+
+  const openSession = useCallback(async (id: string) => {
+    setSessionId(id);
+    sessionRef.current = id;
+    setLiveTools([]);
+    setStreaming('');
+    setRunning(false);
+    setError(null);
+    try {
+      setMessages(await api.listMessages(id));
+    } catch (error) {
+      setError(errorText(error));
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [list, settings, providerList] = await Promise.all([
+          refreshSessions(),
+          api.getSettings().catch(() => null),
+          api.providerPresets().catch(() => []),
+        ]);
+        if (cancelled) return;
+        if (Array.isArray(providerList) && providerList.length > 0) setPresets(providerList);
+        if (settings?.provider?.model) setDefaultModel(settings.provider.model);
+        if (settings?.provider?.preset) setPresetId(settings.provider.preset);
+        if (initialPrompt === '__new__') {
+          onPromptConsumed();
+          const created = await api.newSession();
+          await refreshSessions();
+          if (!cancelled) await openSession(created.id);
+        } else if (list.length > 0) {
+          await openSession(list[0].id);
+        } else {
+          const created = await api.newSession();
+          await refreshSessions();
+          if (!cancelled) await openSession(created.id);
+        }
+        if (initialPrompt && initialPrompt !== '__new__') {
+          setDraft(initialPrompt);
+          onPromptConsumed();
+        }
+      } catch (error) {
+        if (!cancelled) setError(errorText(error));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    onJarvisEvent((event) => {
+      if (event.sessionId !== sessionRef.current) return;
+      if (event.type === 'chat.multi.delta') {
+        const id = String(event.targetId ?? '');
+        const label = String(event.label ?? event.model ?? id);
+        const chunk = String(event.text ?? '');
+        setColumns((prev) => ({
+          ...prev,
+          [id]: { label, text: (prev[id]?.text ?? '') + chunk, done: false },
+        }));
+      } else if (event.type === 'chat.multi.done') {
+        const id = String(event.targetId ?? '');
+        const label = String(event.label ?? id);
+        setColumns((prev) => ({
+          ...prev,
+          [id]: { label, text: String(event.content ?? prev[id]?.text ?? ''), done: true },
+        }));
+      } else if (event.type === 'chat.multi.error') {
+        const id = String(event.targetId ?? '');
+        const label = String(event.label ?? id);
+        setColumns((prev) => ({
+          ...prev,
+          [id]: { label, text: prev[id]?.text ?? '', done: true, error: String(event.message ?? 'échec') },
+        }));
+      } else if (event.type === 'chat.multi.finished') {
+        setRunning(false);
+        setStreaming('');
+        setError(null);
+        (async () => {
+          try {
+            setMessages(await api.listMessages(event.sessionId));
+            await refreshSessions();
+          } catch {
+            /* the columns already say what happened */
+          }
+        })();
+      } else if (event.type === 'chat.delta') {
+        setStreaming((text) => text + String(event.text ?? ''));
+      } else if (event.type === 'chat.tool') {
+        setLiveTools((tools) => {
+          const existing = tools.find((tool) => tool.callId === event.callId);
+          const next: LiveTool = {
+            callId: event.callId,
+            name: event.name,
+            args: event.args,
+            risk: event.risk,
+            running: event.running === true,
+            ok: event.ok,
+            result: event.result,
+          };
+          if (existing) return tools.map((tool) => (tool.callId === event.callId ? { ...tool, ...next, running: event.running === true } : tool));
+          return [...tools, next];
+        });
+      } else if (event.type === 'chat.done') {
+        setRunning(false);
+        setStreaming('');
+        setLiveTools([]);
+        (async () => {
+          try {
+            setMessages(await api.listMessages(event.sessionId));
+            await refreshSessions();
+          } catch {
+            /* the message is already visible through the stream */
+          }
+        })();
+      } else if (event.type === 'chat.error') {
+        setRunning(false);
+        setStreaming('');
+        setError(String(event.message ?? 'unknown error'));
+      } else if (event.type === 'chat.cancelled') {
+        setRunning(false);
+        setStreaming('');
+        setError('Stopped.');
+      }
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => unlisten?.();
+  }, [refreshSessions]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages, streaming, liveTools.length]);
+
+  const newChat = async () => {
+    const created = await api.newSession();
+    await refreshSessions();
+    await openSession(created.id);
+    draftRef.current?.focus();
+  };
+
+  const removeSession = async (id: string) => {
+    try {
+      await api.deleteSession(id);
+      const list = await refreshSessions();
+      if (sessionId === id) {
+        if (list.length > 0) await openSession(list[0].id);
+        else await newChat();
+      }
+    } catch (error) {
+      setError(errorText(error));
+    }
+  };
+
+  const send = async () => {
+    const text = draft.trim();
+    if (!text || running || !sessionId) return;
+    setDraft('');
+    setError(null);
+    setRunning(true);
+    setStreaming('');
+    setLiveTools([]);
+    setMessages((list) => [...list, { id: `local-${Date.now()}`, role: 'user', content: text, createdAt: Date.now() }]);
+    try {
+      if (multi && multiPicks.length > 0) {
+        setColumns({});
+        await api.sendMessageMulti(
+          sessionId,
+          text,
+          multiPicks.map((preset) => ({ preset })),
+        );
+      } else {
+        await api.sendMessage(sessionId, text, model || null);
+      }
+    } catch (error) {
+      setRunning(false);
+      setError(errorText(error));
+    }
+  };
+
+  const cancel = async () => {
+    if (!sessionId) return;
+    try {
+      await api.cancelChat(sessionId);
+    } catch (error) {
+      setError(errorText(error));
+    }
+  };
+
+  /**
+   * Écrit les quatre clés de réglage que Settings.tsx écrit déjà. Le backend relit ces valeurs à chaque
+   * appel (provider_base_url / provider_model), donc le changement prend effet sans redémarrer l'app.
+   */
+  const applyProvider = async (id: string) => {
+    const found = presets.find((item) => item.id === id);
+    setShowProvider(false);
+    setShowModel(false);
+    if (!found) return;
+    setPresetId(id);
+    setDetected([]);
+    setModel('');
+    try {
+      await api.setSetting('provider.base_url', found.baseUrl ?? '');
+      await api.setSetting('provider.model', found.model ?? '');
+      await api.setSetting('provider.keyless', found.keyless ? 'on' : 'off');
+      await api.setSetting('provider.preset', id);
+      setDefaultModel(found.model ?? '');
+    } catch (error) {
+      setError(errorText(error));
+    }
+  };
+
+  const pickModel = async (name: string) => {
+    setShowModel(false);
+    setModel(name);
+    if (!name) return;
+    try {
+      await api.setSetting('provider.model', name);
+      setDefaultModel(name);
+    } catch (error) {
+      setError(errorText(error));
+    }
+  };
+
+  const detectModels = async () => {
+    setDetecting(true);
+    try {
+      const result = await api.providerModels();
+      const list: string[] = Array.isArray(result.models) ? result.models : [];
+      setDetected(list);
+      if (list.length === 0) setError('La détection n’a renvoyé aucun modèle pour ce fournisseur.');
+    } catch (error) {
+      setDetected([]);
+      setError(errorText(error));
+    } finally {
+      setDetecting(false);
+    }
+  };
+
+  const visible = useMemo(
+    () =>
+      messages.filter((message) => {
+        if (message.role === 'tool') return true;
+        if (message.role === 'assistant') return Boolean(message.content && String(message.content).trim());
+        return message.role === 'user';
+      }),
+    [messages],
+  );
+
+  // Uniquement les fournisseurs qui annoncent au moins un modèle : la liste vient du Rust, pas du TSX.
+  const providerChoices = useMemo(
+    () => presets.filter((item) => Array.isArray(item.models) && item.models.length > 0),
+    [presets],
+  );
+  const currentPreset = useMemo(
+    () => presets.find((item) => item.id === presetId) ?? null,
+    [presets, presetId],
+  );
+  const modelChoices = useMemo(() => {
+    const base: string[] = currentPreset?.models?.length ? currentPreset.models : FALLBACK_MODELS;
+    return Array.from(new Set<string>([...base, ...detected]));
+  }, [currentPreset, detected]);
+
+  return (
+    <div className="view" style={{ paddingBottom: 12, display: 'flex', flexDirection: 'column' }}>
+      <div className="view-header" style={{ marginBottom: 12 }}>
+        <div>
+          <h1 className="view-title">Jarvis Chat</h1>
+          <div className="view-sub">Streaming responses, tool calling and owner approval. Every call is logged.</div>
+        </div>
+        <div className="view-actions">
+          <div style={{ position: 'relative' }}>
+            <button className="btn" onClick={() => { setShowProvider((open) => !open); setShowModel(false); }} title="Fournisseur utilisé pour le prochain message">
+              <Bot size={14} /> <span className="truncate" style={{ maxWidth: 150 }}>{currentPreset?.name ?? 'Fournisseur'}</span> <ChevronDown size={13} />
+            </button>
+            {showProvider ? (
+              <div className="panel" style={{ position: 'absolute', right: 0, top: 36, zIndex: 20, width: 300, maxHeight: 420, overflowY: 'auto', boxShadow: 'var(--shadow)' }}>
+                <div className="panel-body flush">
+                  {providerChoices.length === 0 ? (
+                    <div className="list-row"><span className="grow hint">Liste des fournisseurs indisponible</span></div>
+                  ) : null}
+                  {providerChoices.map((item) => (
+                    <div
+                      key={item.id}
+                      className="list-row clickable"
+                      onClick={() => void applyProvider(item.id)}
+                      style={item.id === presetId ? { background: 'var(--surface-2)' } : undefined}
+                    >
+                      <span className="grow truncate">{item.name}</span>
+                      {item.keyless ? <span className="chip">sans clé</span> : null}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <div style={{ position: 'relative' }}>
+            <button className="btn" onClick={() => { setShowModel((open) => !open); setShowProvider(false); }} title="Modèle utilisé pour le prochain message">
+              <span className="truncate mono" style={{ maxWidth: 190, fontSize: 12 }}>{model || defaultModel || 'model'}</span> <ChevronDown size={13} />
+            </button>
+            {showModel ? (
+              <div className="panel" style={{ position: 'absolute', right: 0, top: 36, zIndex: 20, width: 320, maxHeight: 420, overflowY: 'auto', boxShadow: 'var(--shadow)' }}>
+                <div className="panel-body flush">
+                  <div className="list-row clickable" onClick={() => void pickModel(defaultModel)}>
+                    <span className="grow">Défaut du fournisseur ({defaultModel || 'réglages'})</span>
+                  </div>
+                  {modelChoices.map((name) => (
+                    <div key={name} className="list-row clickable" onClick={() => void pickModel(name)}>
+                      <span className="grow truncate mono" style={{ fontSize: 12 }}>{name}</span>
+                      {name === (model || defaultModel) ? <span className="chip accent">actif</span> : null}
+                    </div>
+                  ))}
+                  <div className="list-row clickable" onClick={() => void detectModels()}>
+                    <span className="grow">{detecting ? 'Détection…' : 'Détecter les modèles (/models)'}</span>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <div style={{ position: 'relative' }}>
+            <button
+              className={`btn ${multi ? 'primary' : ''}`}
+              onClick={() => setMulti((open) => !open)}
+              title="Interroger plusieurs fournisseurs en parallèle — les réponses s'affichent côte à côte"
+            >
+              Multi{multiPicks.length > 0 ? ` · ${multiPicks.length}` : ''} <ChevronDown size={13} />
+            </button>
+            {multi ? (
+              <div className="panel" style={{ position: 'absolute', right: 0, top: 36, zIndex: 20, width: 320, maxHeight: 420, overflowY: 'auto', boxShadow: 'var(--shadow)' }}>
+                <div className="panel-body flush">
+                  <div className="list-row">
+                    <span className="grow hint">Coche les fournisseurs à interroger en même temps</span>
+                  </div>
+                  {providerChoices.map((item) => {
+                    const picked = multiPicks.includes(item.id);
+                    return (
+                      <div
+                        key={item.id}
+                        className="list-row clickable"
+                        onClick={() =>
+                          setMultiPicks((picks) => (picked ? picks.filter((id) => id !== item.id) : [...picks, item.id]))
+                        }
+                      >
+                        <span className="grow truncate">{item.name}</span>
+                        {item.keyless ? <span className="chip">sans clé</span> : null}
+                        <span className={`chip ${picked ? 'accent' : ''}`}>{picked ? 'inclus' : 'ajouter'}</span>
+                      </div>
+                    );
+                  })}
+                  {multiPicks.length > 0 ? (
+                    <div className="list-row clickable" onClick={() => setMultiPicks([])}>
+                      <span className="grow">Tout décocher</span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <button className="btn primary" onClick={() => void newChat()}>
+            <MessageSquarePlus size={14} /> New chat
+          </button>
+        </div>
+      </div>
+
+      <div className="chat-layout">
+        <div className="panel session-pane">
+          <div className="panel-head">
+            <div className="panel-title">Conversations</div>
+            <span className="hint">{sessions.length}</span>
+          </div>
+          <div className="session-list">
+            {sessions.map((session) => (
+              <div key={session.id} className={`session-item ${session.id === sessionId ? 'active' : ''}`} onClick={() => void openSession(session.id)}>
+                <div className="grow" style={{ minWidth: 0 }}>
+                  <div className="session-title">{session.title}</div>
+                  <div className="session-meta">
+                    {session.messageCount} messages · {relativeTime(session.updatedAt)}
+                  </div>
+                </div>
+                <button
+                  className="icon-btn"
+                  aria-label="Delete conversation"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void removeSession(session.id);
+                  }}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="panel chat-pane">
+          <div className="chat-scroll" ref={scrollRef}>
+            {Object.keys(columns).length > 0 ? (
+              <div
+                className="grid-2"
+                style={{
+                  gridTemplateColumns: `repeat(${Math.min(Object.keys(columns).length, 3)}, minmax(0, 1fr))`,
+                  gap: 10,
+                  marginBottom: 12,
+                }}
+              >
+                {Object.entries(columns).map(([id, column]) => (
+                  <div key={id} className="panel" style={{ minWidth: 0 }}>
+                    <div className="panel-head">
+                      <div className="panel-title truncate" style={{ fontSize: 12 }}>{column.label}</div>
+                      <span className={`chip ${column.error ? 'danger' : column.done ? 'accent' : ''}`}>
+                        {column.error ? 'échec' : column.done ? 'fini' : 'en cours'}
+                      </span>
+                    </div>
+                    <div className="panel-body" style={{ whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 320, overflowY: 'auto' }}>
+                      {column.error ?? (column.text || '…')}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {visible.length === 0 && !streaming ? (
+              <div className="empty" style={{ margin: 'auto' }}>
+                <strong>Ask Jarvis to do something</strong>
+                “Compile my Rust project and explain the errors.” · “Organize my priorities for today.” · “Create a note about this idea and link it to my project.”
+              </div>
+            ) : null}
+            {visible.map((message) => {
+              if (message.role === 'tool') {
+                return <PersistedTool key={message.id} name={message.toolName ?? 'tool'} content={message.content} />;
+              }
+              return (
+                <div key={message.id} className={`msg ${message.role === 'user' ? 'user' : 'assistant'}`}>
+                  <div className="msg-role">{message.role === 'user' ? 'You' : 'Jarvis'}</div>
+                  {message.content}
+                </div>
+              );
+            })}
+            {liveTools.map((tool) => (
+              <div className="tool-card" key={tool.callId}>
+                <div className="row">
+                  <Wrench size={12} />
+                  <span className="grow mono">{tool.name}</span>
+                  <span className={`risk ${tool.risk}`}>{tool.risk}</span>
+                  {tool.running ? <span className="chip">running…</span> : tool.ok === true ? <span className="chip accent">done</span> : tool.ok === false ? <span className="chip danger">failed</span> : null}
+                </div>
+                <pre>{JSON.stringify(tool.args, null, 2)}</pre>
+                {tool.result !== undefined && tool.ok !== null ? <pre>{JSON.stringify(tool.result, null, 2).slice(0, 1800)}</pre> : null}
+              </div>
+            ))}
+            {streaming ? (
+              <div className="msg assistant">
+                <div className="msg-role">Jarvis</div>
+                <span className="typing">{streaming}</span>
+              </div>
+            ) : null}
+            {running && !streaming && liveTools.length === 0 ? (
+              <div className="msg assistant">
+                <div className="msg-role">Jarvis</div>
+                <span className="typing">Thinking</span>
+              </div>
+            ) : null}
+            {error ? <div className="msg error">{error}</div> : null}
+          </div>
+          <div className="composer">
+            <textarea
+              ref={draftRef}
+              value={draft}
+              placeholder="Message Jarvis…  (Enter sends, Shift+Enter for a new line)"
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  void send();
+                }
+              }}
+              rows={1}
+              aria-label="Message Jarvis"
+            />
+            {running ? (
+              <button className="btn danger" onClick={() => void cancel()}>
+                <Square size={13} /> Stop
+              </button>
+            ) : (
+              <button className="btn primary" onClick={() => void send()} disabled={!draft.trim()}>
+                <Send size={14} /> Send
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PersistedTool({ name, content }: { name: string; content: string }) {
+  let pretty = content;
+  let ok = true;
+  try {
+    const parsed = JSON.parse(content);
+    pretty = JSON.stringify(parsed, null, 2);
+    ok = !parsed.error;
+  } catch {
+    /* plain text result */
+  }
+  return (
+    <details className="tool-card">
+      <summary>
+        <Wrench size={12} />
+        <span className="grow">{name}</span>
+        <span className={`risk ${ok ? 'low' : 'high'}`}>{ok ? 'ok' : 'failed'}</span>
+      </summary>
+      <pre>{pretty.slice(0, 2000)}</pre>
+    </details>
+  );
+}

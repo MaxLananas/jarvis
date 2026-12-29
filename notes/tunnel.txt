@@ -1,0 +1,6 @@
+# Reconnexion automatique de JARVIS
+# Réécrit à chaque démarrage. Le code ne vaut que pour cette session : ne partage pas ce fichier.
+url=https://study-variance-pal-servers.trycloudflare.com
+code=P46BNAZ4C2FQ
+session=ses_BR25YB25VGBEN5EM7MVVPZMBQY
+workspace=\\?\C:\Users\MAXENCE\Documents\Proxtrace\Mods

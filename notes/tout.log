@@ -1,0 +1,267 @@
+=== TESTS JARVIS === 
+warning: value assigned to `produced` is never read
+   --> crates\jarvis\src\agenda.rs:271:25
+    |
+271 |                         produced += 1;
+    |                         ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `produced` is never read
+   --> crates\jarvis\src\agenda.rs:298:21
+    |
+298 |                     produced += 1;
+    |                     ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `start`
+   --> crates\jarvis\src\autoplan.rs:373:83
+    |
+373 |         match (plan.actions.iter().find(|a| matches!(a, PlanAction::CreateEvent { start, .. })), rappels[0]) {
+    |                                                                                   ^^^^^ help: try ignoring the field: `start: _`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `proxtrace-jarvis` (lib) generated 2 warnings
+warning: `proxtrace-jarvis` (lib test) generated 3 warnings (2 duplicates) (run `cargo fix --lib -p proxtrace-jarvis --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 0.95s
+     Running unittests src\lib.rs (target\debug\deps\proxtrace_jarvis_lib-23e3e8f5289ad4b9.exe)
+
+running 131 tests
+test agenda::tests::deux_evenements_simultanes_sont_un_conflit ... ok
+test agenda::tests::le_31_du_mois_est_ignore_en_fevrier ... ok
+test agenda::tests::la_mise_en_page_separe_les_chevauchements ... ok
+test agenda::tests::la_repetition_s_arrete_a_la_limite ... ok
+test agenda::tests::la_semaine_commence_le_lundi ... ok
+test agenda::tests::l_export_ics_est_valide_et_echappe_les_virgules ... ok
+test agenda::tests::le_26_de_decembre_2026_est_un_samedi ... ok
+test agenda::tests::la_repetition_hebdomadaire_se_developpe ... ok
+test agenda::tests::les_creneaux_libres_respectent_les_horaires_de_travail ... ok
+test agenda::tests::les_rappels_tombent_avant_le_debut ... ok
+test agenda::tests::un_evenement_simple_tombe_dans_sa_fenetre ... ok
+test agenda::tests::un_evenement_hors_fenetre_ne_produit_rien ... ok
+test automation::tests::conditions_compare_rendered_values ... ok
+test automation::tests::validation_refuses_broken_graphs ... ok
+test automation::tests::templates_are_valid_workflows ... ok
+test autoplan::tests::le_lieu_est_extrait_du_texte ... ok
+test autoplan::tests::les_plages_horaires_sont_lues ... ok
+test autoplan::tests::deux_taches_ne_font_pas_un_projet ... ok
+test autoplan::tests::un_lien_casse_est_signale ... ok
+test autoplan::tests::un_rappel_explicite_est_pose_une_heure_avant ... ok
+test autoplan::tests::un_rendez_vous_devient_un_evenement ... ok
+test autoplan::tests::une_case_a_cocher_devient_une_tache_avec_sa_priorite_et_sa_duree ... ok
+test autoplan::tests::une_heure_sans_date_ne_planifie_rien_et_le_dit ... ok
+test agenda::tests::une_repetition_folle_ne_produit_pas_un_million_d_occurrences ... ok
+test autoplan::tests::une_phrase_sans_heure_n_est_pas_un_rendez_vous ... ok
+test autoplan::tests::une_section_de_trois_taches_devient_un_projet ... ok
+test autoplan::tests::une_tache_deja_faite_ne_redescend_pas_dans_le_plan ... ok
+test capture::tests::capture_complete ... ok
+test capture::tests::capture_minimale ... ok
+test capture::tests::ce_soir_met_une_heure_par_defaut ... ok
+test capture::tests::la_recurrence_est_conservee ... ok
+test capture::tests::le_format_ressemble_a_la_saisie ... ok
+test capture::tests::les_chemins_ne_sont_pas_manges ... ok
+test capture::tests::les_durees_sont_lues_et_retirees_du_titre ... ok
+test capture::tests::les_jours_de_la_semaine_vont_vers_l_avant ... ok
+test capture::tests::plusieurs_etiquettes_et_ordre_conserve ... ok
+test capture::tests::un_projet_entre_guillemets_garde_ses_espaces ... ok
+test capture::tests::une_chaine_vide_ne_panique_pas ... ok
+test capture::tests::une_date_explicite_est_respectee ... ok
+test capture::tests::une_date_sans_annee_deja_passee_saut_a_l_annee_suivante ... ok
+test capture::tests::une_mention_inconnue_est_conservee ... ok
+test dictation::tests::desactiver_le_nettoyage_laisse_le_texte_brut ... ok
+test dictation::tests::il_faut_ouvre_une_tache_pas_une_phrase ... ok
+test dictation::tests::la_ponctuation_est_remise ... ok
+test dictation::tests::le_resume_dit_ce_qui_va_se_passer ... ok
+test dictation::tests::le_un_reste_un_mot ... ok
+test dictation::tests::les_hesitations_disparaissent ... ok
+test dictation::tests::les_ordres_sont_releves ... ok
+test dictation::tests::les_petits_nombres_passent_en_chiffres ... ok
+test dictation::tests::une_annonce_explicite_donne_le_titre_sans_l_avaler ... ok
+test dictation::tests::une_dictee_vide_ne_produit_pas_de_markdown_fantome ... ok
+test dictation::tests::une_pause_longue_ouvre_une_section ... ok
+test gateway::tests::live_gateway_tunnel_probe ... ignored
+test dictation::tests::une_enumeration_devient_une_liste ... ok
+test dictation::tests::une_phrase_courte_n_est_jamais_prise_pour_un_titre ... ok
+test dictation::tests::une_tache_dite_a_l_oral_devient_une_case ... ok
+test gateway::tests::the_instructions_contain_the_url_the_code_and_the_signing_lines ... ok
+test gateway::tests::pairing_codes_are_twelve_readable_characters ... ok
+test lexicon::tests::la_ponctuation_separee_ne_casse_rien ... ok
+test lexicon::tests::le_francais_courant_traverse_intact ... ok
+test lexicon::tests::le_vocabulaire_des_notes_est_appris ... ok
+test lexicon::tests::les_inconnus_revenants_sont_listes ... ok
+test lexicon::tests::les_mots_anglais_ne_sont_pas_traduits_ni_accordes ... ok
+test lexicon::tests::les_mots_coupes_sont_recolles ... ok
+test lexicon::tests::un_mot_rappele_a_la_main_est_reconnu ... ok
+test lexicon::tests::les_noms_techniques_retrouvent_leur_casse ... ok
+test lexicon::tests::un_mot_vu_une_seule_fois_n_est_pas_appris ... ok
+test lexicon::tests::un_sigle_epelle_est_recollé ... ok
+test lexicon::tests::un_terme_connu_garde_sa_ponctuation ... ok
+test notes::tests::ids_cannot_escape_the_notes_folder ... ok
+test notes_graph::tests::la_file_des_prochaines_actions_trie_par_priorite ... ok
+test notes_graph::tests::la_disposition_radiale_place_tout_le_monde ... ok
+test notes_graph::tests::le_plan_compte_les_taches_par_section ... ok
+test notes_graph::tests::le_graphe_relie_par_les_liens ... ok
+test notes_graph::tests::les_caracteres_accentues_sont_comptes_comme_des_mots ... ok
+test notes_graph::tests::le_voisinage_s_arrete_a_la_profondeur_demandee ... ok
+test notes_graph::tests::les_etiquettes_partagees_relient_les_notes ... ok
+test notes_graph::tests::les_groupes_suivent_les_liens ... ok
+test notes_graph::tests::les_orphelines_sont_celles_que_la_carte_ne_voit_pas ... ok
+test notes_graph::tests::les_suggestions_ignorent_ce_qui_est_deja_lie ... ok
+test notes_graph::tests::lit_les_durees_sous_toutes_leurs_formes ... ok
+test notes_graph::tests::lit_les_liens_et_les_normalise ... ok
+test notes_graph::tests::lit_un_plan_et_des_taches ... ok
+test notes_graph::tests::un_lien_vers_une_note_absente_devient_un_trou_visible ... ok
+test notes_graph::tests::une_note_sans_titre_prend_son_identifiant ... ok
+test notes_graph::tests::une_note_vide_ne_casse_rien ... ok
+test providers::tests::live_free_provider_probe ... ignored
+test providers::tests::provider_errors_are_readable ... ok
+test robust::tests::atomic_write_leaves_no_half_file ... ok
+test robust::tests::a_panic_in_a_thread_is_contained_and_written_down ... ok
+test robust::tests::the_log_is_folded_before_it_grows_without_bound ... ok
+test notes::tests::a_daily_note_is_created_once_and_reused ... ok
+test notes::tests::notes_round_trip_as_markdown_and_survive_a_restart ... ok
+test skills::tests::a_slug_never_leaves_the_folder ... ok
+test subagents::tests::a_floor_is_put_under_the_duration ... ok
+test subagents::tests::bad_batches_are_refused_with_a_reason ... ok
+test subagents::tests::limits_are_applied_before_anything_runs ... ok
+test tasks::tests::quick_add_reads_dates_priorities_tags_and_estimates ... ok
+test tasks::tests::quick_add_reads_next_weekday_and_clock ... ok
+test notes::tests::backlinks_find_notes_that_point_at_a_title_or_id ... ok
+test notes::tests::search_finds_a_word_in_the_body_and_a_deleted_note_is_gone ... ok
+test telegram::tests::empty_messages_still_answer_something ... ok
+test telegram::tests::long_messages_are_split_without_breaking_characters ... ok
+test tasks::tests::a_done_task_is_kept_out_of_the_open_list ... ok
+test tasks::tests::update_ignores_unknown_fields_and_clamps_priority ... ok
+test tests::the_workspace_line_refuses_escapes ... ok
+test tools::subset_tests::a_plain_request_does_not_carry_the_whole_catalogue ... ok
+test tools::subset_tests::accented_and_plain_spellings_agree ... ok
+test skills::tests::a_broken_file_does_not_blind_the_others ... ok
+test tools::subset_tests::core_is_always_present ... ok
+test tools::subset_tests::disabling_the_subset_restores_every_schema ... ok
+test tools::subset_tests::no_text_falls_back_to_everything ... ok
+test tools::subset_tests::only_real_tool_names_are_offered ... ok
+test tools::subset_tests::schemas_match_the_selected_names ... ok
+test tools::subset_tests::screenshots_unlock_the_desktop_group ... ok
+test tools::subset_tests::mesure_le_gain_de_jetons ... ok
+test tools::tests::live_tools_probe ... ignored
+test providers::tests::a_turn_without_a_provider_key_fails_with_a_clear_message ... ok
+test skills::tests::a_skill_round_trips_through_markdown ... ok
+test tools::tests::every_tool_has_a_valid_openai_schema ... ok
+test automation::tests::a_workflow_with_an_unapproved_high_risk_tool_fails_instead_of_running_it ... ok
+test automation::tests::a_branch_runs_only_the_chosen_path_and_logs_each_step ... ok
+test telegram::tests::pairing_needs_a_token_and_returns_six_digits ... ok
+test tests::secrets_are_encrypted_at_rest_and_round_trip ... ok
+test tools::tests::pwsh_without_an_explanation_is_refused_before_anyone_is_asked ... ok
+test tools::tests::the_filesystem_tools_refuse_paths_outside_the_workspace ... ok
+test tools::tests::process_run_runs_without_a_shell_and_captures_output ... ok
+test tasks::tests::tasks_survive_reopen_and_recurrence_creates_the_next_one ... ok
+test robust::tests::a_second_instance_is_told_apart ... ok
+test robust::tests::a_second_instance_wakes_the_first ... ok
+test robust::tests::a_failing_operation_is_retried ... ok
+
+test result: ok. 128 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.76s
+
+     Running unittests src\main.rs (target\debug\deps\proxtrace_jarvis-fe7403c471e50492.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\competences.rs (target\debug\deps\competences-a828cc79014fd034.exe)
+
+running 5 tests
+test a_skill_name_cannot_point_outside_its_folder ... ok
+test subagents_refuse_bad_batches_and_record_nothing_for_them ... ok
+test a_long_task_leaves_a_draft_to_relire ... ok
+test a_skill_written_by_the_tool_is_searchable_and_traced ... ok
+test saving_twice_keeps_the_history_and_the_count ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests\robustesse.rs (target\debug\deps\robustesse-cad046579974cece.exe)
+
+running 3 tests
+test settings_survive_a_write_that_is_interrupted_before_it_lands ... ok
+test a_corrupt_database_is_set_aside_and_replaced ... ok
+test a_healthy_database_is_never_touched ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Doc-tests proxtrace_jarvis_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+CODE-TEST=0 
+=== DOCS === 
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling rustc_version v0.4.1
+   Compiling serde v1.0.230
+   Compiling zeroize v1.9.2
+   Compiling serde_json v1.0.157
+   Compiling sha2 v0.10.9
+   Compiling memchr v2.8.4
+   Compiling windows-sys v0.59.0
+   Compiling unsafe-libyaml-norway v0.2.15
+   Compiling curve25519-dalek v4.1.3
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling serde_derive v1.0.230
+   Compiling winresource v0.1.34
+   Compiling proxtrace-app v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\app)
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling ed25519-dalek v2.2.0
+   Compiling proxtrace-core v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\core)
+   Compiling serde_norway v0.9.42
+   Compiling proxtrace-platform v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\platform)
+   Compiling proxtrace-server v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\server)
+   Compiling proxtrace-screen v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\screen)
+   Compiling proxtrace-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\tunnel)
+    Finished `test` profile [unoptimized] target(s) in 32.32s
+     Running tests\docs.rs (target\debug\deps\docs-c3aaa7d4faab603e.exe)
+
+running 6 tests
+test every_tool_that_is_built_is_described_in_the_tools_document ... ok
+test the_issue_templates_send_a_security_report_away_from_the_tracker ... ok
+test every_path_a_document_points_at_is_a_path_that_exists ... ok
+test the_release_key_fingerprint_in_the_documents_is_the_one_in_the_binary ... ok
+test every_refusal_code_the_documents_name_is_one_this_build_can_send ... ok
+test every_link_in_the_documents_resolves_to_a_file_that_is_there ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+CODE-DOCS=0 
+=== RELEASE === 
+   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+warning: value assigned to `produced` is never read
+   --> crates\jarvis\src\agenda.rs:271:25
+    |
+271 |                         produced += 1;
+    |                         ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `produced` is never read
+   --> crates\jarvis\src\agenda.rs:298:21
+    |
+298 |                     produced += 1;
+    |                     ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: `proxtrace-jarvis` (lib) generated 2 warnings
+error: failed to remove file `C:\Users\MAXENCE\Documents\Proxtrace\Mods\target-solide\release\proxtrace-jarvis.exe`
+
+Caused by:
+  Accès refusé. (os error 5)
+CODE-REL=101 

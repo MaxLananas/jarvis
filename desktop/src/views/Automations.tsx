@@ -1,0 +1,437 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  Bot,
+  CheckCircle2,
+  CircleSlash,
+  Layers,
+  PauseCircle,
+  Play,
+  Power,
+  RefreshCw,
+  Repeat,
+  Trash2,
+  Workflow as WorkflowIcon,
+  XCircle,
+  Zap,
+} from 'lucide-react';
+import { api, errorText, onJarvisEvent } from '../lib/api';
+import { relativeTime } from '../lib/format';
+import type { ToastFn } from '../App';
+
+interface Props {
+  onToast: ToastFn;
+}
+
+const pick = (row: any, ...keys: string[]): any => {
+  for (const key of keys) {
+    const value = row?.[key];
+    if (value !== undefined && value !== null) return value;
+  }
+  return undefined;
+};
+
+function statusTone(status?: string): 'ok' | 'warn' | 'bad' | 'plain' {
+  const value = String(status ?? '').toLowerCase();
+  if (['ok', 'success', 'done', 'finished', 'completed'].includes(value)) return 'ok';
+  if (['running', 'pending', 'starting'].includes(value)) return 'warn';
+  if (['failed', 'error', 'cancelled', 'canceled', 'interrupted'].includes(value)) return 'bad';
+  return 'plain';
+}
+
+export default function Automations({ onToast }: Props) {
+  const [workflows, setWorkflows] = useState<any[]>([]);
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [runs, setRuns] = useState<any[]>([]);
+  const [subagents, setSubagents] = useState<any[]>([]);
+  const [controls, setControls] = useState<any>(null);
+  const [events, setEvents] = useState<{ label: string; at: number }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const reload = useCallback(async () => {
+    const [w, t, r, s, c] = await Promise.allSettled([
+      api.listWorkflows(),
+      api.workflowTemplates(),
+      api.listWorkflowRuns(null, 25),
+      api.subagentsHistory(15),
+      api.controls(),
+    ]);
+    if (w.status === 'fulfilled') setWorkflows(w.value ?? []);
+    if (t.status === 'fulfilled') setTemplates(t.value ?? []);
+    if (r.status === 'fulfilled') setRuns(r.value ?? []);
+    if (s.status === 'fulfilled') setSubagents(s.value ?? []);
+    if (c.status === 'fulfilled') setControls(c.value);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    void onJarvisEvent((event) => {
+      const type = String(event.type ?? '');
+      if (!/workflow|subagent|gateway|run/i.test(type)) return;
+      setEvents((current) => [{ label: type, at: event.at ?? Date.now() }, ...current].slice(0, 12));
+      if (/workflow|subagent|run/i.test(type)) void reload();
+    }).then((unlisten) => {
+      stop = unlisten;
+    });
+    return () => stop?.();
+  }, [reload]);
+
+  const toggle = async (key: 'relaunch' | 'tunnel' | 'gateway', value: boolean) => {
+    try {
+      const next = await api.setControl(key, value);
+      setControls({ ...(controls ?? {}), ...next });
+      onToast(
+        key === 'relaunch' ? (value ? 'Relance réactivée' : 'Jarvis restera fermé') : key === 'tunnel' ? (value ? 'Rétablissement du tunnel actif' : 'Tunnel laissé tel quel') : value ? 'Reprise du tunnel au démarrage' : 'Plus de reprise automatique',
+        value ? 'Le gardien obéira au prochain tour.' : 'Il ne le fera plus tant que tu ne le réactives pas.',
+      );
+    } catch (error) {
+      onToast('Réglage impossible', errorText(error), 'error');
+    }
+  };
+
+  const run = async (workflow: any) => {
+    try {
+      await api.runWorkflow(pick(workflow, 'id'));
+      onToast('Exécution lancée', String(pick(workflow, 'name') ?? ''));
+      setTimeout(() => void reload(), 900);
+    } catch (error) {
+      onToast('Lancement impossible', errorText(error), 'error');
+    }
+  };
+
+  const remove = async (workflow: any) => {
+    try {
+      await api.deleteWorkflow(pick(workflow, 'id'));
+      await reload();
+      onToast('Automatisation supprimée');
+    } catch (error) {
+      onToast('Suppression impossible', errorText(error), 'error');
+    }
+  };
+
+  const createFrom = async (template: any) => {
+    try {
+      await api.saveWorkflow({
+        id: null,
+        name: String(pick(template, 'name') ?? 'Nouvelle automatisation'),
+        description: String(pick(template, 'description') ?? ''),
+        graph: pick(template, 'graph') ?? { nodes: [], edges: [] },
+        enabled: true,
+      });
+      await reload();
+      onToast('Automatisation créée', String(pick(template, 'name') ?? ''));
+    } catch (error) {
+      onToast('Création impossible', errorText(error), 'error');
+    }
+  };
+
+  const running = useMemo(() => runs.filter((item) => statusTone(pick(item, 'status')) === 'warn').length, [runs]);
+  const succeeded = useMemo(() => runs.filter((item) => statusTone(pick(item, 'status')) === 'ok').length, [runs]);
+
+  return (
+    <div className="view au-view">
+      <style>{STYLE}</style>
+
+      <header className="view-header">
+        <div>
+          <h1 className="view-title">Actions — Workflows</h1>
+          <div className="view-sub">Tes workflows façon GitHub Actions : ils compilent et tournent sur cette machine, avec l'historique de chaque exécution.</div>
+        </div>
+        <div className="view-actions">
+          <button className="btn" onClick={() => void reload()}>
+            <RefreshCw size={14} /> Rafraîchir
+          </button>
+        </div>
+      </header>
+
+      <section className="au-controls">
+        <div className="au-controls-head">
+          <Power size={16} />
+          <div>
+            <strong>Contrôles</strong>
+            <p>Le gardien lit ces trois interrupteurs à chaque tour. Ce que tu coupes ici, il ne le fait plus.</p>
+          </div>
+        </div>
+        <div className="au-controls-grid">
+          <Toggle
+            label="Me rouvrir quand je ferme"
+            hint="Coupé : quand tu fermes Jarvis à la main, il reste fermé. Personne ne le relance derrière toi."
+            value={!!controls?.relaunch}
+            disabled={!controls}
+            onChange={(value) => void toggle('relaunch', value)}
+          />
+          <Toggle
+            label="Rétablir le tunnel tout seul"
+            hint="Coupé : un tunnel tombé ne déclenche plus de redémarrage de l'application."
+            value={!!controls?.tunnel}
+            disabled={!controls}
+            onChange={(value) => void toggle('tunnel', value)}
+          />
+          <Toggle
+            label="Reprendre le tunnel au démarrage"
+            hint="Ouvert : un tunnel qui était ouvert se rouvre seul au lancement suivant."
+            value={!!controls?.gateway}
+            disabled={!controls}
+            onChange={(value) => void toggle('gateway', value)}
+          />
+        </div>
+        {controls?.file ? <code className="au-path">{controls.file}</code> : null}
+      </section>
+
+      <div className="au-stats">
+        <Stat icon={WorkflowIcon} value={workflows.length} label="automatisations" />
+        <Stat icon={Zap} value={running} label="en cours" tone={running ? 'warn' : undefined} />
+        <Stat icon={CheckCircle2} value={succeeded} label="réussies récemment" tone="ok" />
+        <Stat icon={Bot} value={subagents.length} label="sous-agents" />
+      </div>
+
+      <div className="au-cols">
+        <section className="au-panel">
+          <h2 className="au-h2">
+            <WorkflowIcon size={14} /> Workflows
+          </h2>
+          {loading && <p className="au-empty">Chargement…</p>}
+          {!loading && workflows.length === 0 && (
+            <p className="au-empty">Aucun workflow. Prends un modèle ci-dessous : il arrive tout prêt, tu le renommes, puis tu le lances (« Run »).</p>
+          )}
+          <ul className="au-list">
+            {workflows.map((workflow) => {
+              const id = pick(workflow, 'id');
+              const last = runs.find((item) => pick(item, 'workflowId', 'workflow_id') === id);
+              const tone = statusTone(pick(last, 'status'));
+              return (
+                <li key={id} className="au-card">
+                  <div className="au-card-head">
+                    <strong>{pick(workflow, 'name') ?? 'Sans nom'}</strong>
+                    <span className={`au-chip au-chip-${tone}`}>{pick(last, 'status') ?? 'jamais lancée'}</span>
+                  </div>
+                  {pick(workflow, 'description') ? <p className="au-card-sub">{pick(workflow, 'description')}</p> : null}
+                  <div className="au-card-foot">
+                    <span>{last ? relativeTime(pick(last, 'startedAt', 'started_at')) : `créée ${relativeTime(pick(workflow, 'createdAt', 'created_at'))}`}</span>
+                    <div className="au-actions">
+                      <button className="au-btn au-btn-go" onClick={() => void run(workflow)}>
+                        <Play size={13} /> Lancer
+                      </button>
+                      <button className="au-icon au-danger" title="Supprimer" onClick={() => void remove(workflow)}>
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {templates.length > 0 && (
+            <>
+              <h2 className="au-h2">
+                <Layers size={14} /> Modèles prêts à l'emploi
+              </h2>
+              <div className="au-templates">
+                {templates.map((template) => (
+                  <button key={pick(template, 'id') ?? pick(template, 'name')} className="au-template" onClick={() => void createFrom(template)}>
+                    <Zap size={13} />
+                    <span>{pick(template, 'name') ?? 'Modèle'}</span>
+                    <em>{pick(template, 'description') ?? ''}</em>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className="au-panel">
+          <h2 className="au-h2">
+            <Repeat size={14} /> Exécutions — historique des runs
+          </h2>
+          {runs.length === 0 ? (
+            <p className="au-empty">Aucune exécution enregistrée. Lance un workflow pour voir son run ici, comme dans GitHub Actions.</p>
+          ) : (
+            <ul className="au-runs">
+              {runs.slice(0, 14).map((item) => {
+                const tone = statusTone(pick(item, 'status'));
+                const started = pick(item, 'startedAt', 'started_at');
+                const ended = pick(item, 'endedAt', 'ended_at');
+                const seconds = started && ended ? Math.max(1, Math.round((ended - started) / 1000)) : null;
+                const name = workflows.find((workflow) => pick(workflow, 'id') === pick(item, 'workflowId', 'workflow_id'))?.name ?? 'automatisation';
+                return (
+                  <li key={pick(item, 'id')} className={`au-run au-run-${tone}`}>
+                    <span className="au-run-dot">{tone === 'ok' ? <CheckCircle2 size={13} /> : tone === 'bad' ? <XCircle size={13} /> : tone === 'warn' ? <Activity size={13} /> : <CircleSlash size={13} />}</span>
+                    <div>
+                      <div className="au-run-title">{name}</div>
+                      <div className="au-run-meta">
+                        {pick(item, 'status')} · {relativeTime(started)}
+                        {seconds ? ` · ${seconds}s` : ''}
+                      </div>
+                      {pick(item, 'error') ? <div className="au-run-error">{String(pick(item, 'error')).slice(0, 160)}</div> : null}
+                    </div>
+                    {tone === 'warn' && (
+                      <button
+                        className="au-icon"
+                        title="Arrêter"
+                        onClick={async () => {
+                          try {
+                            await api.cancelWorkflowRun(pick(item, 'id'));
+                            await reload();
+                          } catch (error) {
+                            onToast('Arrêt impossible', errorText(error), 'error');
+                          }
+                        }}
+                      >
+                        <PauseCircle size={14} />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <h2 className="au-h2">
+            <Bot size={14} /> Sous-agents récents
+          </h2>
+          {subagents.length === 0 ? (
+            <p className="au-empty">Aucun sous-agent n'a encore tourné. Demande à Jarvis de découper un travail en parallèle.</p>
+          ) : (
+            <ul className="au-runs">
+              {subagents.slice(0, 8).map((item, index) => (
+                <li key={`${pick(item, 'name')}-${index}`} className={`au-run au-run-${statusTone(pick(item, 'status'))}`}>
+                  <span className="au-run-dot">
+                    <Bot size={13} />
+                  </span>
+                  <div>
+                    <div className="au-run-title">{pick(item, 'name') ?? 'sous-agent'}</div>
+                    <div className="au-run-meta">
+                      {pick(item, 'model') || pick(item, 'preset') || 'modèle courant'} · {pick(item, 'status')} ·{' '}
+                      {pick(item, 'ms') ? `${Math.round(Number(pick(item, 'ms')) / 1000)}s` : '—'}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {events.length > 0 && (
+            <>
+              <h2 className="au-h2">
+                <Activity size={14} /> En direct
+              </h2>
+              <ul className="au-events">
+                {events.map((event, index) => (
+                  <li key={`${event.label}-${index}`}>
+                    <span>{event.label}</span>
+                    <em>{relativeTime(event.at)}</em>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Toggle({
+  label,
+  hint,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: boolean;
+  disabled?: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <div className={`au-toggle${value ? ' au-toggle-on' : ''}${disabled ? ' au-toggle-wait' : ''}`}>
+      <button className="au-switch" role="switch" aria-checked={value} disabled={disabled} onClick={() => onChange(!value)}>
+        <span />
+      </button>
+      <div>
+        <strong>{label}</strong>
+        <p>{hint}</p>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ icon: Icon, value, label, tone }: { icon: any; value: number; label: string; tone?: 'ok' | 'warn' }) {
+  return (
+    <div className={`au-stat${tone ? ` au-stat-${tone}` : ''}`}>
+      <Icon size={15} />
+      <span className="au-stat-value">{value}</span>
+      <span className="au-stat-label">{label}</span>
+    </div>
+  );
+}
+
+const STYLE = `
+.au-view { --au-line: var(--border, rgba(255,255,255,.09)); --au-card: var(--panel-2, rgba(255,255,255,.03)); }
+.au-controls { border: 1px solid var(--au-line); border-radius: 16px; background: linear-gradient(180deg, rgba(124,140,255,.10), transparent 70%), var(--au-card); padding: 15px 16px; margin-bottom: 14px; }
+.au-controls-head { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+.au-controls-head strong { font-size: 14px; }
+.au-controls-head p { margin: 3px 0 0; font-size: 12.5px; opacity: .68; max-width: 70ch; }
+.au-controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.au-toggle { display: flex; gap: 11px; align-items: flex-start; padding: 11px 12px; border: 1px solid var(--au-line); border-radius: 13px; background: rgba(0,0,0,.16); }
+.au-toggle-on { border-color: rgba(105,219,164,.4); }
+.au-toggle-wait { opacity: .5; }
+.au-toggle strong { font-size: 12.8px; }
+.au-toggle p { margin: 3px 0 0; font-size: 11.5px; opacity: .62; line-height: 1.45; }
+.au-switch { width: 38px; height: 22px; border-radius: 999px; border: 1px solid var(--au-line); background: rgba(255,255,255,.06); position: relative; cursor: pointer; flex: none; transition: background .18s, border-color .18s; }
+.au-switch span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: rgba(255,255,255,.6); transition: transform .18s, background .18s; }
+.au-toggle-on .au-switch { background: rgba(105,219,164,.28); border-color: rgba(105,219,164,.65); }
+.au-toggle-on .au-switch span { transform: translateX(16px); background: #8ee3b8; }
+.au-path { display: block; margin-top: 10px; font-size: 10.5px; opacity: .45; word-break: break-all; }
+.au-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.au-stat { display: flex; align-items: center; gap: 8px; padding: 11px 13px; border: 1px solid var(--au-line); border-radius: 13px; background: var(--au-card); }
+.au-stat-value { font-size: 18px; font-weight: 650; }
+.au-stat-label { font-size: 11.5px; opacity: .6; }
+.au-stat-ok { color: #8ee3b8; }
+.au-stat-warn { color: #ffb092; }
+.au-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.au-panel { border: 1px solid var(--au-line); border-radius: 16px; background: var(--au-card); padding: 14px; }
+.au-h2 { display: flex; align-items: center; gap: 7px; font-size: 12px; text-transform: uppercase; letter-spacing: .09em; opacity: .6; margin: 4px 0 10px; font-weight: 600; }
+.au-h2:not(:first-child) { margin-top: 18px; }
+.au-list, .au-runs, .au-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.au-card { border: 1px solid var(--au-line); border-radius: 13px; padding: 12px; background: rgba(0,0,0,.14); }
+.au-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.au-card-head strong { font-size: 13.2px; }
+.au-card-sub { margin: 6px 0 0; font-size: 12px; opacity: .62; }
+.au-card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 11.5px; opacity: .62; }
+.au-actions { display: flex; gap: 6px; align-items: center; opacity: 1; }
+.au-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--au-line); background: transparent; color: inherit; border-radius: 999px; padding: 5px 11px; font-size: 11.5px; cursor: pointer; }
+.au-btn-go:hover { border-color: rgba(105,219,164,.6); color: #8ee3b8; }
+.au-icon { background: transparent; border: 1px solid transparent; color: inherit; opacity: .65; border-radius: 8px; width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; }
+.au-icon:hover { opacity: 1; background: rgba(255,255,255,.07); }
+.au-danger:hover { color: #ff8a5b; }
+.au-chip { font-size: 10.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--au-line); text-transform: lowercase; }
+.au-chip-ok { border-color: rgba(105,219,164,.5); color: #8ee3b8; }
+.au-chip-warn { border-color: rgba(255,176,146,.5); color: #ffb092; }
+.au-chip-bad { border-color: rgba(255,138,91,.55); color: #ff8a5b; }
+.au-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.au-template { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 1px dashed var(--au-line); border-radius: 12px; background: transparent; color: inherit; padding: 10px; cursor: pointer; }
+.au-template:hover { border-color: rgba(124,140,255,.6); background: rgba(124,140,255,.08); }
+.au-template span { font-size: 12.5px; font-weight: 550; }
+.au-template em { font-size: 11px; opacity: .55; font-style: normal; }
+.au-run { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--au-line); border-radius: 12px; background: rgba(0,0,0,.14); }
+.au-run-dot { margin-top: 2px; opacity: .8; }
+.au-run-ok .au-run-dot { color: #8ee3b8; }
+.au-run-bad .au-run-dot { color: #ff8a5b; }
+.au-run-warn .au-run-dot { color: #ffb092; }
+.au-run-title { font-size: 12.8px; }
+.au-run-meta { font-size: 11px; opacity: .58; margin-top: 2px; }
+.au-run-error { font-size: 11px; color: #ff9c78; margin-top: 4px; font-family: ui-monospace, Menlo, monospace; }
+.au-events { gap: 4px; }
+.au-events li { display: flex; justify-content: space-between; font-size: 11.5px; opacity: .7; border-bottom: 1px dashed var(--au-line); padding: 4px 0; }
+.au-events em { font-style: normal; opacity: .55; }
+.au-empty { font-size: 12.5px; opacity: .55; border: 1px dashed var(--au-line); border-radius: 12px; padding: 12px; }
+@media (max-width: 980px) { .au-cols { grid-template-columns: 1fr; } .au-stats { grid-template-columns: repeat(2, 1fr); } }
+`;

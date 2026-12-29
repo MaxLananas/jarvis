@@ -1,0 +1,12 @@
+   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+    Finished `test` profile [unoptimized] target(s) in 22.73s
+     Running tests\robustesse.rs (target\debug\deps\robustesse-cad046579974cece.exe)
+
+running 3 tests
+test settings_survive_a_write_that_is_interrupted_before_it_lands ... ok
+test a_healthy_database_is_never_touched ... ok
+test a_corrupt_database_is_set_aside_and_replaced ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+CODE=0 

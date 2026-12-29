@@ -1,0 +1,325 @@
+import { useEffect, useState } from 'react';
+import { Activity, Brain, Moon, Network, RefreshCw, Target, Trash2, User, Zap } from 'lucide-react';
+import { api, errorText, type Json } from '../lib/api';
+import NightEnginePanel from '../components/NightEnginePanel';
+
+type Props = { onToast: (title: string, body?: string) => void };
+
+const str = (v: unknown, fallback = ''): string =>
+  typeof v === 'string' ? v : v == null ? fallback : String(v);
+const num = (v: unknown, fallback = 0): number =>
+  typeof v === 'number' ? v : Number(v) || fallback;
+
+export default function Cerveau({ onToast }: Props) {
+  const [counts, setCounts] = useState<Json | null>(null);
+  const [briefings, setBriefings] = useState<Json[]>([]);
+  const [entities, setEntities] = useState<Json[]>([]);
+  const [routines, setRoutines] = useState<Json[]>([]);
+  const [signals, setSignals] = useState<Json[]>([]);
+  const [triggers, setTriggers] = useState<Json[]>([]);
+  const [dreams, setDreams] = useState<Json[]>([]);
+  const [cycles, setCycles] = useState<Json[]>([]);
+  const [profileFacts, setProfileFacts] = useState<Json[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [newRoutine, setNewRoutine] = useState('');
+  const [newEntity, setNewEntity] = useState('');
+  const [perception, setPerception] = useState('');
+
+  const refresh = async () => {
+    setLoading(true);
+    try {
+      const [c, b, e, r, s, t, d, cy, pf] = await Promise.all([
+        api.cortexCounts().catch(() => null),
+        api.cortexLatest('synthesis').catch(() => []),
+        api.graphEntities().catch(() => []),
+        api.routinesList(false).catch(() => []),
+        api.senseLatest().catch(() => []),
+        api.senseTriggers().catch(() => []),
+        api.dreamJournal().catch(() => []),
+        api.agentloopHistory().catch(() => []),
+        api.profileList().catch(() => [] as Json[]),
+      ]);
+      setCounts(c);
+      setBriefings(b);
+      setEntities(e);
+      setRoutines(r);
+      setSignals(s);
+      setTriggers(t);
+      setDreams(d);
+      setCycles(cy);
+      setProfileFacts(pf);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  const makeBriefing = async (kind: string) => {
+    try {
+      const title = kind === 'morning' ? 'Briefing du matin' : kind === 'evening' ? 'Bilan du soir' : 'Synthèse du Cerveau';
+      await api.cortexBriefing(kind, title);
+      onToast('Synthèse générée', title);
+      await refresh();
+    } catch (e) {
+      onToast('Erreur', errorText(e));
+    }
+  };
+
+  const createRoutine = async () => {
+    if (!newRoutine.trim()) return;
+    try {
+      await api.routinesCreate(newRoutine.trim(), '', []);
+      setNewRoutine('');
+      onToast('Routine créée', newRoutine);
+      await refresh();
+    } catch (e) {
+      onToast('Erreur', errorText(e));
+    }
+  };
+
+  const addEntity = async () => {
+    if (!newEntity.trim()) return;
+    try {
+      await api.graphAddEntity(newEntity.trim(), 'concept', '');
+      setNewEntity('');
+      onToast('Entité ajoutée', newEntity);
+      await refresh();
+    } catch (e) {
+      onToast('Erreur', errorText(e));
+    }
+  };
+
+  const runDream = async () => {
+    try {
+      const day = new Date().toISOString().slice(0, 10);
+      const d = await api.dreamRun(day);
+      onToast('Rêve terminé', `${num(d.facts_extracted)} faits · ${num(d.graph_updates)} entités`);
+      await refresh();
+    } catch (e) {
+      onToast('Erreur', errorText(e));
+    }
+  };
+
+  const runCycle = async () => {
+    if (!perception.trim()) return;
+    try {
+      const c = await api.agentloopRun(perception.trim());
+      onToast(c.lesson_learned ? 'Cycle + leçon apprise' : 'Cycle terminé', str(c.reflection));
+      setPerception('');
+      await refresh();
+    } catch (e) {
+      onToast('Erreur', errorText(e));
+    }
+  };
+
+  const evaluateTriggers = async () => {
+    try {
+      const fired = await api.senseEvaluate();
+      onToast('Déclencheurs évalués', `${fired.length} déclenché(s)`);
+      await refresh();
+    } catch (e) {
+      onToast('Erreur', errorText(e));
+    }
+  };
+
+  const seedProfile = async () => {
+    try {
+      const r = await api.profileSeed();
+      onToast('Profil importé dans la mémoire', `${num(r.inserted)} nouveau(x) fait(s) · ${num(r.total_profile_facts)} au total`);
+      await refresh();
+    } catch (e) {
+      onToast('Erreur', errorText(e));
+    }
+  };
+
+  const deleteFact = async (fact: Json) => {
+    try {
+      await api.profileDelete(str(fact.id));
+      onToast('Fait supprimé de la mémoire', str(fact.text).slice(0, 80));
+      await refresh();
+    } catch (e) {
+      onToast('Erreur', errorText(e));
+    }
+  };
+
+  return (
+    <div className="view">
+      <div className="view-header">
+        <div>
+          <h1><Brain size={20} /> Cerveau</h1>
+          <p className="hint">
+            Tout ce que Jarvis sait, surveille et améliore seul — rangé en blocs, du plus utile au plus discret.
+            Commencez par le <b>bloc 1</b> : c'est là que la nuit se joue.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn" onClick={() => void makeBriefing('morning')}><Zap size={14} /> Briefing matin</button>
+          <button className="btn" onClick={() => void makeBriefing('evening')}><Moon size={14} /> Bilan soir</button>
+          <button className="btn" onClick={() => void refresh()}><RefreshCw size={14} /> Actualiser</button>
+        </div>
+      </div>
+
+      {loading && <p className="hint">Chargement du Cerveau…</p>}
+
+      {/* ── Bloc 1 : le worker de nuit ─────────────────────────────────────── */}
+      <h2 style={{ fontSize: 16, margin: '4px 0 2px' }}>1 · Worker de nuit</h2>
+      <p className="hint" style={{ marginBottom: 10 }}>
+        Pendant votre absence, Jarvis examine son propre code, cherche des bugs, confronte plusieurs modèles IA
+        (chacun sur un provider différent), vérifie chaque proposition dans un espace isolé et ne fusionne
+        <b> jamais rien sans votre validation</b>. Si Jarvis redémarre, le travail reprend là où il s'était arrêté.
+      </p>
+      <NightEnginePanel onToast={(t, b) => onToast(t, b)} />
+
+      {/* ── Bloc 2 : vue d'ensemble ────────────────────────────────────────── */}
+      <h2 style={{ fontSize: 16, margin: '20px 0 10px' }}>2 · Vue d'ensemble</h2>
+      {counts ? (
+        <div className="grid-2" style={{ marginBottom: 0 }}>
+          <div className="panel"><div className="panel-head">Ce que Jarvis a en mémoire</div><div className="panel-body">
+            <p className="hint">
+              Tâches ouvertes : <b>{num(counts.tasks_open)}</b> · Mémoires : <b>{num(counts.memories)}</b> · Notes : <b>{num(counts.notes)}</b> · Briefings : <b>{num(counts.briefings)}</b> · Activité (24h) : <b>{num(counts.activity_today)}</b>
+            </p>
+          </div></div>
+          <div className="panel"><div className="panel-head">Dernière synthèse</div><div className="panel-body">
+            {briefings.length > 0 ? (
+              <div>
+                <b>{str(briefings[0].title)}</b>
+                <p className="hint" style={{ whiteSpace: 'pre-wrap', marginTop: 6 }}>{str(briefings[0].narrative).slice(0, 600)}</p>
+              </div>
+            ) : (
+              <p className="hint">Aucune synthèse pour le moment. « Briefing matin » ou « Bilan soir » en produisent une à partir de vos tâches, notes et activité.</p>
+            )}
+          </div></div>
+        </div>
+      ) : null}
+
+      {/* ── Bloc 3 : routines + graphe ─────────────────────────────────────── */}
+      <h2 style={{ fontSize: 16, margin: '16px 0 10px' }}>3 · Objectifs et connaissances</h2>
+      <div className="grid-2">
+        <div className="panel">
+          <div className="panel-head"><Target size={14} /> Routines long-terme</div>
+          <div className="panel-body">
+            <p className="hint" style={{ marginBottom: 8 }}>Vos objectifs qui durent des semaines : Jarvis les suit et y rattache les signaux importants, même sans que vous y pensiez.</p>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+              <input className="input" placeholder="Nouvel objectif durable…" value={newRoutine} onChange={(e) => setNewRoutine(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void createRoutine()} />
+              <button className="btn" onClick={() => void createRoutine()}>Ajouter</button>
+            </div>
+            {routines.length === 0 && <p className="hint">Aucune routine active. Ex : « Déménager à Lisbon au printemps ».</p>}
+            {routines.map((r) => (
+              <div key={str(r.id)} style={{ marginBottom: 10, paddingBottom: 10, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                <b>{str(r.title)}</b> <span className="hint">· {num(r.progress)}%</span>
+                <div style={{ height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 3, marginTop: 6 }}>
+                  <div style={{ width: `${num(r.progress)}%`, height: '100%', background: '#5eead4', borderRadius: 3 }} />
+                </div>
+                {(r.signals as Json[] | undefined)?.length ? (
+                  <p className="hint" style={{ marginTop: 4 }}>{(r.signals as string[]).slice(-2).join(' · ')}</p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-head"><Network size={14} /> Graphe de connaissances</div>
+          <div className="panel-body">
+            <p className="hint" style={{ marginBottom: 8 }}>Les personnes, lieux et concepts reliés entre eux. Quand deux faits se contredisent, l'ancien est fermé (daté), jamais effacé.</p>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+              <input className="input" placeholder="Nouvelle entité (personne, lieu, concept)…" value={newEntity} onChange={(e) => setNewEntity(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void addEntity()} />
+              <button className="btn" onClick={() => void addEntity()}>Ajouter</button>
+            </div>
+            {entities.length === 0 && <p className="hint">Aucune entité. Le graphe se remplit aussi automatiquement via l'extraction et le rêve nocturne.</p>}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {entities.slice(0, 30).map((e) => (
+                <span key={str(e.id)} className="hint" style={{ border: '1px solid rgba(94,234,212,0.3)', borderRadius: 12, padding: '2px 10px' }}>
+                  {str(e.name)} <small>({str(e.kind)})</small>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Bloc 4 : sens + rêve ───────────────────────────────────────────── */}
+      <h2 style={{ fontSize: 16, margin: '16px 0 10px' }}>4 · Ce que Jarvis perçoit et consolide</h2>
+      <div className="grid-2">
+        <div className="panel">
+          <div className="panel-head"><Activity size={14} /> Sens ambiant</div>
+          <div className="panel-body">
+            <p className="hint" style={{ marginBottom: 8 }}>Les signaux de la machine (charge, batterie…) évalués contre vos déclencheurs : quand une condition est remplie, Jarvis peut agir sans attendre.</p>
+            {signals.length === 0 && <p className="hint">Aucun signal capturé pour le moment.</p>}
+            {signals.map((s) => (
+              <p key={str(s.id)} className="hint">{str(s.kind)} : <b>{num(s.value)}{str(s.unit)}</b></p>
+            ))}
+            <p className="hint" style={{ marginTop: 8 }}>Déclencheurs : {triggers.length} configuré(s)</p>
+            <button className="btn" onClick={() => void evaluateTriggers()} style={{ marginTop: 6 }}><Zap size={14} /> Évaluer les déclencheurs</button>
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-head"><Moon size={14} /> Rêve nocturne</div>
+          <div className="panel-body">
+            <p className="hint" style={{ marginBottom: 8 }}>Le passage qui transforme la journée en mémoire durable : faits extraits vers la mémoire, entités vers le graphe, leçons conservées.</p>
+            <button className="btn" onClick={() => void runDream()}><Moon size={14} /> Lancer un cycle de rêve</button>
+            {dreams.length === 0 && <p className="hint" style={{ marginTop: 8 }}>Aucun rêve journalisé.</p>}
+            {dreams.slice(0, 3).map((d) => (
+              <div key={str(d.id)} style={{ marginTop: 8 }}>
+                <b>{str(d.day)}</b> <span className="hint">· {num(d.facts_extracted)} faits · {num(d.graph_updates)} entités</span>
+                <p className="hint">{str(d.summary).slice(0, 200)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Bloc 5 : boucle agent + profil ─────────────────────────────────── */}
+      <h2 style={{ fontSize: 16, margin: '16px 0 10px' }}>5 · Boucle agent et profil personnel</h2>
+      <div className="grid-2">
+        <div className="panel">
+          <div className="panel-head"><RefreshCw size={14} /> Boucle agent (percevoir → réfléchir)</div>
+          <div className="panel-body">
+            <p className="hint" style={{ marginBottom: 8 }}>Le cycle de base de Jarvis : il perçoit une situation, planifie, agit, puis en tire une leçon rangée en mémoire.</p>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+              <input className="input" placeholder="Perception du moment (ex : « erreur de compilation »)…" value={perception} onChange={(e) => setPerception(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void runCycle()} />
+              <button className="btn" onClick={() => void runCycle()}>Cycle</button>
+            </div>
+            {cycles.length === 0 && <p className="hint">Aucun cycle exécuté. Chaque cycle est journalisé et peut générer une leçon en mémoire.</p>}
+            {cycles.slice(0, 3).map((c) => (
+              <div key={str(c.id)} style={{ marginBottom: 8 }}>
+                <span className="hint">{new Date(num(c.created_at)).toLocaleString('fr-FR')}</span>
+                <p className="hint"><b>Plan :</b> {str(c.plan)}</p>
+                <p className="hint"><b>Réflexion :</b> {str(c.reflection)}{c.lesson_learned ? ' 🎓' : ''}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-head"><User size={14} /> Profil personnel dans la mémoire de Jarvis</div>
+          <div className="panel-body">
+            <p className="hint" style={{ marginBottom: 8 }}>
+              Les faits durables qui vous concernent (préférences, projets, façon de travailler), datés et
+              supprimables un par un. Jarvis les utilise pour adapter ses réponses et ses propositions —
+              sans jamais les considérer comme une vérité figée.
+            </p>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+              <button className="btn primary" onClick={() => void seedProfile()}><User size={14} /> Importer / actualiser mon profil</button>
+              <button className="btn" onClick={() => void refresh()}><RefreshCw size={14} /> Relire</button>
+            </div>
+            {profileFacts.length === 0 ? (
+              <p className="hint">Aucun fait de profil en mémoire. Cliquez sur « Importer / actualiser mon profil ».</p>
+            ) : (
+              profileFacts.slice(0, 40).map((f) => (
+                <div key={str(f.id)} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                  <p className="hint grow" style={{ margin: 0 }}>{str(f.text)}</p>
+                  <button className="btn small" onClick={() => void deleteFact(f)} aria-label="Supprimer ce fait"><Trash2 size={12} /></button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

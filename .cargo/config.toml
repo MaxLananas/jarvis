@@ -1,0 +1,13 @@
+# ─── Linker ───────────────────────────────────────────────────────────────────────────────────────────────
+# Le linker de Rust à la place de celui de Visual Studio : même travail, sans avoir à trouver Visual Studio sur
+# un PATH que le processus lancé par l'application n'a pas toujours, et plus rapide. Mesuré sur ce poste, même
+# reliage à l'identique : 26,2 s avec link.exe, 21,8 s avec rust-lld.
+#
+# Si un build échoue un jour à l'édition de liens, mettre ce fichier de côté suffit à revenir en arrière.
+#
+# Ce qui a été essayé ici et REJETÉ, pour ne pas le retenter : déclarer LIB, INCLUDE, CC, CXX et AR dans une
+# section [env] pour se passer de vcvars64.bat. Le build Rust seul passe, mais toute dépendance contenant du C
+# ou du C++ (ring, vswhom-sys) casse alors avec un code 2 de cl.exe sans message, y compris sous vcvars64. Pour
+# un build complet à froid, `vcvars64.bat && cargo …` reste la recette sûre.
+[target.x86_64-pc-windows-msvc]
+linker = 'C:\Users\MAXENCE\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib\rustlib\x86_64-pc-windows-msvc\bin\rust-lld.exe'

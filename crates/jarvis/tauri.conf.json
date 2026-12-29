@@ -1,0 +1,50 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Proxtrace Jarvis",
+  "version": "3.0.0",
+  "identifier": "com.proxtrace.jarvis",
+  "build": {
+    "frontendDist": "../../desktop/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm --prefix ../../desktop run dev",
+    "beforeBuildCommand": "node ../../desktop/scripts/build-if-needed.mjs"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Proxtrace Jarvis",
+        "width": 1380,
+        "height": 880,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "decorations": false,
+        "resizable": true,
+        "center": true,
+        "backgroundColor": "#0c0e12"
+      },
+      {
+        "label": "capture",
+        "title": "Jarvis Capture",
+        "url": "index.html?window=capture",
+        "width": 680,
+        "height": 132,
+        "resizable": false,
+        "decorations": false,
+        "visible": false,
+        "alwaysOnTop": true,
+        "center": true,
+        "skipTaskbar": true,
+        "backgroundColor": "#0c0e12"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["../../assets/proxtrace.ico", "../../assets/logo-256.png"]
+  }
+}

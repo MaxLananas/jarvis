@@ -1,0 +1,562 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowUp,
+  Check,
+  ChevronRight,
+  CircleDot,
+  Clock,
+  Code2,
+  File,
+  FileCode2,
+  Folder,
+  GitBranch,
+  GitMerge,
+  GitPullRequest,
+  History,
+  Moon,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import { api, errorText } from '../lib/api';
+
+type Json = Record<string, unknown>;
+
+interface Props {
+  onToast?: (title: string, message?: string) => void;
+}
+
+const pick = (o: unknown, k: string): unknown => (o as Json | null)?.[k];
+const str = (o: unknown, k: string, fb = ''): string => {
+  const v = pick(o, k);
+  return typeof v === 'string' ? v : fb;
+};
+const num = (o: unknown, k: string): number => {
+  const v = pick(o, k);
+  return typeof v === 'number' ? v : 0;
+};
+const arr = (o: unknown, k: string): Json[] => {
+  const v = pick(o, k);
+  return Array.isArray(v) ? (v as Json[]) : [];
+};
+const strArr = (o: unknown, k: string): string[] => {
+  const v = pick(o, k);
+  return Array.isArray(v) ? v.map(String) : [];
+};
+
+function ago(tsSec: number): string {
+  if (!tsSec) return '';
+  const d = Math.max(0, Math.floor(Date.now() / 1000) - tsSec);
+  if (d < 60) return "à l'instant";
+  const m = Math.floor(d / 60);
+  if (m < 60) return `il y a ${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `il y a ${h} h`;
+  const dd = Math.floor(h / 24);
+  if (dd < 30) return `il y a ${dd} j`;
+  return `il y a ${Math.floor(dd / 30)} mois`;
+}
+
+function fmtSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} o`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+}
+
+const AVATAR_COLORS = ['#2da44e', '#0969da', '#8250df', '#bf8700', '#1f883d', '#cf222e'];
+function avatarColor(name: string): string {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function initials(name: string): string {
+  const parts = name.trim().split(/[\s_-]+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
+const STYLE = `
+.depot-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border,#2a2f3a);margin-bottom:14px;overflow-x:auto}
+.depot-tab{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:0;background:none;color:var(--muted,#8b949e);cursor:pointer;font-size:13.5px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.depot-tab.on{color:var(--text,#e6edf3);border-bottom-color:#fd8c73}
+.depot-tab .count{background:var(--chip,#21262d);border:1px solid var(--border,#30363d);border-radius:999px;padding:0 7px;font-size:11px;line-height:18px}
+.depot-box{border:1px solid var(--border,#30363d);border-radius:12px;overflow:hidden;background:var(--panel,#0d1117)}
+.depot-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border,#21262d);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;cursor:pointer;font:inherit}
+.depot-row:last-child{border-bottom:0}
+.depot-row:hover{background:var(--hover,#161b22)}
+.depot-row.sel{background:var(--hover,#161b22)}
+.depot-grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start}
+@media(max-width:980px){.depot-grid{grid-template-columns:1fr}}
+.depot-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:8px 12px;border-bottom:1px solid var(--border,#21262d);font-size:13px}
+.depot-crumb button{background:none;border:0;color:#58a6ff;cursor:pointer;font:inherit;padding:2px 4px}
+.depot-crumb button:hover{text-decoration:underline}
+.depot-code{overflow:auto;max-height:640px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;line-height:1.55}
+.depot-code-line{display:flex;min-width:max-content}
+.depot-code-line:hover{background:#161b22}
+.depot-lno{width:52px;flex:0 0 52px;text-align:right;padding-right:14px;color:#6e7681;user-select:none}
+.depot-ltxt{white-space:pre}
+.depot-patch{overflow:auto;max-height:420px;padding:12px;background:#0d1117;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.5;white-space:pre}
+.depot-avatar{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;flex:0 0 26px}
+.depot-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border,#30363d);border-radius:999px;padding:1px 9px;font-size:11.5px;background:var(--chip,#21262d)}
+.depot-label{border-radius:999px;padding:1px 9px;font-size:11px;font-weight:600;color:#0d1117}
+.depot-mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.depot-filehead{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--border,#21262d);background:var(--chip,#161b22)}
+.depot-bodybox{padding:14px;white-space:pre-wrap;word-break:break-word;font-size:13.5px;line-height:1.6}
+.depot-actions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--border,#21262d)}
+`;
+
+export default function Depot({ onToast }: Props) {
+  const [tab, setTab] = useState<'code' | 'issues' | 'prs' | 'commits'>('code');
+  const [overview, setOverview] = useState<Json | null>(null);
+  const [commits, setCommits] = useState<Json[]>([]);
+  const [issues, setIssues] = useState<Json[]>([]);
+  const [prs, setPrs] = useState<Json[]>([]);
+  const [path, setPath] = useState('');
+  const [entries, setEntries] = useState<Json[]>([]);
+  const [file, setFile] = useState<Json | null>(null);
+  const [selIssue, setSelIssue] = useState('');
+  const [selPr, setSelPr] = useState('');
+  const [showNew, setShowNew] = useState(false);
+  const [nTitle, setNTitle] = useState('');
+  const [nBody, setNBody] = useState('');
+  const [nLabels, setNLabels] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mergeReport, setMergeReport] = useState<string | null>(null);
+
+  const openIssues = issues.filter((i) => str(i, 'status') === 'open').length;
+  const openPrs = prs.filter((p) => str(p, 'status') === 'open').length;
+  const currentIssue = useMemo(() => issues.find((i) => str(i, 'id') === selIssue) ?? null, [issues, selIssue]);
+  const currentPr = useMemo(() => prs.find((p) => str(p, 'id') === selPr) ?? null, [prs, selPr]);
+  const latestCommit = commits[0] ?? null;
+
+  const loadTree = useCallback(async (p: string) => {
+    const tree = await api.forgeTree(p);
+    setPath(str(tree, 'path'));
+    setEntries(arr(tree, 'entries'));
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [ov, its, pList, cs] = await Promise.all([
+        api.forgeOverview(),
+        api.forgeIssues(),
+        api.forgePrs(),
+        api.forgeCommits(),
+      ]);
+      setOverview(ov);
+      setIssues(its);
+      setPrs(pList);
+      setCommits(cs);
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadAll();
+    void loadTree('').catch((e) => setError(errorText(e)));
+  }, [loadAll, loadTree]);
+
+  const openFile = async (p: string) => {
+    try {
+      setFile(await api.forgeFile(p));
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const navigate = async (parts: string[]) => {
+    const p = parts.join('/');
+    setFile(null);
+    await loadTree(p).catch((e) => setError(errorText(e)));
+  };
+
+  const act = async (key: string, fn: () => Promise<void>, okMsg?: string) => {
+    setBusy(key);
+    setError(null);
+    try {
+      await fn();
+      if (okMsg) onToast?.('Dépôt', okMsg);
+      await loadAll();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const createIssue = () =>
+    act('create', async () => {
+      await api.forgeIssueCreate(
+        nTitle.trim(),
+        nBody.trim(),
+        nLabels.split(',').map((s) => s.trim()).filter(Boolean),
+      );
+      setNTitle('');
+      setNBody('');
+      setNLabels('');
+      setShowNew(false);
+    }, 'Issue ouverte.');
+
+  const mergePr = (id: string) =>
+    act('merge', async () => {
+      const res = await api.forgePrMerge(id);
+      setMergeReport(str(res, 'apply_report') || 'Patch appliqué.');
+    }, 'Pull request fusionnée.');
+
+  const crumbs = path ? path.split('/') : [];
+
+  return (
+    <div>
+      <style>{STYLE}</style>
+      <header className="view-header">
+        <div>
+          <h1 className="view-title">Dépôt</h1>
+          <div className="view-sub">
+            {str(overview ?? {}, 'repo_name') || '…'} — le code de Jarvis, ses issues et ses pull requests,
+            comme sur GitHub. Les IA de nuit ouvrent des issues et des PR ; toi, tu relis et tu fusionnes.
+          </div>
+        </div>
+        <div className="view-actions">
+          <span className="depot-chip"><GitBranch size={12} /> {str(overview ?? {}, 'branch', '?')}</span>
+          <span className="depot-chip">{num(overview ?? {}, 'uncommitted_count')} fichier(s) non commité(s)</span>
+          <button className="btn" onClick={() => void loadAll()}>Actualiser</button>
+        </div>
+      </header>
+
+      {error && <div className="notice notice-error">{error}</div>}
+
+      <div className="depot-tabs">
+        <button className={`depot-tab${tab === 'code' ? ' on' : ''}`} onClick={() => setTab('code')}>
+          <Code2 size={15} /> Code
+        </button>
+        <button className={`depot-tab${tab === 'issues' ? ' on' : ''}`} onClick={() => setTab('issues')}>
+          <CircleDot size={15} /> Problèmes
+          <span className="count">{openIssues}</span>
+        </button>
+        <button className={`depot-tab${tab === 'prs' ? ' on' : ''}`} onClick={() => setTab('prs')}>
+          <GitPullRequest size={15} /> Pull requests
+          <span className="count">{openPrs}</span>
+        </button>
+        <button className={`depot-tab${tab === 'commits' ? ' on' : ''}`} onClick={() => setTab('commits')}>
+          <History size={15} /> Commits
+        </button>
+      </div>
+
+      {tab === 'code' && (
+        <div>
+          {latestCommit && (
+            <div className="depot-box" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 14px', marginBottom: 14 }}>
+              <span className="depot-avatar" style={{ background: avatarColor(str(latestCommit, 'author')) }}>
+                {initials(str(latestCommit, 'author'))}
+              </span>
+              <strong style={{ fontSize: 13.5 }}>{str(latestCommit, 'author')}</strong>
+              <span style={{ fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {str(latestCommit, 'message')}
+              </span>
+              <span className="muted" style={{ fontSize: 12 }}>{ago(num(latestCommit, 'time'))}</span>
+              <span style={{ marginLeft: 'auto' }} className="depot-chip depot-mono">{str(latestCommit, 'short')}</span>
+            </div>
+          )}
+          <div className="depot-grid">
+            <div className="depot-box">
+              <div className="depot-crumb">
+                <button onClick={() => void navigate([])}>{str(overview ?? {}, 'repo_name', 'racine')}</button>
+                {crumbs.map((c, i) => (
+                  <span key={i} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                    <ChevronRight size={13} />
+                    <button onClick={() => void navigate(crumbs.slice(0, i + 1))}>{c}</button>
+                  </span>
+                ))}
+                {path && (
+                  <button onClick={() => void navigate(crumbs.slice(0, -1))} title="Remonter" style={{ marginLeft: 'auto', color: 'inherit' }}>
+                    <ArrowUp size={14} />
+                  </button>
+                )}
+              </div>
+              {entries.length === 0 && <p className="muted" style={{ padding: 14 }}>Dossier vide.</p>}
+              {entries.map((e) => {
+                const isDir = !!pick(e, 'is_dir');
+                const name = str(e, 'name');
+                return (
+                  <button
+                    key={name}
+                    className="depot-row"
+                    onClick={() => void (isDir ? navigate([...crumbs, name]) : openFile(str(e, 'path')))}
+                  >
+                    {isDir ? <Folder size={15} color="#79b8ff" /> : <FileCode2 size={15} color="#8b949e" />}
+                    <span style={{ fontSize: 13.5 }}>{name}</span>
+                    <span className="muted" style={{ marginLeft: 'auto', fontSize: 12 }}>
+                      {isDir ? '' : fmtSize(num(e, 'size'))}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="depot-box">
+              {file ? (
+                <>
+                  <div className="depot-filehead">
+                    <File size={14} />
+                    <strong className="depot-mono">{str(file, 'path')}</strong>
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      {num(file, 'lines')} lignes · {fmtSize(num(file, 'size'))}
+                    </span>
+                  </div>
+                  {pick(file, 'binary') ? (
+                    <p className="muted" style={{ padding: 16 }}>Fichier binaire — aperçu texte indisponible.</p>
+                  ) : (
+                    <div className="depot-code">
+                      {str(file, 'content').split('\n').map((line, i) => (
+                        <div key={i} className="depot-code-line">
+                          <span className="depot-lno">{i + 1}</span>
+                          <span className="depot-ltxt">{line || ' '}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="muted" style={{ padding: 22 }}>
+                  Choisis un fichier dans l'arborescence pour le lire ici. Le dossier du dépôt est
+                  paramétrable via le paramètre « proxtrace.repo » ; Jarvis ne sort jamais de ce dossier.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'issues' && (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+            <span className="depot-chip"><CircleDot size={12} color="#2da44e" /> {openIssues} ouvertes</span>
+            <span className="depot-chip">{issues.length - openIssues} fermées</span>
+            <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setShowNew((v) => !v)}>
+              Nouvelle issue
+            </button>
+          </div>
+          {showNew && (
+            <div className="depot-box" style={{ padding: 14, marginBottom: 14 }}>
+              <div className="stack">
+                <input className="input" placeholder="Titre de l'issue" value={nTitle} onChange={(e) => setNTitle(e.target.value)} />
+                <textarea className="textarea" rows={4} placeholder="Description : ce qui cloche, ce qu'il faudrait faire…" value={nBody} onChange={(e) => setNBody(e.target.value)} />
+                <input className="input" placeholder="Étiquettes séparées par des virgules (ex : performance, kind:improve_code)" value={nLabels} onChange={(e) => setNLabels(e.target.value)} />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button className="btn btn-primary" disabled={busy === 'create' || !nTitle.trim()} onClick={() => void createIssue()}>
+                    Ouvrir l'issue
+                  </button>
+                  <button className="btn" onClick={() => setShowNew(false)}>Annuler</button>
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="depot-grid">
+            <div className="depot-box">
+              {issues.length === 0 && <p className="muted" style={{ padding: 14 }}>Aucune issue pour l'instant. Les échecs du worker de nuit en ouvrent automatiquement.</p>}
+              {issues.map((i) => {
+                const id = str(i, 'id');
+                const open = str(i, 'status') === 'open';
+                return (
+                  <button key={id} className={`depot-row${selIssue === id ? ' sel' : ''}`} onClick={() => setSelIssue(id)}>
+                    <CircleDot size={16} color={open ? '#2da44e' : '#a371f7'} style={{ flex: '0 0 auto' }} />
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ fontWeight: 600, fontSize: 13.5 }}>{str(i, 'title')}</span>{' '}
+                      <span className="muted" style={{ fontSize: 12 }}>
+                        #{num(i, 'number')} · {str(i, 'author')} · {ago(num(i, 'created_at'))}
+                      </span>
+                      <span style={{ display: 'flex', gap: 5, marginTop: 3, flexWrap: 'wrap' }}>
+                        {strArr(i, 'labels').map((l) => (
+                          <span key={l} className="depot-label" style={{ background: '#79b8ff' }}>{l}</span>
+                        ))}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="depot-box">
+              {currentIssue ? (
+                <>
+                  <div style={{ padding: '14px 16px 4px' }}>
+                    <h3 style={{ margin: '0 0 4px', fontSize: 17 }}>
+                      {str(currentIssue, 'title')} <span className="muted">#{num(currentIssue, 'number')}</span>
+                    </h3>
+                    <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+                      {str(currentIssue, 'status') === 'open' ? 'Ouverte' : 'Fermée'} par {str(currentIssue, 'author')} · {ago(num(currentIssue, 'created_at'))}
+                      {str(currentIssue, 'linked_job_id') ? ` · travail de nuit lié : ${str(currentIssue, 'linked_job_id')}` : ''}
+                    </p>
+                  </div>
+                  <div className="depot-bodybox">{str(currentIssue, 'body') || <span className="muted">Aucune description.</span>}</div>
+                  <div className="depot-actions">
+                    {str(currentIssue, 'status') === 'open' && !str(currentIssue, 'linked_job_id') && (
+                      <button
+                        className="btn btn-primary"
+                        disabled={busy === 'tojob'}
+                        onClick={() => void act('tojob', async () => { await api.forgeIssueToJob(str(currentIssue, 'id')); }, 'Envoyée au worker de nuit : elle devient un travail.')}
+                      >
+                        <Moon size={14} /> Envoyer au worker de nuit
+                      </button>
+                    )}
+                    {str(currentIssue, 'status') === 'open' ? (
+                      <button className="btn" disabled={busy === 'close'} onClick={() => void act('close', async () => { await api.forgeIssueClose(str(currentIssue, 'id')); }, 'Issue fermée.')}>
+                        <Check size={14} /> Fermer l'issue
+                      </button>
+                    ) : (
+                      <button className="btn" disabled={busy === 'reopen'} onClick={() => void act('reopen', async () => { await api.forgeIssueReopen(str(currentIssue, 'id')); }, 'Issue réouverte.')}>
+                        <RotateCcw size={14} /> Rouvrir
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="muted" style={{ padding: 22 }}>Sélectionne une issue pour la lire et décider.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'prs' && (
+        <div>
+          {mergeReport && (
+            <div className="notice" style={{ marginBottom: 12 }}>
+              <strong>Fusion appliquée.</strong>
+              <div className="depot-mono" style={{ whiteSpace: 'pre-wrap', marginTop: 6, fontSize: 12 }}>{mergeReport}</div>
+            </div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+            <span className="depot-chip"><GitPullRequest size={12} color="#2da44e" /> {openPrs} ouvertes</span>
+            <span className="depot-chip">{prs.length - openPrs} fermées/fusionnées</span>
+            <span className="muted" style={{ fontSize: 12.5, marginLeft: 'auto' }}>
+              Rien ne fusionne sans toi : le bouton « Fusionner » est le seul chemin.
+            </span>
+          </div>
+          <div className="depot-grid">
+            <div className="depot-box">
+              {prs.length === 0 && <p className="muted" style={{ padding: 14 }}>Aucune pull request. Quand le worker de nuit valide un travail, sa proposition arrive ici.</p>}
+              {prs.map((p) => {
+                const id = str(p, 'id');
+                const st = str(p, 'status');
+                const color = st === 'merged' ? '#a371f7' : st === 'closed' ? '#f85149' : '#2da44e';
+                return (
+                  <button key={id} className={`depot-row${selPr === id ? ' sel' : ''}`} onClick={() => { setSelPr(id); setMergeReport(null); }}>
+                    <GitPullRequest size={16} color={color} style={{ flex: '0 0 auto' }} />
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ fontWeight: 600, fontSize: 13.5 }}>{str(p, 'title')}</span>{' '}
+                      <span className="muted" style={{ fontSize: 12 }}>
+                        #{num(p, 'number')} · {str(p, 'provider')} {str(p, 'critic_provider') ? `revu par ${str(p, 'critic_provider')}` : ''} · {ago(num(p, 'created_at'))}
+                      </span>
+                      <span style={{ display: 'flex', gap: 5, marginTop: 3, flexWrap: 'wrap' }}>
+                        {arr(p, 'checks').map((c, ci) => (
+                          <span key={ci} className="depot-chip" style={{ fontSize: 10.5 }}>
+                            {!!pick(c, 'passed') ? <Check size={11} color="#2da44e" /> : <X size={11} color="#f85149" />}
+                            {str(c, 'label')}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="depot-box">
+              {currentPr ? (
+                <>
+                  <div style={{ padding: '14px 16px 4px' }}>
+                    <h3 style={{ margin: '0 0 4px', fontSize: 17 }}>
+                      {str(currentPr, 'title')} <span className="muted">#{num(currentPr, 'number')}</span>
+                    </h3>
+                    <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+                      {str(currentPr, 'status') === 'merged' ? 'Fusionnée' : str(currentPr, 'status') === 'closed' ? 'Fermée sans fusion' : 'Ouverte'}
+                      {' · '}par {str(currentPr, 'provider')}
+                      {str(currentPr, 'critic_provider') ? ` · relue par ${str(currentPr, 'critic_provider')}` : ''}
+                      {str(currentPr, 'confidence') ? ` · confiance ${str(currentPr, 'confidence')}` : ''}
+                      {str(currentPr, 'linked_issue_id') ? ` · issue liée ${str(currentPr, 'linked_issue_id')}` : ''}
+                    </p>
+                  </div>
+                  <div className="depot-bodybox">{str(currentPr, 'body') || <span className="muted">Aucune description.</span>}</div>
+                  <div style={{ padding: '0 16px 10px' }}>
+                    <strong style={{ fontSize: 13 }}>Vérifications</strong>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 7 }}>
+                      {arr(currentPr, 'checks').map((c, ci) => (
+                        <div key={ci} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
+                          {!!pick(c, 'passed') ? <Check size={14} color="#2da44e" /> : <AlertTriangle size={14} color="#d29922" />}
+                          <span>{str(c, 'label')}</span>
+                          <span className="muted" style={{ fontSize: 12 }}>{str(c, 'detail')}</span>
+                        </div>
+                      ))}
+                      {arr(currentPr, 'checks').length === 0 && <span className="muted" style={{ fontSize: 12.5 }}>Aucune vérification enregistrée.</span>}
+                    </div>
+                  </div>
+                  <details style={{ padding: '0 16px 12px' }}>
+                    <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
+                      Diff proposé ({str(currentPr, 'patch').split('\n').length} lignes)
+                    </summary>
+                    <pre className="depot-patch">{str(currentPr, 'patch') || '(diff vide)'}</pre>
+                  </details>
+                  {str(currentPr, 'status') === 'open' && (
+                    <div className="depot-actions">
+                      <button className="btn btn-primary" disabled={busy === 'merge'} onClick={() => void mergePr(str(currentPr, 'id'))}>
+                        <GitMerge size={14} /> Fusionner
+                      </button>
+                      <button
+                        className="btn"
+                        disabled={busy === 'closepr'}
+                        onClick={() => void act('closepr', async () => { await api.forgePrClose(str(currentPr, 'id')); }, 'Pull request fermée sans fusion.')}
+                      >
+                        <X size={14} /> Fermer sans fusionner
+                      </button>
+                    </div>
+                  )}
+                  {str(currentPr, 'status') === 'merged' && str(currentPr, 'apply_report') && (
+                    <div className="depot-bodybox" style={{ borderTop: '1px solid var(--border,#21262d)' }}>
+                      <strong style={{ fontSize: 13 }}>Résultat de la fusion</strong>
+                      <div className="depot-mono" style={{ whiteSpace: 'pre-wrap', marginTop: 6, fontSize: 12 }}>{str(currentPr, 'apply_report')}</div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="muted" style={{ padding: 22 }}>Sélectionne une pull request pour lire son diff et décider.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'commits' && (
+        <div className="depot-box">
+          {commits.length === 0 && <p className="muted" style={{ padding: 14 }}>Aucun commit trouvé (le dépôt est-il initialisé avec git ?).</p>}
+          {commits.map((c) => (
+            <div key={str(c, 'hash')} className="depot-row" style={{ cursor: 'default' }}>
+              <span className="depot-avatar" style={{ background: avatarColor(str(c, 'author')) }}>
+                {initials(str(c, 'author'))}
+              </span>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ fontWeight: 600, fontSize: 13.5 }}>{str(c, 'message')}</span>
+                <span className="muted" style={{ display: 'block', fontSize: 12 }}>
+                  {str(c, 'author')} · {ago(num(c, 'time'))}
+                </span>
+              </span>
+              <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+                {strArr(c, 'branches').map((b) => (
+                  <span key={b} className="depot-chip"><GitBranch size={11} /> {b}</span>
+                ))}
+                <span className="depot-chip depot-mono" title={str(c, 'hash')}>{str(c, 'short')}</span>
+              </span>
+            </div>
+          ))}
+          {commits.length > 0 && (
+            <p className="muted" style={{ padding: '10px 14px', fontSize: 12, borderTop: '1px solid var(--border,#21262d)', margin: 0 }}>
+              <Clock size={12} style={{ verticalAlign: -2 }} /> Historique lu directement dans git (`git log`), rien n'est copié ailleurs.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

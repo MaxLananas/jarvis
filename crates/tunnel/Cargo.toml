@@ -1,0 +1,14 @@
+[package]
+name = "proxtrace-tunnel"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "cloudflared supervision: start it, read the address out of its output, stop it with the app."
+version.workspace = true
+publish = false
+
+[dependencies]
+proxtrace-core = { path = "../core" }
+proxtrace-platform = { path = "../platform" }
+blake3 = "1"
+ed25519-dalek = "2"
