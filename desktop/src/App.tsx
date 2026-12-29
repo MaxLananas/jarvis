@@ -24,7 +24,7 @@ import {
 import { api, errorText, onJarvisEvent } from './lib/api';
 import CommandPalette from './components/CommandPalette';
 import WakeWordListener from './components/WakeWordListener';
-import Home from './views/Home';
+import Corbel from './components/Corbel';
 import Chat from './views/Chat';
 import Agents from './views/Agents';
 import Workspace from './views/Workspace';
@@ -59,14 +59,9 @@ const NAV: { id: ViewId; label: string; icon: ComponentType<any>; group: string 
   { id: 'settings', label: 'Settings', icon: SettingsIcon, group: 'System' },
 ];
 
-function applyTheme(theme: string) {
-  const resolved =
-    theme === 'system'
-      ? window.matchMedia('(prefers-color-scheme: light)').matches
-        ? 'light'
-        : 'dark'
-      : theme;
-  document.documentElement.dataset.theme = resolved;
+function applyTheme(_theme: string) {
+  // Corbel noir : theme is locked to dark (mono) everywhere.
+  document.documentElement.dataset.theme = 'dark';
 }
 
 export default function App() {
@@ -77,6 +72,7 @@ export default function App() {
   const [approvals, setApprovals] = useState<any[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [theme, setTheme] = useState('dark');
+  const [jarvisSettings, setJarvisSettings] = useState<any>(null);
   const [reduced, setReduced] = useState(false);
   const [pendingNote, setPendingNote] = useState<string | null>(null);
   const [chatSeed, setChatSeed] = useState<string | null>(null);
@@ -109,6 +105,7 @@ export default function App() {
         if (cancelled) return;
         setSystem(boot.system);
         setTheme(settings.theme);
+        setJarvisSettings(settings);
         setReduced(settings.reduceMotion === true || settings.reduceMotion === 'on' || Boolean(settings.reduceMotion));
         applyTheme(settings.theme);
         await refreshDashboard();
@@ -199,7 +196,7 @@ export default function App() {
 
   return (
     <>
-      <div className="titlebar">
+      <div className="titlebar" style={view === 'home' ? { display: 'none' } : undefined}>
         <div className="titlebar-drag" data-tauri-drag-region>
           <div className="brand-mark">J</div>
           <div>
@@ -231,7 +228,7 @@ export default function App() {
       </div>
 
       <div className="shell">
-        <aside className="sidebar">
+        <aside className="sidebar" style={view === 'home' ? { display: 'none' } : undefined}>
           {grouped.map((section) => (
             <div key={section.group}>
               <div className="nav-section">{section.group}</div>
@@ -269,7 +266,7 @@ export default function App() {
           </div>
         </aside>
 
-        <main className="main">
+        <main className="main" style={view === 'home' ? { padding: 0, overflow: 'hidden' } : undefined}>
           {loadError ? (
             <div className="view">
               <div className="panel" style={{ borderColor: 'var(--danger)' }}>
@@ -295,8 +292,12 @@ export default function App() {
                 transition={{ duration: 0.16, ease: [0.22, 0.9, 0.36, 1] }}
               >
                 {view === 'home' && (
-                  <Home
+                  <Corbel
                     dashboard={dashboard}
+                    system={system}
+                    settings={jarvisSettings}
+                    reduced={reduced}
+                    onReducedChange={(v) => setReduced(v)}
                     onNavigate={navigate}
                     onRefresh={refreshDashboard}
                     onOpenPalette={() => setPaletteOpen(true)}
