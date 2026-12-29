@@ -209,6 +209,10 @@ pub struct Cycle {
 pub struct ProviderQuota {
     pub preset: String,
     pub used_today: u32,
+    /// Requests attempted in the current clock-minute window.
+    pub used_this_minute: u32,
+    /// Epoch minute (now_ms / 60_000) that used_this_minute belongs to.
+    pub minute_window: i64,
     pub cooldown_until_ms: i64,
     pub last_status: String,
 }
@@ -233,6 +237,32 @@ const PROTECTED: &[&str] = &[
     "DPAPI",
     "secret(",
 ];
+
+/// Conservative per-minute request budgets for the free tiers (RPM).
+/// Checked BEFORE a call (pick_provider) and revised after it (bump_quota);
+/// failed attempts count too — providers bill them against RPM.
+fn minute_limit(preset: &str) -> u32 {
+    match preset {
+        "groq" => 30,
+        "ovh" => 10,
+        "kilo" => 10,
+        "blockrun" => 10,
+        "vexa" => 10,
+        "llm7" => 5,
+        "pollinations-text" => 5,
+        _ => 10,
+    }
+}
+
+/// Minute-window usage effective at `now_ms`: a quota stamped with an older
+/// window reads as 0 (the clock-minute rolled over).
+fn effective_minute_used(q: &ProviderQuota, now_ms: i64) -> u32 {
+    if q.minute_window == now_ms / 60_000 {
+        q.used_this_minute
+    } else {
+        0
+    }
+}
 
 fn daily_limit(preset: &str) -> u32 {
     match preset {
@@ -328,6 +358,8 @@ pub fn ensure_schema(conn: &Connection) -> Result<(), String> {
         CREATE TABLE IF NOT EXISTS night_quota(
             preset TEXT PRIMARY KEY,
             used_today INTEGER NOT NULL DEFAULT 0,
+            used_this_minute INTEGER NOT NULL DEFAULT 0,
+            minute_window INTEGER NOT NULL DEFAULT 0,
             cooldown_until_ms INTEGER NOT NULL DEFAULT 0,
             last_status TEXT NOT NULL DEFAULT 'ready'
         );
@@ -362,15 +394,43 @@ pub fn recover(conn: &Connection) -> Result<u32, String> {
 // Provider quota & routing
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Add the minute-window columns to pre-existing night_quota tables (idempotent).
+fn ensure_quota_columns(conn: &Connection) {
+    let has = |col: &str| -> bool {
+        conn.query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('night_quota') WHERE name=?1",
+            params![col],
+            |r| r.get::<_, i64>(0),
+        )
+        .map(|n| n > 0)
+        .unwrap_or(false)
+    };
+    if !has("used_this_minute") {
+        let _ = conn.execute(
+            "ALTER TABLE night_quota ADD COLUMN used_this_minute INTEGER NOT NULL DEFAULT 0",
+            [],
+        );
+    }
+    if !has("minute_window") {
+        let _ = conn.execute(
+            "ALTER TABLE night_quota ADD COLUMN minute_window INTEGER NOT NULL DEFAULT 0",
+            [],
+        );
+    }
+}
+
 fn load_quotas(conn: &Connection) -> HashMap<String, ProviderQuota> {
+    ensure_quota_columns(conn);
     let mut map = HashMap::new();
-    if let Ok(mut stmt) = conn.prepare("SELECT preset, used_today, cooldown_until_ms, last_status FROM night_quota") {
+    if let Ok(mut stmt) = conn.prepare("SELECT preset, used_today, cooldown_until_ms, last_status, used_this_minute, minute_window FROM night_quota") {
         if let Ok(rows) = stmt.query_map([], |r| {
             Ok(ProviderQuota {
                 preset: r.get(0)?,
                 used_today: r.get::<_, i64>(1)? as u32,
                 cooldown_until_ms: r.get(2)?,
                 last_status: r.get(3)?,
+                used_this_minute: r.get::<_, i64>(4)? as u32,
+                minute_window: r.get(5)?,
             })
         }) {
             for q in rows.flatten() {
@@ -382,11 +442,12 @@ fn load_quotas(conn: &Connection) -> HashMap<String, ProviderQuota> {
 }
 
 fn save_quota(conn: &Connection, q: &ProviderQuota) -> Result<(), String> {
+    ensure_quota_columns(conn);
     conn.execute(
-        "INSERT INTO night_quota(preset, used_today, cooldown_until_ms, last_status)
-         VALUES(?1,?2,?3,?4)
-         ON CONFLICT(preset) DO UPDATE SET used_today=?2, cooldown_until_ms=?3, last_status=?4",
-        params![q.preset, q.used_today as i64, q.cooldown_until_ms, q.last_status],
+        "INSERT INTO night_quota(preset, used_today, cooldown_until_ms, last_status, used_this_minute, minute_window)
+         VALUES(?1,?2,?3,?4,?5,?6)
+         ON CONFLICT(preset) DO UPDATE SET used_today=?2, cooldown_until_ms=?3, last_status=?4, used_this_minute=?5, minute_window=?6",
+        params![q.preset, q.used_today as i64, q.cooldown_until_ms, q.last_status, q.used_this_minute as i64, q.minute_window],
     )
     .map(|_| ())
     .map_err(|e| e.to_string())
@@ -399,9 +460,19 @@ pub fn bump_quota(state: &Arc<AppState>, preset: &str, success: bool) {
     let mut q = quotas.remove(preset).unwrap_or(ProviderQuota {
         preset: preset.to_string(),
         used_today: 0,
+        used_this_minute: 0,
+        minute_window: 0,
         cooldown_until_ms: 0,
         last_status: "ready".into(),
     });
+    // Every attempt counts against the minute window (providers bill failed
+    // requests against RPM too); roll the window over when the minute flips.
+    let window = now() / 60_000;
+    if q.minute_window != window {
+        q.minute_window = window;
+        q.used_this_minute = 0;
+    }
+    q.used_this_minute = q.used_this_minute.saturating_add(1);
     if success {
         q.used_today = q.used_today.saturating_add(1);
         q.cooldown_until_ms = 0;
@@ -439,6 +510,10 @@ pub fn pick_provider(state: &Arc<AppState>, role: Role, exclude: &[String]) -> R
             continue;
         }
         if used >= daily_limit(c) {
+            continue;
+        }
+        let minute_used = q.map(|x| effective_minute_used(x, now_ms)).unwrap_or(0);
+        if minute_used >= minute_limit(c) {
             continue;
         }
         return Ok((*c).to_string());
@@ -1995,6 +2070,8 @@ mod tests {
             let q = ProviderQuota {
                 preset: "ovh".into(),
                 used_today: daily_limit("ovh"),
+                used_this_minute: 0,
+                minute_window: 0,
                 cooldown_until_ms: 0,
                 last_status: "ok".into(),
             };
@@ -2003,6 +2080,72 @@ mod tests {
         // ovh is first in Architect candidates; it is exhausted, so we must get another.
         let p = pick_provider(&state, Role::Architect, &[]).unwrap();
         assert_ne!(p, "ovh");
+    }
+
+    #[test]
+    fn minute_quota_is_checked_before_the_call() {
+        let state = test_state();
+        {
+            let conn = state.store.lock();
+            ensure_schema(&conn).unwrap();
+            save_quota(
+                &conn,
+                &ProviderQuota {
+                    preset: "vireonix".into(),
+                    used_today: 0,
+                    used_this_minute: minute_limit("vireonix"),
+                    minute_window: now() / 60_000,
+                    cooldown_until_ms: 0,
+                    last_status: "ok".into(),
+                },
+            )
+            .unwrap();
+        }
+        // vireonix is the Critic's first candidate: its minute budget is spent,
+        // so pick_provider must move on WITHOUT calling it.
+        let p = pick_provider(&state, Role::Critic, &[]).unwrap();
+        assert_ne!(p, "vireonix");
+    }
+
+    #[test]
+    fn stale_minute_window_does_not_block_after_rollover() {
+        let state = test_state();
+        {
+            let conn = state.store.lock();
+            ensure_schema(&conn).unwrap();
+            save_quota(
+                &conn,
+                &ProviderQuota {
+                    preset: "vireonix".into(),
+                    used_today: 0,
+                    used_this_minute: minute_limit("vireonix"),
+                    minute_window: now() / 60_000 - 1,
+                    cooldown_until_ms: 0,
+                    last_status: "ok".into(),
+                },
+            )
+            .unwrap();
+        }
+        let p = pick_provider(&state, Role::Critic, &[]).unwrap();
+        assert_eq!(p, "vireonix", "la fenêtre minute précédente ne bloque plus");
+    }
+
+    #[test]
+    fn bump_quota_counts_attempts_in_the_minute_window() {
+        let state = test_state();
+        {
+            let conn = state.store.lock();
+            ensure_schema(&conn).unwrap();
+        }
+        bump_quota(&state, "kilo", true);
+        bump_quota(&state, "kilo", false); // failed attempts count toward RPM too
+        let q = {
+            let conn = state.store.lock();
+            load_quotas(&conn).get("kilo").cloned()
+        }
+        .expect("quota kilo");
+        assert_eq!(q.used_this_minute, 2);
+        assert_eq!(q.minute_window, now() / 60_000);
     }
 
     #[test]
