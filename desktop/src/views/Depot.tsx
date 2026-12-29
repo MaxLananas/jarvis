@@ -1,23 +1,21 @@
 import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import {
-  AlertTriangle,
-  ArrowUp,
-  Check,
-  ChevronRight,
-  CircleDot,
-  Clock,
-  Code2,
-  File,
-  FileCode2,
-  Folder,
-  GitBranch,
-  GitMerge,
-  Moon,
-  Play,
-  RotateCcw,
-  Square,
-  X,
-} from 'lucide-react';
+import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle.js';
+import ArrowUp from 'lucide-react/dist/esm/icons/arrow-up.js';
+import Check from 'lucide-react/dist/esm/icons/check.js';
+import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right.js';
+import CircleDot from 'lucide-react/dist/esm/icons/circle-dot.js';
+import Clock from 'lucide-react/dist/esm/icons/clock.js';
+import Code2 from 'lucide-react/dist/esm/icons/code-2.js';
+import File from 'lucide-react/dist/esm/icons/file.js';
+import FileCode2 from 'lucide-react/dist/esm/icons/file-code-2.js';
+import Folder from 'lucide-react/dist/esm/icons/folder.js';
+import GitBranch from 'lucide-react/dist/esm/icons/git-branch.js';
+import GitMerge from 'lucide-react/dist/esm/icons/git-merge.js';
+import Moon from 'lucide-react/dist/esm/icons/moon.js';
+import Play from 'lucide-react/dist/esm/icons/play.js';
+import RotateCcw from 'lucide-react/dist/esm/icons/rotate-ccw.js';
+import Square from 'lucide-react/dist/esm/icons/square.js';
+import X from 'lucide-react/dist/esm/icons/x.js';
 import { GitPullRequestIcon as GitPullRequest, HistoryIcon as History } from 'lucide-animated';
 import { api, errorText, type Json } from '../lib/api';
 

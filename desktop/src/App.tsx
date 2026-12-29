@@ -1,26 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import {
-  ChevronDown,
-  Minus,
-  Search,
-  Square,
-  X,
-} from 'lucide-react';
-import {
-  IconBrain as Brain,
-  IconDeviceDesktop as Monitor,
-  IconFileText as FileText,
-  IconFlask as Command,
-  IconGitPullRequest as GitBranch,
-  IconLayoutDashboard as LayoutDashboard,
-  IconListCheck as ListTodo,
-  IconMessage as MessageSquare,
-  IconRobot as Bot,
-  IconSettings as SettingsIcon,
-  IconAutomation as Workflow,
-} from '@tabler/icons-react';
+import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down.js';
+import Minus from 'lucide-react/dist/esm/icons/minus.js';
+import Search from 'lucide-react/dist/esm/icons/search.js';
+import Square from 'lucide-react/dist/esm/icons/square.js';
+import X from 'lucide-react/dist/esm/icons/x.js';
+import Brain from '@tabler/icons-react/icons/IconBrain';
+import Monitor from '@tabler/icons-react/icons/IconDeviceDesktop';
+import FileText from '@tabler/icons-react/icons/IconFileText';
+import Command from '@tabler/icons-react/icons/IconFlask';
+import GitBranch from '@tabler/icons-react/icons/IconGitPullRequest';
+import LayoutDashboard from '@tabler/icons-react/icons/IconLayoutDashboard';
+import ListTodo from '@tabler/icons-react/icons/IconListCheck';
+import MessageSquare from '@tabler/icons-react/icons/IconMessage';
+import Bot from '@tabler/icons-react/icons/IconRobot';
+import SettingsIcon from '@tabler/icons-react/icons/IconSettings';
+import Workflow from '@tabler/icons-react/icons/IconAutomation';
 import { api, errorText, onJarvisEvent } from './lib/api';
 import CommandPalette from './components/CommandPalette';
 import WakeWordListener from './components/WakeWordListener';
@@ -227,7 +223,7 @@ export default function App() {
         </div>
       </div>
 
-      <div className="shell">
+      <div className="shell" style={view === 'home' ? { height: '100dvh', gridTemplateColumns: 'minmax(0,1fr)' } : undefined}>
         <aside className="sidebar" style={view === 'home' ? { display: 'none' } : undefined}>
           {grouped.map((section) => (
             <div key={section.group}>

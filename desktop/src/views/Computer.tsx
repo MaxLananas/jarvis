@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, AppWindow, Camera, Clipboard, Cpu, FolderOpen, HardDrive, Monitor, Play, RefreshCw, Search, Terminal, X } from 'lucide-react';
+import Activity from 'lucide-react/dist/esm/icons/activity.js';
+import AppWindow from 'lucide-react/dist/esm/icons/app-window.js';
+import Camera from 'lucide-react/dist/esm/icons/camera.js';
+import Clipboard from 'lucide-react/dist/esm/icons/clipboard.js';
+import Cpu from 'lucide-react/dist/esm/icons/cpu.js';
+import FolderOpen from 'lucide-react/dist/esm/icons/folder-open.js';
+import HardDrive from 'lucide-react/dist/esm/icons/hard-drive.js';
+import Monitor from 'lucide-react/dist/esm/icons/monitor.js';
+import Play from 'lucide-react/dist/esm/icons/play.js';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw.js';
+import Search from 'lucide-react/dist/esm/icons/search.js';
+import Terminal from 'lucide-react/dist/esm/icons/terminal.js';
+import X from 'lucide-react/dist/esm/icons/x.js';
 import { api, errorText } from '../lib/api';
 import type { ToastFn } from '../App';
 

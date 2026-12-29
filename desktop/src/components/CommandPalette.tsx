@@ -1,22 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { motion, useReducedMotion } from 'motion/react';
-import {
-  AppWindow,
-  Bot,
-  FileText,
-  FolderKanban,
-  LayoutDashboard,
-  ListTodo,
-  MemoryStick,
-  MessageSquare,
-  Monitor,
-  Plus,
-  Search,
-  Settings as SettingsIcon,
-  StickyNote,
-  Workflow,
-} from 'lucide-react';
+import AppWindow from 'lucide-react/dist/esm/icons/app-window.js';
+import Bot from 'lucide-react/dist/esm/icons/bot.js';
+import FileText from 'lucide-react/dist/esm/icons/file-text.js';
+import FolderKanban from 'lucide-react/dist/esm/icons/folder-kanban.js';
+import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard.js';
+import ListTodo from 'lucide-react/dist/esm/icons/list-todo.js';
+import MemoryStick from 'lucide-react/dist/esm/icons/memory-stick.js';
+import MessageSquare from 'lucide-react/dist/esm/icons/message-square.js';
+import Monitor from 'lucide-react/dist/esm/icons/monitor.js';
+import Plus from 'lucide-react/dist/esm/icons/plus.js';
+import Search from 'lucide-react/dist/esm/icons/search.js';
+import SettingsIcon from 'lucide-react/dist/esm/icons/settings.js';
+import StickyNote from 'lucide-react/dist/esm/icons/sticky-note.js';
+import Workflow from 'lucide-react/dist/esm/icons/workflow.js';
 import { api, errorText } from '../lib/api';
 import type { Navigate, ToastFn, ViewId } from '../App';
 

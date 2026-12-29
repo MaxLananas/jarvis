@@ -8,12 +8,37 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import {
-  ArrowDownRight, ArrowUpRight, Bell, Bot, Brain, Check, ChevronRight, ClipboardList,
-  Clock, Command, FlaskConical, FolderGit2, GitPullRequest, Home as HomeIcon, LayoutDashboard,
-  Lock, Minus, MonitorSmartphone, Moon, NotebookPen, Palette, Plus, Search, Settings as SettingsIcon,
-  Sparkles, Square, StickyNote, TrendingUp, Type, Workflow, X,
-} from 'lucide-react';
+import ArrowDownRight from 'lucide-react/dist/esm/icons/arrow-down-right.js';
+import ArrowUpRight from 'lucide-react/dist/esm/icons/arrow-up-right.js';
+import Bell from 'lucide-react/dist/esm/icons/bell.js';
+import Bot from 'lucide-react/dist/esm/icons/bot.js';
+import Brain from 'lucide-react/dist/esm/icons/brain.js';
+import Check from 'lucide-react/dist/esm/icons/check.js';
+import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right.js';
+import ClipboardList from 'lucide-react/dist/esm/icons/clipboard-list.js';
+import Clock from 'lucide-react/dist/esm/icons/clock.js';
+import Command from 'lucide-react/dist/esm/icons/command.js';
+import FlaskConical from 'lucide-react/dist/esm/icons/flask-conical.js';
+import FolderGit2 from 'lucide-react/dist/esm/icons/folder-git-2.js';
+import GitPullRequest from 'lucide-react/dist/esm/icons/git-pull-request.js';
+import HomeIcon from 'lucide-react/dist/esm/icons/home.js';
+import LayoutDashboard from 'lucide-react/dist/esm/icons/layout-dashboard.js';
+import Lock from 'lucide-react/dist/esm/icons/lock.js';
+import Minus from 'lucide-react/dist/esm/icons/minus.js';
+import MonitorSmartphone from 'lucide-react/dist/esm/icons/monitor-smartphone.js';
+import Moon from 'lucide-react/dist/esm/icons/moon.js';
+import NotebookPen from 'lucide-react/dist/esm/icons/notebook-pen.js';
+import Palette from 'lucide-react/dist/esm/icons/palette.js';
+import Plus from 'lucide-react/dist/esm/icons/plus.js';
+import Search from 'lucide-react/dist/esm/icons/search.js';
+import SettingsIcon from 'lucide-react/dist/esm/icons/settings.js';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles.js';
+import Square from 'lucide-react/dist/esm/icons/square.js';
+import StickyNote from 'lucide-react/dist/esm/icons/sticky-note.js';
+import TrendingUp from 'lucide-react/dist/esm/icons/trending-up.js';
+import Type from 'lucide-react/dist/esm/icons/type.js';
+import Workflow from 'lucide-react/dist/esm/icons/workflow.js';
+import X from 'lucide-react/dist/esm/icons/x.js';
 import { api as jarvis } from '../lib/api';
 import { dueLabel, formatDateTime, priorityLabel, relativeTime } from '../lib/format';
 

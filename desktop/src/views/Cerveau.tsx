@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Activity, Brain, Moon, Network, RefreshCw, Target, Trash2, User, Zap } from 'lucide-react';
+import Activity from 'lucide-react/dist/esm/icons/activity.js';
+import Brain from 'lucide-react/dist/esm/icons/brain.js';
+import Moon from 'lucide-react/dist/esm/icons/moon.js';
+import Network from 'lucide-react/dist/esm/icons/network.js';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw.js';
+import Target from 'lucide-react/dist/esm/icons/target.js';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
+import User from 'lucide-react/dist/esm/icons/user.js';
+import Zap from 'lucide-react/dist/esm/icons/zap.js';
 import { api, errorText, type Json } from '../lib/api';
 import NightEnginePanel from '../components/NightEnginePanel';
 

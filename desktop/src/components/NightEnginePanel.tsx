@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Moon, Play, Plus, RefreshCw, Square, Trash2, Zap } from 'lucide-react';
+import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2.js';
+import Moon from 'lucide-react/dist/esm/icons/moon.js';
+import Play from 'lucide-react/dist/esm/icons/play.js';
+import Plus from 'lucide-react/dist/esm/icons/plus.js';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw.js';
+import Square from 'lucide-react/dist/esm/icons/square.js';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
+import Zap from 'lucide-react/dist/esm/icons/zap.js';
 import { api, errorText, type Json } from '../lib/api';
 
 type ToastFn = (title: string, body?: string, kind?: 'info' | 'error') => void;

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen } from '@tauri-apps/api/event';
-import { Check, StickyNote } from 'lucide-react';
+import Check from 'lucide-react/dist/esm/icons/check.js';
+import StickyNote from 'lucide-react/dist/esm/icons/sticky-note.js';
 import { api, errorText } from '../lib/api';
 
 /** Quick capture overlay, opened from any application with Ctrl+Space. */

@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bot, Check, Cloud, Copy, Play, RefreshCw, ShieldAlert, Square, Wrench, X } from 'lucide-react';
+import Bot from 'lucide-react/dist/esm/icons/bot.js';
+import Check from 'lucide-react/dist/esm/icons/check.js';
+import Cloud from 'lucide-react/dist/esm/icons/cloud.js';
+import Copy from 'lucide-react/dist/esm/icons/copy.js';
+import Play from 'lucide-react/dist/esm/icons/play.js';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw.js';
+import ShieldAlert from 'lucide-react/dist/esm/icons/shield-alert.js';
+import Square from 'lucide-react/dist/esm/icons/square.js';
+import Wrench from 'lucide-react/dist/esm/icons/wrench.js';
+import X from 'lucide-react/dist/esm/icons/x.js';
 import { api, errorText, onJarvisEvent } from '../lib/api';
 import { relativeTime } from '../lib/format';
 import type { Navigate, ToastFn } from '../App';

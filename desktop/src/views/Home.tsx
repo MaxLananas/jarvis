@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowRight,
-  CalendarClock,
-  Check,
-  Command,
-  FolderKanban,
-  History,
-  MessageSquare,
-  Plus,
-  RefreshCw,
-  Search,
-  ShieldAlert,
-  StickyNote,
-  Timer,
-} from 'lucide-react';
+import AlertTriangle from 'lucide-react/dist/esm/icons/alert-triangle.js';
+import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right.js';
+import CalendarClock from 'lucide-react/dist/esm/icons/calendar-clock.js';
+import Check from 'lucide-react/dist/esm/icons/check.js';
+import Command from 'lucide-react/dist/esm/icons/command.js';
+import FolderKanban from 'lucide-react/dist/esm/icons/folder-kanban.js';
+import History from 'lucide-react/dist/esm/icons/history.js';
+import MessageSquare from 'lucide-react/dist/esm/icons/message-square.js';
+import Plus from 'lucide-react/dist/esm/icons/plus.js';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw.js';
+import Search from 'lucide-react/dist/esm/icons/search.js';
+import ShieldAlert from 'lucide-react/dist/esm/icons/shield-alert.js';
+import StickyNote from 'lucide-react/dist/esm/icons/sticky-note.js';
+import Timer from 'lucide-react/dist/esm/icons/timer.js';
 import { api, errorText } from '../lib/api';
 import { dueLabel, formatDateTime, formatTime, priorityLabel, relativeTime } from '../lib/format';
 import type { Navigate, ToastFn } from '../App';

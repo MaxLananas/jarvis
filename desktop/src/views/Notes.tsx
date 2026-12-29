@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, FileText, ListTodo, Loader2, Mic, MicOff, Sparkles, Trash2 } from 'lucide-react';
+import Check from 'lucide-react/dist/esm/icons/check.js';
+import FileText from 'lucide-react/dist/esm/icons/file-text.js';
+import ListTodo from 'lucide-react/dist/esm/icons/list-todo.js';
+import Loader2 from 'lucide-react/dist/esm/icons/loader-2.js';
+import Mic from 'lucide-react/dist/esm/icons/mic.js';
+import MicOff from 'lucide-react/dist/esm/icons/mic-off.js';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles.js';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
 import { api, errorText } from '../lib/api';
 import type { Navigate, ToastFn } from '../App';
 

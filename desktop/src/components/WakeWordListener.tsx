@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff } from 'lucide-react';
+import Mic from 'lucide-react/dist/esm/icons/mic.js';
+import MicOff from 'lucide-react/dist/esm/icons/mic-off.js';
 import { api } from '../lib/api';
 import type { Navigate, ToastFn } from '../App';
 

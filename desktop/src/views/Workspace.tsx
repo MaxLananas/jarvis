@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  BarChart3,
-  BookOpen,
-  Brain,
-  Check,
-  Circle,
-  Clock,
-  FolderKanban,
-  ListTodo,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
+import BarChart3 from 'lucide-react/dist/esm/icons/bar-chart-3.js';
+import BookOpen from 'lucide-react/dist/esm/icons/book-open.js';
+import Brain from 'lucide-react/dist/esm/icons/brain.js';
+import Check from 'lucide-react/dist/esm/icons/check.js';
+import Circle from 'lucide-react/dist/esm/icons/circle.js';
+import Clock from 'lucide-react/dist/esm/icons/clock.js';
+import FolderKanban from 'lucide-react/dist/esm/icons/folder-kanban.js';
+import ListTodo from 'lucide-react/dist/esm/icons/list-todo.js';
+import Plus from 'lucide-react/dist/esm/icons/plus.js';
+import Search from 'lucide-react/dist/esm/icons/search.js';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles.js';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
+import X from 'lucide-react/dist/esm/icons/x.js';
 import { api, errorText } from '../lib/api';
 import { formatDate, relativeTime } from '../lib/format';
 import type { Navigate, ToastFn } from '../App';

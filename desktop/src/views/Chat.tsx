@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, ChevronDown, MessageSquarePlus, Send, Square, Trash2, Wrench } from 'lucide-react';
+import Bot from 'lucide-react/dist/esm/icons/bot.js';
+import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down.js';
+import MessageSquarePlus from 'lucide-react/dist/esm/icons/message-square-plus.js';
+import Send from 'lucide-react/dist/esm/icons/send.js';
+import Square from 'lucide-react/dist/esm/icons/square.js';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
+import Wrench from 'lucide-react/dist/esm/icons/wrench.js';
 import { api, errorText, onJarvisEvent } from '../lib/api';
 import { relativeTime } from '../lib/format';
 import type { Navigate } from '../App';

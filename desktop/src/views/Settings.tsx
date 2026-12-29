@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, Bot, Cloud, Database, KeyRound, Monitor, Palette, RefreshCw, Save, Send, ShieldCheck, Timer } from 'lucide-react';
+import Bell from 'lucide-react/dist/esm/icons/bell.js';
+import Bot from 'lucide-react/dist/esm/icons/bot.js';
+import Cloud from 'lucide-react/dist/esm/icons/cloud.js';
+import Database from 'lucide-react/dist/esm/icons/database.js';
+import KeyRound from 'lucide-react/dist/esm/icons/key-round.js';
+import Monitor from 'lucide-react/dist/esm/icons/monitor.js';
+import Palette from 'lucide-react/dist/esm/icons/palette.js';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw.js';
+import Save from 'lucide-react/dist/esm/icons/save.js';
+import Send from 'lucide-react/dist/esm/icons/send.js';
+import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check.js';
+import Timer from 'lucide-react/dist/esm/icons/timer.js';
 import { api, errorText } from '../lib/api';
 import type { ToastFn } from '../App';
 

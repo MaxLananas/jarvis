@@ -1,22 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Activity,
-  Bot,
-  CheckCircle2,
-  CircleSlash,
-  Layers,
-  PauseCircle,
-  Play,
-  Power,
-  RefreshCw,
-  Repeat,
-  Trash2,
-  Download,
-  Upload,
-  Workflow as WorkflowIcon,
-  XCircle,
-  Zap,
-} from 'lucide-react';
+import Activity from 'lucide-react/dist/esm/icons/activity.js';
+import Bot from 'lucide-react/dist/esm/icons/bot.js';
+import CheckCircle2 from 'lucide-react/dist/esm/icons/check-circle-2.js';
+import CircleSlash from 'lucide-react/dist/esm/icons/circle-slash.js';
+import Layers from 'lucide-react/dist/esm/icons/layers.js';
+import PauseCircle from 'lucide-react/dist/esm/icons/pause-circle.js';
+import Play from 'lucide-react/dist/esm/icons/play.js';
+import Power from 'lucide-react/dist/esm/icons/power.js';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw.js';
+import Repeat from 'lucide-react/dist/esm/icons/repeat.js';
+import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
+import Download from 'lucide-react/dist/esm/icons/download.js';
+import Upload from 'lucide-react/dist/esm/icons/upload.js';
+import WorkflowIcon from 'lucide-react/dist/esm/icons/workflow.js';
+import XCircle from 'lucide-react/dist/esm/icons/x-circle.js';
+import Zap from 'lucide-react/dist/esm/icons/zap.js';
 import { api, errorText, onJarvisEvent } from '../lib/api';
 import { relativeTime } from '../lib/format';
 import type { ToastFn } from '../App';

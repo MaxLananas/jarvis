@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Brain, Copy, Cpu, Globe, History, Moon, RefreshCw, Sparkles, GitBranch } from 'lucide-react';
+import Brain from 'lucide-react/dist/esm/icons/brain.js';
+import Copy from 'lucide-react/dist/esm/icons/copy.js';
+import Cpu from 'lucide-react/dist/esm/icons/cpu.js';
+import Globe from 'lucide-react/dist/esm/icons/globe.js';
+import History from 'lucide-react/dist/esm/icons/history.js';
+import Moon from 'lucide-react/dist/esm/icons/moon.js';
+import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw.js';
+import Sparkles from 'lucide-react/dist/esm/icons/sparkles.js';
+import GitBranch from 'lucide-react/dist/esm/icons/git-branch.js';
 import { api, errorText, type Json } from '../lib/api';
 import NightEnginePanel from '../components/NightEnginePanel';
 
