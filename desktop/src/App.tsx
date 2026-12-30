@@ -27,6 +27,7 @@ import WakeWordListener from './components/WakeWordListener';
 import Corbel from './components/Corbel';
 import Chat from './views/Chat';
 import Agents from './views/Agents';
+import AgentRuns from './views/AgentRuns';
 import Workspace from './views/Workspace';
 import Computer from './views/Computer';
 import Automations from './views/Automations';
@@ -36,7 +37,7 @@ import PowerLab from './views/PowerLab';
 import Cerveau from './views/Cerveau';
 import Depot from './views/Depot';
 
-export type ViewId = 'home' | 'chat' | 'agents' | 'workspace' | 'notes' | 'computer' | 'automations' | 'depot' | 'powerlab' | 'cerveau' | 'settings';
+export type ViewId = 'home' | 'chat' | 'agents' | 'agentruns' | 'workspace' | 'notes' | 'computer' | 'automations' | 'depot' | 'powerlab' | 'cerveau' | 'settings';
 
 interface Toast {
   id: number;
@@ -49,6 +50,7 @@ const NAV: { id: ViewId; label: string; icon: ComponentType<any>; group: string 
   { id: 'home', label: 'Command Center', icon: LayoutDashboard, group: 'Overview' },
   { id: 'chat', label: 'Jarvis Chat', icon: MessageSquare, group: 'Assistant' },
   { id: 'agents', label: 'Agents', icon: Bot, group: 'Assistant' },
+  { id: 'agentruns', label: 'Agent Runs', icon: Bot, group: 'Assistant' },
   { id: 'workspace', label: 'Workspace', icon: ListTodo, group: 'Personal' },
   { id: 'notes', label: 'Notes', icon: FileText, group: 'Personal' },
   { id: 'computer', label: 'Computer', icon: Monitor, group: 'Automation' },
@@ -363,6 +365,7 @@ export default function App() {
                 )}
                 {view === 'chat' && <Chat onNavigate={navigate} initialPrompt={chatSeed} onPromptConsumed={() => setChatSeed(null)} />}
                 {view === 'agents' && <Agents onApproval={resolveApproval} onNavigate={navigate} onToast={pushToast} />}
+                {view === 'agentruns' && <AgentRuns onToast={pushToast} />}
                 {view === 'workspace' && (
                   <Workspace pendingNote={pendingNote} onNoteConsumed={() => setPendingNote(null)} onToast={pushToast} onNavigate={navigate} />
                 )}

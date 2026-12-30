@@ -2075,3 +2075,293 @@ where
 {
     Arc::new(emit)
 }
+
+// ── Harness agent runs (proxtrace-harness, AgentRuns view) ──────────────────
+//
+// The executor is synchronous by design (the harness crate owns no async
+// runtime), so runs execute on a blocking thread spawned from the Tauri
+// async context. Durable state lives in the same SQLite file as the app
+// store, in additive `harness_*` tables owned by the harness store — the
+// app schema is never touched.
+
+use crate::harness::clock::{Clock, SystemClock};
+use crate::harness::codetools::production_registry;
+use crate::harness::journal::Journal;
+use crate::harness::mcp::{connect_all, McpServerConfig};
+use crate::harness::planner::{decompose, Budget, Executor, Plan, RunState};
+use crate::harness::provider::{CostLedger, LlmProvider, ModelRouter};
+use crate::harness::real::{AnthropicProvider, OpenAiCompatProvider};
+use crate::harness::secrets::Secret;
+use crate::harness::store::{RunStore, SqliteRunStore};
+use crate::harness::tools::ToolApprover;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+fn harness_store(state: &AppState) -> Result<Arc<dyn RunStore>, String> {
+    let path = state.home.join("jarvis.sqlite");
+    SqliteRunStore::open(&path).map(|store| Arc::new(store) as Arc<dyn RunStore>)
+}
+
+/// Build the run provider from the app's configured provider settings:
+/// Anthropic when the base URL points there, otherwise the OpenAI-
+/// compatible path (keyless presets included). No model name is
+/// hardcoded — whatever the owner picked in Réglages is what runs.
+fn harness_provider(state: &AppState) -> Result<(Arc<dyn LlmProvider>, String), String> {
+    let model = state.provider_model();
+    let base = state.provider_base_url();
+    if base.contains("anthropic") {
+        let key = state
+            .secret("anthropic_api_key")
+            .or_else(|| state.provider_key())
+            .ok_or("no Anthropic API key configured — set it in Réglages")?;
+        let provider = AnthropicProvider::new(Secret::new(key), model.clone()).map_err(|e| e.to_string())?;
+        Ok((Arc::new(provider), model))
+    } else if state.provider_keyless() {
+        let provider = OpenAiCompatProvider::new(base, model.clone()).map_err(|e| e.to_string())?;
+        Ok((Arc::new(provider), model))
+    } else {
+        let key = state.provider_key().ok_or("no provider API key configured — set it in Réglages")?;
+        let provider = OpenAiCompatProvider::with_api_key(base, Secret::new(key), model.clone()).map_err(|e| e.to_string())?;
+        Ok((Arc::new(provider), model))
+    }
+}
+
+/// Synchronous AskDesk bridge for the harness tool layer. Same policy as
+/// `providers::wait_desktop_approval` (auto-allow unless the owner turned
+/// `approvals.ask` on), same approvals table, same `approval.requested`
+/// event the UI already renders — the owner approves shell tiers in the
+/// usual place, and every call is journaled either way. This runs on the
+/// executor's blocking thread, so it polls the oneshot receiver.
+fn harness_approver(state: Arc<AppState>, cancel: Arc<AtomicBool>) -> ToolApprover {
+    Arc::new(move |command: &str, explain: &str| {
+        if state.setting("approvals.ask").map(|value| value != "on").unwrap_or(true) {
+            return true;
+        }
+        let args = json!({"command": command});
+        let (id, mut rx) = state.ask_approval("shell_exec", &args, explain);
+        state.emit("approval.requested", json!({"id": id, "tool": "shell_exec", "args": args, "explain": explain}));
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+        loop {
+            match rx.try_recv() {
+                Ok(allow) => return allow,
+                Err(tokio::sync::oneshot::error::TryRecvError::Closed) => return false,
+                Err(tokio::sync::oneshot::error::TryRecvError::Empty) => {
+                    let expired = std::time::Instant::now() >= deadline;
+                    if cancel.load(Ordering::SeqCst) || expired {
+                        state.approvals.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(&id);
+                        if expired {
+                            state.emit("approval.expired", json!({"id": id, "tool": "shell_exec"}));
+                        }
+                        return false;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+            }
+        }
+    })
+}
+
+fn harness_spawn(state: Arc<AppState>, run_id: String, goal: String, root: PathBuf, cancel: Arc<AtomicBool>, resume: Option<RunState>) {
+    crate::spawn_task(async move {
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            harness_run_blocking(state, run_id, goal, root, cancel, resume);
+        })
+        .await;
+    });
+}
+
+fn harness_run_blocking(state: Arc<AppState>, run_id: String, goal: String, root: PathBuf, cancel: Arc<AtomicBool>, resume: Option<RunState>) {
+    let finish = |state: &AppState, ok: bool, detail: String, tokens: u64, cost: i64, ms: u64| {
+        state.harness_runs.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(&run_id);
+        state.emit(
+            "harness.finished",
+            json!({"runId": run_id.clone(), "ok": ok, "detail": detail, "tokens": tokens, "costMillicents": cost, "ms": ms}),
+        );
+    };
+    let store = match harness_store(&state) {
+        Ok(store) => store,
+        Err(error) => return finish(&state, false, format!("harness store: {error}"), 0, 0, 0),
+    };
+    let (provider, model) = match harness_provider(&state) {
+        Ok(pair) => pair,
+        Err(error) => {
+            let _ = store.init_run(&run_id, &goal, now());
+            let _ = store.set_run_status(&run_id, "failed", &error, now());
+            return finish(&state, false, error, 0, 0, 0);
+        }
+    };
+    let mut registry = match production_registry(&root) {
+        Ok(registry) => registry,
+        Err(error) => return finish(&state, false, format!("tool registry: {error}"), 0, 0, 0),
+    };
+    if let Some(raw) = state.setting("harness.mcp") {
+        match serde_json::from_str::<Vec<McpServerConfig>>(&raw) {
+            Ok(configs) => {
+                let report = connect_all(&configs, &mut registry);
+                for error in &report.errors {
+                    state.emit("harness.notice", json!({"runId": run_id, "message": format!("MCP: {error}")}));
+                }
+            }
+            Err(error) => state.emit("harness.notice", json!({"runId": run_id, "message": format!("harness.mcp setting ignored: {error}")})),
+        }
+    }
+    let tools_schema = registry.schemas_json();
+    let registry = registry.with_approver(harness_approver(state.clone(), cancel.clone()));
+    let journal = Arc::new(Journal::in_memory());
+    {
+        let sink_state = state.clone();
+        let hook_run_id = run_id.clone();
+        journal.set_hook(Arc::new(move |event| {
+            if let Ok(value) = serde_json::to_value(event) {
+                sink_state.emit("harness.event", json!({"runId": hook_run_id, "event": value}));
+            }
+        }));
+    }
+    let mut ledger = CostLedger::new();
+    if let Some(raw) = state.setting("harness.prices") {
+        match ledger.prices_from_json(&raw) {
+            Ok(with_prices) => ledger = with_prices,
+            Err(error) => state.emit("harness.notice", json!({"runId": run_id, "message": format!("harness.prices setting ignored: {error}")})),
+        }
+    }
+    let router = ModelRouter::new(model.clone(), model.clone());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let is_resume = resume.is_some();
+    let mut executor = Executor::new(registry, journal, clock)
+        .with_model(provider.clone(), router, Arc::new(ledger))
+        .with_store(store.clone())
+        .with_lease(120_000, is_resume);
+    let plan = match &resume {
+        Some(existing) => existing.plan.clone().unwrap_or_else(|| Plan { goal: goal.clone(), steps: vec![] }),
+        None => {
+            let plan_router = ModelRouter::new(model.clone(), model.clone());
+            match decompose(provider.as_ref(), &plan_router, &goal, &tools_schema) {
+                Ok(plan) => plan,
+                Err(error) => {
+                    let _ = store.init_run(&run_id, &goal, now());
+                    let _ = store.set_run_status(&run_id, "failed", &error, now());
+                    return finish(&state, false, error, 0, 0, 0);
+                }
+            }
+        }
+    };
+    let report = executor.run(&plan, &run_id, &Budget::default(), &cancel, resume, &root);
+    finish(&state, report.ok, report.detail.clone(), report.tokens_used, report.cost_millicents, report.ms);
+}
+
+fn harness_register_active(state: &AppState, run_id: &str) -> Arc<AtomicBool> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    state
+        .harness_runs
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .insert(run_id.to_string(), cancel.clone());
+    cancel
+}
+
+fn harness_is_active(state: &AppState, run_id: &str) -> bool {
+    state
+        .harness_runs
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .contains_key(run_id)
+}
+
+#[tauri::command]
+pub fn harness_start_run(state: State<'_, Arc<AppState>>, goal: String, root: Option<String>) -> Result<Value, String> {
+    let goal = goal.trim().to_string();
+    if goal.is_empty() {
+        return Err("goal is empty".into());
+    }
+    let root = root
+        .filter(|value| !value.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| state.workspace());
+    std::fs::create_dir_all(&root).map_err(|error| format!("workspace {}: {error}", root.display()))?;
+    let run_id = new_id("hr");
+    let cancel = harness_register_active(&state, &run_id);
+    // The harness store persists goals and states, not roots; remember
+    // this run's root app-side so Resume can re-enter the same jail.
+    let _ = state.set_setting(&format!("harness.root.{run_id}"), &root.display().to_string());
+    harness_spawn(state.inner().clone(), run_id.clone(), goal, root, cancel, None);
+    Ok(json!({"runId": run_id}))
+}
+
+#[tauri::command]
+pub fn harness_cancel_run(state: State<'_, Arc<AppState>>, run_id: String) -> bool {
+    let runs = state.harness_runs.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    match runs.get(&run_id) {
+        Some(cancel) => {
+            cancel.store(true, Ordering::SeqCst);
+            true
+        }
+        None => false,
+    }
+}
+
+#[tauri::command]
+pub fn harness_resume_run(state: State<'_, Arc<AppState>>, run_id: String) -> Result<Value, String> {
+    if harness_is_active(&state, &run_id) {
+        return Err(format!("run {run_id} is already active"));
+    }
+    let store = harness_store(&state)?;
+    let existing = store
+        .load_state(&run_id)
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| format!("run {run_id} not found in the harness store"))?;
+    let root = state
+        .setting(&format!("harness.root.{run_id}"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| state.workspace());
+    let cancel = harness_register_active(&state, &run_id);
+    harness_spawn(state.inner().clone(), run_id.clone(), existing.goal.clone(), root, cancel, Some(existing));
+    Ok(json!({"runId": run_id, "resumed": true}))
+}
+
+fn harness_run_json(state: &AppState, row: &crate::harness::store::RunRow) -> Value {
+    json!({
+        "runId": row.run_id,
+        "goal": row.goal,
+        "status": row.status,
+        "detail": row.detail,
+        "createdAt": row.created_at,
+        "updatedAt": row.updated_at,
+        "active": harness_is_active(state, &row.run_id),
+    })
+}
+
+#[tauri::command]
+pub fn harness_list_runs(state: State<'_, Arc<AppState>>, limit: Option<usize>) -> Result<Value, String> {
+    let store = harness_store(&state)?;
+    let rows = store.list_runs(limit.unwrap_or(30)).map_err(|error| error.to_string())?;
+    Ok(json!({"runs": rows.iter().map(|row| harness_run_json(&state, row)).collect::<Vec<_>>()}))
+}
+
+#[tauri::command]
+pub fn harness_run_detail(state: State<'_, Arc<AppState>>, run_id: String) -> Result<Value, String> {
+    let store = harness_store(&state)?;
+    let row = store
+        .get_run(&run_id)
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| format!("run {run_id} not found"))?;
+    let steps: Vec<Value> = store
+        .steps_for(&run_id)
+        .map_err(|error| error.to_string())?
+        .iter()
+        .map(crate::harness::store::step_status_json)
+        .collect();
+    let (tokens, cost) = store.team_budget_get(&run_id).unwrap_or((0, 0));
+    let events: Vec<Value> = store
+        .events_for(&run_id, 0, 300)
+        .map_err(|error| error.to_string())?
+        .iter()
+        .map(|(seq, kind, payload, ts)| json!({"seq": seq, "kind": kind, "payload": payload, "ts": ts}))
+        .collect();
+    Ok(json!({
+        "run": harness_run_json(&state, &row),
+        "steps": steps,
+        "tokens": tokens,
+        "costMillicents": cost,
+        "events": events,
+    }))
+}

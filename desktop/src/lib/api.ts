@@ -58,6 +58,11 @@ export const api = {
     invoke<Json>('organize_notes', { text, preset: preset ?? null, model: model ?? null }),
   cancelChat: (sessionId: string) => invoke<boolean>('cancel_chat', { sessionId }),
   resolveApproval: (id: string, allow: boolean) => invoke<boolean>('resolve_approval', { id, allow }),
+  harnessStartRun: (goal: string, root?: string) => invoke<Json>('harness_start_run', { goal, root: root ?? null }),
+  harnessCancelRun: (runId: string) => invoke<boolean>('harness_cancel_run', { runId }),
+  harnessResumeRun: (runId: string) => invoke<Json>('harness_resume_run', { runId }),
+  harnessListRuns: () => invoke<Json>('harness_list_runs', { limit: null }),
+  harnessRunDetail: (runId: string) => invoke<Json>('harness_run_detail', { runId }),
   agentStatus: () => invoke<Json>('agent_status'),
 
   systemInfo: () => invoke<Json>('system_info'),

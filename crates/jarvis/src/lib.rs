@@ -86,6 +86,9 @@ pub struct AppState {
     pub runs: Mutex<HashMap<String, CancellationToken>>,
     /// Pending approvals by id.
     pub approvals: Mutex<HashMap<String, PendingApproval>>,
+    /// Harness agent runs by id: cancellation flags for runs driven by
+    /// the proxtrace-harness executor (AgentRuns view).
+    pub harness_runs: Mutex<HashMap<String, Arc<std::sync::atomic::AtomicBool>>>,
     pub telegram: Mutex<Option<CancellationToken>>,
     /// Tunnel Cloudflare + passerelle d'agents externes (/px1).
     pub gateway: gateway::Gateway,
@@ -157,6 +160,7 @@ impl AppState {
             sink,
             runs: Mutex::new(HashMap::new()),
             approvals: Mutex::new(HashMap::new()),
+            harness_runs: Mutex::new(HashMap::new()),
             telegram: Mutex::new(None),
             gateway: gateway::Gateway::new(),
         }))
@@ -575,6 +579,11 @@ pub fn run() {
             commands::organize_notes,
             commands::cancel_chat,
             commands::resolve_approval,
+            commands::harness_start_run,
+            commands::harness_cancel_run,
+            commands::harness_resume_run,
+            commands::harness_list_runs,
+            commands::harness_run_detail,
             commands::agent_status,
             commands::system_info,
             commands::list_processes,
