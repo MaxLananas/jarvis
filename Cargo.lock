@@ -2623,6 +2623,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "proxtrace-fleet"
+version = "2.2.9"
+dependencies = [
+ "blake3",
+ "ed25519-dalek",
+ "proxtrace-core",
+ "proxtrace-server",
+ "proxtrace-tunnel",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "proxtrace-jarvis"
 version = "3.0.0"
 dependencies = [

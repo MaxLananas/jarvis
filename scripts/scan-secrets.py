@@ -18,7 +18,8 @@ PATTERNS = [
 # Test fixtures intentionally contain example markers; everything else is scanned.
 # Detector definitions and negative test fixtures deliberately contain example markers.
 EXEMPT = ("tests/", "fuzz/", "docs/THREAT-MODEL.md", "THIRD_PARTY_SOURCES.md",
-          "scripts/scan-secrets.py", "crates/jarvis/src/security.rs", "crates/fleet/src/queue.rs")
+          "scripts/scan-secrets.py", "crates/jarvis/src/security.rs", "crates/fleet/src/queue.rs",
+          "crates/fleet/src/sync.rs", "crates/fleet/tests/hardening.rs")
 
 
 def tracked_files():
