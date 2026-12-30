@@ -88,17 +88,22 @@ pub fn fetch_page(url: &str, timeout: Duration) -> Result<FetchedPage, String> {
 /// yields partial text, never an error or panic.
 fn html_to_text(html: &str, truncated: bool) -> FetchedPage {
     let title = extract_between(html, "<title", "</title>").map(|t| decode_entities(&strip_tags(&t)).trim().to_string());
-    let mut work = html.to_lowercase();
+    let mut work = html.to_string();
     for tag in ["script", "style", "noscript", "svg"] {
         work = remove_block(&work, tag);
     }
-    // Headings/paragraphs become line breaks before tag stripping.
+    // Headings/paragraphs become line breaks before tag stripping. Tag matching is case-insensitive,
+    // but the text between tags keeps its original case.
     let mut s = work;
-    for (open, md) in [("<h1", "\n\n# "), ("<h2", "\n\n## "), ("<h3", "\n\n### "), ("<h4", "\n\n#### "), ("<h5", "\n\n#### "), ("<h6", "\n\n#### ")] {
-        s = s.replace(&format!("{open}>"), md).replace(&format!("{open} "), md);
+    for (tag, md) in [("h1", "\n\n# "), ("h2", "\n\n## "), ("h3", "\n\n### "), ("h4", "\n\n#### "), ("h5", "\n\n#### "), ("h6", "\n\n#### ")] {
+        s = replace_open_tag(&s, tag, md);
     }
-    s = s.replace("</p>", "\n\n").replace("<br>", "\n").replace("<br/>", "\n").replace("<br />", "\n");
-    s = s.replace("</li>", "\n").replace("<li>", "\n- ");
+    s = replace_ci(&s, "</p>", "\n\n");
+    s = replace_ci(&s, "<br />", "\n");
+    s = replace_ci(&s, "<br/>", "\n");
+    s = replace_ci(&s, "<br>", "\n");
+    s = replace_ci(&s, "</li>", "\n");
+    s = replace_ci(&s, "<li>", "\n- ");
     let text = decode_entities(&strip_tags(&s));
     // Collapse 3+ blank lines and trailing spaces per line.
     let mut out_lines: Vec<String> = Vec::new();
@@ -118,11 +123,60 @@ fn html_to_text(html: &str, truncated: bool) -> FetchedPage {
     FetchedPage { title, text: out_lines.join("\n").trim().to_string(), truncated }
 }
 
+/// ASCII lowercase copy with the same byte offsets, so index-based slicing stays valid on UTF-8.
+fn ascii_lower(html: &str) -> String {
+    html.to_ascii_lowercase()
+}
+
+fn find_ci(haystack: &str, needle: &str) -> Option<usize> {
+    ascii_lower(haystack).find(&ascii_lower(needle))
+}
+
+fn replace_ci(haystack: &str, needle: &str, replacement: &str) -> String {
+    let lower = ascii_lower(haystack);
+    let needle = ascii_lower(needle);
+    let mut out = String::with_capacity(haystack.len());
+    let mut last = 0;
+    while let Some(rel) = lower[last..].find(&needle) {
+        let i = last + rel;
+        out.push_str(&haystack[last..i]);
+        out.push_str(replacement);
+        last = i + needle.len();
+    }
+    out.push_str(&haystack[last..]);
+    out
+}
+
+/// Replace an opening tag such as `<h1>` or `<h1 class="x">` with `marker`, keeping the text after it.
+fn replace_open_tag(html: &str, tag: &str, marker: &str) -> String {
+    let lower = ascii_lower(html);
+    let needle = format!("<{tag}");
+    let mut out = String::with_capacity(html.len());
+    let mut last = 0;
+    while let Some(rel) = lower[last..].find(&needle) {
+        let i = last + rel;
+        let after = i + needle.len();
+        let boundary = lower[after..].chars().next();
+        if matches!(boundary, Some('>') | Some(' ') | Some('\t') | Some('\n') | Some('\r')) {
+            if let Some(gt) = lower[after..].find('>') {
+                out.push_str(&html[last..i]);
+                out.push_str(marker);
+                last = after + gt + 1;
+                continue;
+            }
+        }
+        out.push_str(&html[last..after]);
+        last = after;
+    }
+    out.push_str(&html[last..]);
+    out
+}
+
 fn extract_between(html: &str, open: &str, close: &str) -> Option<String> {
-    let lower = html.to_lowercase();
-    let start = lower.find(open)?;
+    let lower = ascii_lower(html);
+    let start = lower.find(&ascii_lower(open))?;
     let gt = lower[start..].find('>')? + start + 1;
-    let end = lower[gt..].find(close)? + gt;
+    let end = lower[gt..].find(&ascii_lower(close))? + gt;
     Some(html[gt..end].to_string())
 }
 
@@ -132,14 +186,14 @@ fn remove_block(html: &str, tag: &str) -> String {
     let open = format!("<{tag}");
     let close = format!("</{tag}>");
     loop {
-        match rest.find(&open) {
+        match find_ci(rest, &open) {
             None => {
                 out.push_str(rest);
                 break;
             }
             Some(i) => {
                 out.push_str(&rest[..i]);
-                match rest[i..].find(&close) {
+                match find_ci(&rest[i..], &close) {
                     Some(j) => rest = &rest[i + j + close.len()..],
                     None => break, // unterminated block: drop the rest
                 }
@@ -174,6 +228,7 @@ fn decode_entities(text: &str) -> String {
         let tail = &rest[i..];
         let Some(semi) = tail.find(';') else {
             out.push_str(tail);
+            rest = "";
             break;
         };
         let entity = &tail[1..semi];
@@ -205,6 +260,7 @@ fn decode_entities(text: &str) -> String {
             }
         }
     }
+    out.push_str(rest);
     out
 }
 
