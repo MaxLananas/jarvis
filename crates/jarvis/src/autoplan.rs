@@ -370,7 +370,7 @@ mod tests {
         let plan = plan_note(&note, "x", midday_26_december(), OFFSET);
         let rappels: Vec<&PlanAction> = plan.actions.iter().filter(|a| matches!(a, PlanAction::Remind { .. })).collect();
         assert_eq!(rappels.len(), 1);
-        match (plan.actions.iter().find(|a| matches!(a, PlanAction::CreateEvent { start, .. })), rappels[0]) {
+        match (plan.actions.iter().find(|a| matches!(a, PlanAction::CreateEvent { .. })), rappels[0]) {
             (Some(PlanAction::CreateEvent { start, .. }), PlanAction::Remind { at, .. }) => {
                 assert_eq!(*start - *at, 60 * MINUTE);
             }

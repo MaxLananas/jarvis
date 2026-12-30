@@ -45,6 +45,15 @@ jobs:
             throw "the tag $tag does not match the declared version $env:MY_JARVIS_VERSION"
           }
 
+      - name: build desktop frontend (tauri frontendDist)
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: build
         env:
           RUSTFLAGS: -D warnings
