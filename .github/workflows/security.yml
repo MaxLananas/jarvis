@@ -1,0 +1,48 @@
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  supply-chain:
+    name: secret scan, audit, licences, SBOM
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: toolchain
+        run: rustup show && cargo --version
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cargo/registry
+          key: sec-${{ hashFiles('Cargo.lock') }}
+
+      - name: no secrets in the repository
+        run: python3 scripts/scan-secrets.py
+
+      - name: licence policy and source attribution
+        run: python3 scripts/check-licenses.py
+
+      - name: cargo audit + cargo deny
+        run: |
+          cargo install --locked cargo-audit@0.21.2 cargo-deny@0.18.3
+          cargo audit --deny warnings
+          cargo deny check advisories bans licenses sources
+
+      - name: SBOM (CycloneDX 1.5)
+        run: |
+          python3 scripts/sbom.py sbom.cdx.json
+          python3 -c 'import json; d=json.load(open("sbom.cdx.json")); assert d["bomFormat"]=="CycloneDX" and len(d["components"])>0'
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: sbom
+          path: sbom.cdx.json
