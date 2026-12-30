@@ -21,6 +21,7 @@ use crate::provider::{
     complete_json, elapsed_ms, CompletionRequest, CostLedger, LlmProvider, Message,
     ModelRouter, TaskKind,
 };
+use crate::context::{MemoryHook, SharedHook};
 use crate::store::{idempotency_key, RunStore};
 use std::sync::atomic::AtomicU64;
 use crate::tools::{Registry, ToolCall};
@@ -330,6 +331,10 @@ pub struct Executor {
     lease_ms: i64,
     lease_takeover: bool,
     owner: String,
+    /// External memory (app-owned, later): decisions are recalled into
+    /// the run context at start and episode summaries go through the
+    /// hook during compaction. The harness never owns this state.
+    pub memory_hook: Option<SharedHook>,
     /// Named checkpoints for diagnostics/tests (e.g. crash simulation).
     checkpoint: Option<Arc<dyn Fn(&str) + Send + Sync>>,
 }
@@ -352,6 +357,7 @@ impl Executor {
             lease_ms: 120_000,
             lease_takeover: false,
             owner: format!("exec-{}-{seq}", std::process::id()),
+            memory_hook: None,
             checkpoint: None,
         }
     }
@@ -371,6 +377,11 @@ impl Executor {
 
     /// Observe named checkpoints (`after_tool_result`, `step_finished`).
     /// Production uses: metrics. Tests use it to kill the run mid-step.
+    pub fn with_memory_hook(mut self, hook: SharedHook) -> Executor {
+        self.memory_hook = Some(hook);
+        self
+    }
+
     pub fn with_checkpoint(mut self, hook: Arc<dyn Fn(&str) + Send + Sync>) -> Executor {
         self.checkpoint = Some(hook);
         self
@@ -570,6 +581,7 @@ impl Executor {
                 .as_ref()
                 .and_then(|st| st.load_state(run_id).ok().flatten()),
         };
+        let was_fresh = resume_state.is_none();
         let mut state = match resume_state {
             Some(s) => s,
             None => RunState {
@@ -596,6 +608,15 @@ impl Executor {
         };
         if state.context.turns.is_empty() && !state.goal.is_empty() {
             state.context.add_turn(format!("Goal: {}", state.goal));
+        }
+        if let Some(hook) = &self.memory_hook {
+            if was_fresh {
+                for decision in hook.recall(&state.goal, 8) {
+                    if !state.context.decisions.contains(&decision) {
+                        state.context.add_decision(decision);
+                    }
+                }
+            }
         }
         // Lease gate + interrupted-attempt normalization (store resumes):
         // a step left RUNNING by a dead process is re-run as the SAME
@@ -813,7 +834,14 @@ impl Executor {
                     // failure detail visible to the next attempt.
                 }
 
-                state.context.compact(&truncate_summarize, budget.compact_keep_last, budget.compact_max_chars);
+                match &self.memory_hook {
+                    Some(hook) => {
+                        state.context.compact(&|turns| hook.summarize_episode(turns), budget.compact_keep_last, budget.compact_max_chars);
+                    }
+                    None => {
+                        state.context.compact(&truncate_summarize, budget.compact_keep_last, budget.compact_max_chars);
+                    }
+                }
                 self.save_state(&state);
             }
             if state.steps[idx].status != StepStatus::Done && ok {

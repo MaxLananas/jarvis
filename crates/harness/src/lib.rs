@@ -29,14 +29,19 @@
 #![forbid(unsafe_code)]
 
 pub mod clock;
+pub mod codetools;
+pub mod context;
 pub mod evals;
 pub mod journal;
+pub mod mcp;
 pub mod planner;
 pub mod provider;
 pub mod real;
-pub mod secrets;
 pub mod schema;
+pub mod secrets;
+pub mod shelltool;
 pub mod skills;
 pub mod store;
 pub mod team;
 pub mod tools;
+pub mod web;

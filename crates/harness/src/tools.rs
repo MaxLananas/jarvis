@@ -58,12 +58,48 @@ pub struct ToolOutcome {
     pub ms: u64,
 }
 
+/// Who may approve a high-risk call (shell tiers, exec). Returns the
+/// owner's verdict; `None` on the context means "nobody can approve",
+/// which every risky tool must treat as a refusal.
+pub type ToolApprover = Arc<dyn Fn(&str, &str) -> bool + Send + Sync>;
+
 /// Everything a tool may need besides its arguments.
 #[derive(Clone)]
 pub struct ToolCtx {
     pub root: PathBuf,
     pub run_id: String,
     pub cancel: Arc<AtomicBool>,
+    /// Write confinement: when set, file-mutating tools may only touch
+    /// paths under one of these workspace-relative prefixes (team v2
+    /// scopes, enforced HERE in the tool layer — not by the prompt).
+    pub write_scope: Option<Vec<String>>,
+    pub approver: Option<ToolApprover>,
+}
+
+/// Is `relative` (workspace-relative, `/`-separated) inside any scope
+/// prefix? Prefix match on path segments, case-insensitive (Windows roots).
+pub fn path_in_scope(relative: &str, scope: &[String]) -> bool {
+    let rel = relative.replace('\\', "/").trim_matches('/').to_lowercase();
+    scope.iter().any(|prefix| {
+        let p = prefix.replace('\\', "/").trim_matches('/').to_lowercase();
+        p.is_empty() || rel == p || rel.starts_with(&format!("{p}/"))
+    })
+}
+
+/// Enforce the write scope for a jailed absolute path under `root`.
+pub fn enforce_write_scope(ctx: &ToolCtx, absolute: &Path) -> Result<(), String> {
+    let Some(scope) = &ctx.write_scope else { return Ok(()) };
+    let root_canon = ctx.root.canonicalize().unwrap_or_else(|_| ctx.root.clone());
+    let rel = absolute
+        .strip_prefix(&root_canon)
+        .or_else(|_| absolute.strip_prefix(&ctx.root))
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_else(|_| absolute.to_string_lossy().replace('\\', "/"));
+    if path_in_scope(&rel, scope) {
+        Ok(())
+    } else {
+        Err(format!("SCOPE_VIOLATION: {rel} is outside this worker's write scope [{}]", scope.join(", ")))
+    }
 }
 
 impl ToolCtx {
@@ -89,6 +125,21 @@ pub struct Registry {
     journal: Option<Arc<Journal>>,
     clock: Arc<dyn Clock>,
     pub default_timeout_ms: u64,
+    pub write_scope: Option<Vec<String>>,
+    pub approver: Option<ToolApprover>,
+}
+
+impl Clone for Registry {
+    fn clone(&self) -> Registry {
+        Registry {
+            tools: self.tools.clone(),
+            journal: self.journal.clone(),
+            clock: self.clock.clone(),
+            default_timeout_ms: self.default_timeout_ms,
+            write_scope: self.write_scope.clone(),
+            approver: self.approver.clone(),
+        }
+    }
 }
 
 impl Registry {
@@ -98,12 +149,31 @@ impl Registry {
             journal: None,
             clock: Arc::new(SystemClock),
             default_timeout_ms: 30_000,
+            write_scope: None,
+            approver: None,
         }
     }
 
     pub fn with_journal(mut self, journal: Arc<Journal>) -> Registry {
         self.journal = Some(journal);
         self
+    }
+
+    /// A copy of this registry confined to `scope` for writes (team
+    /// workers). Tools, journal and clock are shared; only the
+    /// confinement differs — enforcement lives in the tools themselves.
+    pub fn for_scope(&self, scope: Vec<String>) -> Registry {
+        let mut copy = self.clone();
+        copy.write_scope = Some(scope);
+        copy
+    }
+
+    /// A copy whose risky tools ask `approver` first. The desktop bridge
+    /// wires this to the app's AskDesk approval flow.
+    pub fn with_approver(&self, approver: ToolApprover) -> Registry {
+        let mut copy = self.clone();
+        copy.approver = Some(approver);
+        copy
     }
 
     pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Registry {
@@ -198,6 +268,8 @@ impl Registry {
             root: root.to_path_buf(),
             run_id: run_id.to_string(),
             cancel: cancel.clone(),
+            write_scope: self.write_scope.clone(),
+            approver: self.approver.clone(),
         };
         let (tx, rx) = std::sync::mpsc::channel();
         let tool = tool.clone();
@@ -306,6 +378,11 @@ pub fn replay(events: &[JournalEvent], registry: &Registry, root: &Path, new_run
 // Built-in filesystem tools, jailed to the run root.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Public schema helper for tool authors outside this module.
+pub fn obj_schema(properties: Value, required: &[&str]) -> Value {
+    obj(properties, required)
+}
+
 fn obj(properties: Value, required: &[&str]) -> Value {
     json!({"type": "object", "properties": properties, "required": required, "additionalProperties": false})
 }
@@ -313,6 +390,11 @@ fn obj(properties: Value, required: &[&str]) -> Value {
 /// The jail: lexical admission (reused from proxtrace-core) gives a
 /// backslash-relative path; we re-join it under the platform root and, when
 /// the target exists, verify the canonical path is still inside.
+/// Public jail admission for tool modules (returns the absolute path).
+pub fn jailed_path(root: &Path, requested: &str) -> Result<PathBuf, String> {
+    jailed(root, requested)
+}
+
 fn jailed(root: &Path, requested: &str) -> Result<PathBuf, String> {
     let canonical_root = root.canonicalize().map_err(|e| format!("root {} unreadable: {e}", root.display()))?;
     let jail = Jail::new(canonical_root.to_string_lossy().to_string(), cfg!(windows));
@@ -394,6 +476,7 @@ impl Tool for FsWrite {
         let rel = path_arg(args)?;
         let text = args.get("text").and_then(Value::as_str).ok_or("missing \"text\"")?;
         let path = jailed(&ctx.root, &rel)?;
+        enforce_write_scope(ctx, &path)?;
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
             // Re-admit after creating parents: the lexical check ran on a
