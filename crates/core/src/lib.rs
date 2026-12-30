@@ -25,6 +25,7 @@ pub mod auth;
 pub mod errors;
 pub mod ids;
 pub mod iface;
+pub mod injection;
 pub mod jail;
 pub mod jobs;
 pub mod observe;
