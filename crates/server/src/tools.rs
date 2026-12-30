@@ -16,6 +16,9 @@ use serde_json::{Map, Value};
 
 pub trait ToolHost: Send {
     fn list(&self) -> Vec<Manifest>;
+    // The error type is shared with the wire layer and deliberately kept by value: the host is not a hot path,
+    // and boxing it would change every caller just to satisfy a size lint.
+    #[allow(clippy::result_large_err)]
     fn call(&mut self, tool: &str, command: &str, args: &Map<String, Value>) -> Result<Value, ToolError>;
 }
 

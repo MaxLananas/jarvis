@@ -20,11 +20,11 @@
 /// Only a development build uses it, and only to walk the install path before there is a release key: a release
 /// build is compiled without this constant and without the command that uses it, because a program that can sign
 /// its own pins no longer has to check anybody else's.
-#[cfg(debug_assertions)]
+#[cfg(any(debug_assertions, test))]
 pub const DEV_SEED: [u8; 32] = [0x50; 32];
 
 /// The public half of [`DEV_SEED`]. Written out so a release build does not have to carry a signing library.
-#[cfg(debug_assertions)]
+#[cfg(any(debug_assertions, test))]
 pub const DEV_PUBLIC: [u8; 32] = [
     62, 240, 137, 89, 3, 48, 40, 200, 252, 111, 198, 212, 145, 161, 37, 72, 231, 141, 246, 174, 251, 45,
     124, 44, 25, 12, 63, 120, 206, 243, 245, 11,
@@ -69,19 +69,19 @@ pub fn accepted_keys() -> Vec<[u8; 32]> {
     if let Some(key) = RELEASE_KEY {
         keys.push(key);
     }
-    #[cfg(debug_assertions)]
+    #[cfg(any(debug_assertions, test))]
     keys.push(DEV_PUBLIC);
     keys
 }
 
 /// The public half of a development root key, when there is one. Nothing reads it yet: it exists so the `key`
 /// command can say "two keys, one of them real" instead of leaving a person to guess how many there are.
-#[cfg(debug_assertions)]
+#[cfg(any(debug_assertions, test))]
 pub fn root_key() -> Option<[u8; 32]> {
     ROOT_KEY
 }
 
-#[cfg(not(debug_assertions))]
+#[cfg(not(any(debug_assertions, test)))]
 pub fn root_key() -> Option<[u8; 32]> {
     ROOT_KEY
 }
@@ -98,12 +98,12 @@ pub fn note() -> &'static str {
     }
 }
 
-#[cfg(debug_assertions)]
+#[cfg(any(debug_assertions, test))]
 pub fn is_development() -> bool {
     true
 }
 
-#[cfg(not(debug_assertions))]
+#[cfg(not(any(debug_assertions, test)))]
 pub fn is_development() -> bool {
     false
 }

@@ -63,7 +63,7 @@ pub struct McpToolDef {
     pub name: String,
     #[serde(default)]
     pub description: String,
-    #[serde(default = "default_schema")]
+    #[serde(default = "default_schema", rename = "inputSchema", alias = "input_schema")]
     pub input_schema: Value,
 }
 

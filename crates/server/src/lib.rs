@@ -321,12 +321,8 @@ impl Server {
             return Err(self.pairing_route(&parsed, &id, now_ms));
         }
 
-        if let Err(refusal) = self.authenticate(&parsed, now_ms) {
-            return Err(refusal);
-        }
-        if let Err(refusal) = self.check_capability(&parsed, now_ms) {
-            return Err(refusal);
-        }
+        self.authenticate(&parsed, now_ms)?;
+        self.check_capability(&parsed, now_ms)?;
         if let Some(key) = parsed.header("x-px-idempotency") {
             let fp = fingerprint(&parsed.method, &parsed.target, &self.session_id, &parsed.body);
             match self.idempotency.check(key, fp, now_ms) {

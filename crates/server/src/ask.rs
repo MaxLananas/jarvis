@@ -163,7 +163,7 @@ impl AskDesk {
     /// one: the command and the claim about the command are different kinds of thing, and a person deciding should be
     /// able to see which is which.
     pub fn raise_with(&self, tool: &str, summary: &str, detail: Option<&str>, now_ms: u64) -> Answer {
-        let (id, behaviour) = {
+        let id = {
             let mut state = self.lock();
             match &state.behaviour {
                 Behaviour::Always(answer) => return answer.clone(),
@@ -182,9 +182,8 @@ impl AskDesk {
                 detail: detail.map(|d| d.to_string()),
                 asked_ms: now_ms,
             });
-            (id, ())
+            id
         };
-        let _ = behaviour;
         let started = Instant::now();
         loop {
             {
