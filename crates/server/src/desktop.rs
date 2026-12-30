@@ -104,9 +104,11 @@ mod tests {
 /// Computer Use API surface (perception, batched actions, journal, safety, trajectories, evals).
 pub mod computer_use_api {
     use proxtrace_platform::computer_use::{
-        run_eval_suite, ActionTarget, DesktopBackend, ExecutionContext, MockDesktopBackend,
+        run_eval_suite, ActionTarget, DesktopBackend, ExecutionContext,
         PerceptionOptions, PlannedAction,
     };
+    #[cfg(not(windows))]
+    use proxtrace_platform::computer_use::MockDesktopBackend;
     use serde_json::{json, Value};
     use std::sync::atomic::Ordering;
 

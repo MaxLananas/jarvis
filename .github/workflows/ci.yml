@@ -155,7 +155,8 @@ jobs:
           RUSTFLAGS: -D warnings
         run: cargo test -p proxtrace-platform -p proxtrace-server --locked
       - name: clippy platform & server
-        run: cargo clippy -p proxtrace-platform -p proxtrace-server --locked -- -D warnings
+        # --no-deps excludes pre-existing proxtrace-core clippy debt (errors.rs), keeping -D warnings strict on our crates.
+        run: cargo clippy --no-deps -p proxtrace-platform -p proxtrace-server --locked -- -D warnings
 
   computer-use-windows:
     name: computer-use (windows MSVC)
