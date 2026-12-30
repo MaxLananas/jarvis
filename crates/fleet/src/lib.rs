@@ -11,6 +11,8 @@ pub mod discovery;
 pub mod enroll;
 pub mod identity;
 pub mod lease;
+pub mod net;
+pub mod sync;
 pub mod presence;
 pub mod queue;
 pub mod routing;

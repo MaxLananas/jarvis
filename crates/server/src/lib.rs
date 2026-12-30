@@ -1375,7 +1375,7 @@ fn pairing_refusal(error: proxtrace_core::pairing::PairError, id: &str, now_ms: 
     // A wrong code is the only refusal that deliberately looks like a bad signature, so a guesser learns nothing
     // from the shape of the answer.
     let status = match &error {
-        proxtrace_core::pairing::PairError::Cooldown(_) => 429,
+        proxtrace_core::pairing::PairError::Cooldown(_) | proxtrace_core::pairing::PairError::RateLimited(_) => 429,
         proxtrace_core::pairing::PairError::BadName(_) => 400,
         proxtrace_core::pairing::PairError::CodeMismatch => 401,
         _ => 403,
@@ -1387,8 +1387,11 @@ fn pairing_refusal(error: proxtrace_core::pairing::PairError, id: &str, now_ms: 
         _ => "Too Many Requests",
     };
     let mut body = json!({ "code": error.code() });
-    if let proxtrace_core::pairing::PairError::Cooldown(ms) = &error {
-        body["retry_after_ms"] = json!(ms);
+    match &error {
+        proxtrace_core::pairing::PairError::Cooldown(ms) | proxtrace_core::pairing::PairError::RateLimited(ms) => {
+            body["retry_after_ms"] = json!(ms);
+        }
+        _ => {}
     }
     json_response(status, reason, err(id, now_ms, body))
 }

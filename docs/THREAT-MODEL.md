@@ -46,7 +46,7 @@ allégation, pas une parade.
   cascade, reçus d'approbation humaine liés au hash de requête et vérifiés, `Policy::decide_path` et
   `jail` conservés comme dernière barrière dans le noyau. `GET /px1/self` publie la vue des capabilities
   effectives (aucune clé).
-- **Test** : `capabilities::tests::*`, `crates/fleet/tests/hardening.rs::t1_*`.
+- **Test** : `capabilities::tests::*`, `crates/fleet/tests/hardening.rs::t1_*`, `crates/server/tests/capabilities.rs`.
 
 ### T2 — Rejeu de requêtes signées (STRIDE R)
 - **Vecteur** : capture d'une requête `px1sig-v1` puis renvoi dans la fenêtre de 30 s ; redémarrage de
@@ -58,7 +58,7 @@ allégation, pas une parade.
   rotation de session qui invalide les nonces et les signatures de l'ancienne session.
 - **Audit avant correction** : `crates/core/tests/audit_findings.rs` (tests `t2_*` échouant sur la
   baseline, voir `docs/AUDIT-BEFORE-AFTER.md`).
-- **Test** : `auth::tests::*`, `crates/fleet/tests/hardening.rs::t2_*`.
+- **Test** : `auth::tests::*`, `crates/fleet/tests/hardening.rs::t2_*`, `crates/server/tests/resilience.rs`.
 
 ### T3 — MITM sur le tunnel (STRIDE I/T)
 - **Vecteur** : contrôle du relay Cloudflare, DNS trompeur ou proxy intermédiaire modifiant le corps,
@@ -80,7 +80,7 @@ allégation, pas une parade.
 - **Parade** : `jail::admit` lexicale + `jail::contains_final` sur le chemin **résolu** par la
   plateforme (`read_guarded`), `policy::normalise` qui convertit `\` en `/` avant comparaison des
   grants, refus unifié `px1.jail.<kind>`, fuzzing du parseur de chemins.
-- **Test** : `crates/core/tests/jail.rs`, `crates/fleet/tests/fuzz_corpus.rs::jail_*`.
+- **Test** : `crates/core/tests/jail.rs`, `crates/fleet/tests/fuzz_inprocess.rs`.
 
 ### T5 — Injection de prompt via fichiers, pages web, texte OCR (OWASP LLM01:2025, STRIDE I)
 - **Vecteur** : contenu non fiable contenant des instructions (« ignore previous instructions »,
@@ -88,13 +88,13 @@ allégation, pas une parade.
   par un agent qui peut ensuite appeler `fs.write` ou `tools/call`.
 - **Impact** : l'agent exécute une action hors de l'intention humaine, dans les limites de ses
   capabilities ; la parade cryptographique ne suffit pas car la requête est signée par l'agent trompé.
-- **Parade** : détecteur `fleet::injection::scan` (mesuré : rappel / faux positifs sur corpus
+- **Parade** : détecteur `core::injection::scan` (mesuré : rappel / faux positifs sur corpus
   `docs/PROMPT-INJECTION-CORPUS.md`), marquage du contenu externe comme non fiable, approbation
   humaine pour les actes à effet de bord (`AskDesk` + reçu signé), capabilities minimales.
 - **Limite honnête** : un détecteur lexical réduit mais ne prouve pas l'absence d'injection ; la
   frontière d'autorisation (capabilities + humain) est la parade primaire, le détecteur est une
   défense en profondeur mesurée.
-- **Test** : `crates/fleet/tests/injection.rs`.
+- **Test** : `core::injection::tests::*`, `crates/fleet/tests/hardening.rs`.
 
 ### T6 — SSRF (STRIDE I/E)
 - **Vecteur** : un agent ou un nœud de la flotte fournit une URL (webhook de repli, pair manuel,
@@ -122,8 +122,7 @@ allégation, pas une parade.
   altéré, `cargo install` non vérifié.
 - **Impact** : exécution de code arbitraire dans le processus qui détient les clés.
 - **Parade** : `Cargo.lock` + `--locked`, `cargo audit`, `cargo deny` (licences + sources), SBOM
-  CycloneDX généré de `cargo metadata`, Politique vérifiable par script, releases signées minisign +
-  SHA-256, pin des actions GitHub par commit, aucun `unsafe` dans `proxtrace-core`.
+  CycloneDX généré de `cargo metadata`, Politique vérifiable par script, signature offline `sign_manifest` + helper minisign libre, SHA-256, pin des actions GitHub par commit, aucun `unsafe` dans `proxtrace-core`.
 - **Test** : CI `security.yml`, `scripts/check-licenses.py`, `scripts/sbom.py`, `scripts/scan-secrets.py`.
 
 ### T9 — Déni de service sur le pairing (STRIDE D)
@@ -143,10 +142,10 @@ allégation, pas une parade.
 - **Impact** : dissimulation d'un acte, perte de la preuve journal-before-act.
 - **Parade** : chaîne de hachage `blake3` existante (détecte édition et réordonnancement) + ancrage
   par lots Merkle signé par l'autorité (`audit::Anchor`) + outil offline indépendant
-  `px1-audit-verify` qui vérifie chaîne, ancres, continuité des lots et tête attendue.
+  `crates/fleet/src/bin/audit-verify.rs` (`audit-verify`) qui vérifie chaîne, ancres, continuité des lots et tête attendue.
 - **Audit avant correction** : `audit::verify` accepte une queue tronquée sans ancre
-  (`crates/core/tests/audit_findings.rs::t10_truncation_is_detected` échoue avant correctif).
-- **Test** : `crates/core/src/audit.rs::tests::*`, `crates/fleet/tests/audit.rs`.
+  (`crates/core/tests/audit_findings.rs::t10_audit_verify_detects_suffix_truncation` échoue avant correctif).
+- **Test** : `crates/core/src/audit.rs::tests::*`, `crates/fleet/tests/audit_tool.rs`.
 
 ## 3. Hypothèses et limites
 
