@@ -732,11 +732,9 @@ impl DesktopBackend for WindowsDesktopBackend {
         } else {
             0
         };
-        let clipboard = if opts.include_clipboard {
-            crate::clipboard::read_text().ok()
-        } else {
-            None
-        };
+        // D-119: never read raw clipboard content on Windows by default.
+        let _ = opts.include_clipboard;
+        let clipboard = None;
         Ok(PerceptionSnapshot {
             timestamp_ms: now_ms(),
             screen_width: 1920,
