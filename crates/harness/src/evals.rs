@@ -964,6 +964,7 @@ mod tests {
         let current = mk(&[("a", true), ("b", false)]);
         let regs = regressions_vs(&baseline, &current, 1.0, 10.0);
         assert!(regs.iter().any(|r| r.contains("\"b\" regressed")), "{regs:?}");
+    }
 
     #[test]
     fn suite_v2_planner_passes_everything() {
