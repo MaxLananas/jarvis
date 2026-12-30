@@ -252,7 +252,7 @@ mod tests {
         let seen3 = seen2.clone();
         j.set_hook(std::sync::Arc::new(move |ev| {
             seen3.lock().unwrap().push(format!("{ev:?}"));
-       ))));
+        })));
         j.record(JournalEvent::ToolCall {
             run_id: "r".into(),
             call_id: "c".into(),
