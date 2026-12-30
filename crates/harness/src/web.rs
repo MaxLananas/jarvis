@@ -126,7 +126,7 @@ fn extract_between(html: &str, open: &str, close: &str) -> Option<String> {
     Some(html[gt..end].to_string())
 }
 
-fn remove_block(html: &str, tag: &str) {
+fn remove_block(html: &str, tag: &str) -> String {
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
     let open = format!("<{tag}");

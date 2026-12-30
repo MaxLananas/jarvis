@@ -444,7 +444,6 @@ impl Tool for TestRun {
 
 /// Register all production code tools into `registry`.
 pub fn register_code_tools(registry: &mut crate::tools::Registry) -> Result<(), String> {
-    use std::path::PathBuf;
     use std::sync::Arc;
     for tool in [
         Arc::new(CodeGrep) as Arc<dyn Tool>,
@@ -477,6 +476,7 @@ mod tests {
     use crate::journal::Journal;
     use crate::tools::{builtin_registry, Registry};
     use std::sync::atomic::AtomicBool;
+    use std::path::PathBuf;
     use std::sync::Arc;
 
     fn setup(tag: &str) -> (PathBuf, Registry) {
