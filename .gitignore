@@ -48,3 +48,12 @@ __pycache__/
 /%SystemDrive%/
 .env
 *.db
+
+# R2 scan logs: raw API dumps (30+ MB). Regenerate with spikes/r2/scan.py; keep only the small summaries.
+/spikes/r2/logs/gh_candidates.json
+/spikes/r2/logs/gist_hits.jsonl
+# Rust build output
+/spikes/rust-probes/target/
+
+# Local toolchains and venvs (npm-extracted rustc, python venv). Never versioned.
+/.cache/

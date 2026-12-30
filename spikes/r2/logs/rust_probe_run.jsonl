@@ -1,0 +1,5 @@
+{"ts":"2026-12-30T03:55:16Z","url":"https://api.github.com/rate_limit","http_status":200,"verdict":"reachable","curl_err":"","probe":"rust-probes/probe"}
+{"ts":"2026-12-30T03:55:17Z","url":"https://registry.npmjs.org/-/ping","http_status":200,"verdict":"reachable","curl_err":"","probe":"rust-probes/probe"}
+{"ts":"2026-12-30T03:55:17Z","url":"https://pypi.org/pypi/requests/json","http_status":200,"verdict":"reachable","curl_err":"","probe":"rust-probes/probe"}
+{"ts":"2026-12-30T03:55:17Z","url":"https://api.github.com/repos/nonexistent-zz/none-zz","http_status":404,"verdict":"absent","curl_err":"","probe":"rust-probes/probe"}
+{"ts":"2026-12-30T03:55:18Z","url":"https://api.github.com/repos/MaxLananas/jarvis","http_status":200,"verdict":"reachable","curl_err":"","probe":"rust-probes/probe"}
