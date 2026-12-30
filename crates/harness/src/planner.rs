@@ -21,6 +21,8 @@ use crate::provider::{
     complete_json, elapsed_ms, CompletionRequest, CostLedger, LlmProvider, Message,
     ModelRouter, TaskKind,
 };
+use crate::store::{idempotency_key, RunStore};
+use std::sync::atomic::AtomicU64;
 use crate::tools::{Registry, ToolCall};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -323,10 +325,20 @@ pub struct Executor {
     pub clock: Arc<dyn Clock>,
     verifiers: BTreeMap<String, NamedVerifier>,
     state_path: Option<PathBuf>,
+    /// Durable store (crash resume, leases, idempotent tool calls).
+    pub store: Option<Arc<dyn RunStore>>,
+    lease_ms: i64,
+    lease_takeover: bool,
+    owner: String,
+    /// Named checkpoints for diagnostics/tests (e.g. crash simulation).
+    checkpoint: Option<Arc<dyn Fn(&str) + Send + Sync>>,
 }
+
+static EXECUTOR_SEQ: AtomicU64 = AtomicU64::new(0);
 
 impl Executor {
     pub fn new(registry: Registry, journal: Arc<Journal>, clock: Arc<dyn Clock>) -> Executor {
+        let seq = EXECUTOR_SEQ.fetch_add(1, Ordering::SeqCst);
         Executor {
             registry,
             provider: None,
@@ -336,6 +348,57 @@ impl Executor {
             clock,
             verifiers: BTreeMap::new(),
             state_path: None,
+            store: None,
+            lease_ms: 120_000,
+            lease_takeover: false,
+            owner: format!("exec-{}-{seq}", std::process::id()),
+            checkpoint: None,
+        }
+    }
+
+    pub fn with_store(mut self, store: Arc<dyn RunStore>) -> Executor {
+        self.store = Some(store);
+        self
+    }
+
+    /// Step lease duration; `takeover` allows resuming steps whose lease
+    /// is still fresh (the UI resume action — the previous owner is gone).
+    pub fn with_lease(mut self, lease_ms: i64, takeover: bool) -> Executor {
+        self.lease_ms = lease_ms.max(1);
+        self.lease_takeover = takeover;
+        self
+    }
+
+    /// Observe named checkpoints (`after_tool_result`, `step_finished`).
+    /// Production uses: metrics. Tests use it to kill the run mid-step.
+    pub fn with_checkpoint(mut self, hook: Arc<dyn Fn(&str) + Send + Sync>) -> Executor {
+        self.checkpoint = Some(hook);
+        self
+    }
+
+    fn fire_checkpoint(&self, name: &str) {
+        if let Some(h) = &self.checkpoint {
+            h(name);
+        }
+    }
+
+    fn heartbeat(&self, run_id: &str, step_id: &str) {
+        if let Some(store) = &self.store {
+            let now = self.clock.now_ms();
+            let _ = store.heartbeat(run_id, step_id, &self.owner, now + self.lease_ms, now);
+        }
+    }
+
+    fn store_finish_step(&self, run_id: &str, step: &StepState) {
+        if let Some(store) = &self.store {
+            let status = match step.status {
+                StepStatus::Done => "done",
+                StepStatus::Failed => "failed",
+                StepStatus::Interrupted => "interrupted",
+                StepStatus::Pending => "pending",
+                StepStatus::Running => "running",
+            };
+            let _ = store.finish_step(run_id, &step.id, status, &step.last_detail, step.output.as_ref(), self.clock.now_ms());
         }
     }
 
@@ -356,7 +419,69 @@ impl Executor {
         self
     }
 
+    /// Execute a tool call, honoring the store's completed results:
+    /// a call whose idempotency key already completed (previous process,
+    /// crashed after the side effect) returns the recorded output and
+    /// the tool does NOT run again.
+    fn execute_tool_deduped(
+        &self,
+        call: &ToolCall,
+        step: &Step,
+        attempt: usize,
+        root: &Path,
+        run_id: &str,
+        cancel: &Arc<AtomicBool>,
+    ) -> crate::tools::ToolOutcome {
+        use crate::tools::ToolOutcome;
+        let idem = idempotency_key(run_id, &step.id, attempt, &call.name, &call.args);
+        if let Some(store) = &self.store {
+            if let Ok(Some(recorded)) = store.completed_tool_result(&idem) {
+                self.journal.record(JournalEvent::ToolCall {
+                    run_id: run_id.to_string(),
+                    call_id: call.id.clone(),
+                    tool: call.name.clone(),
+                    args: call.args.clone(),
+                    ts: self.clock.now_ms(),
+                });
+                self.journal.record(JournalEvent::ToolResult {
+                    run_id: run_id.to_string(),
+                    call_id: call.id.clone(),
+                    tool: call.name.clone(),
+                    ok: true,
+                    output: recorded.clone(),
+                    ms: 0,
+                    ts: self.clock.now_ms(),
+                });
+                return ToolOutcome {
+                    call_id: call.id.clone(),
+                    tool: call.name.clone(),
+                    ok: true,
+                    output: recorded,
+                    error: None,
+                    ms: 0,
+                };
+            }
+            let _ = store.record_tool_started(&idem, run_id, &call.id, &step.id, &call.name, &call.args, self.clock.now_ms());
+        }
+        let outcome = self.registry.call(call, root, run_id, None, cancel);
+        if let Some(store) = &self.store {
+            let _ = store.record_tool_finished(
+                &idem,
+                outcome.ok,
+                Some(&outcome.output),
+                outcome.error.as_deref(),
+                outcome.ms,
+                self.clock.now_ms(),
+            );
+        }
+        self.fire_checkpoint("after_tool_result");
+        outcome
+    }
+
     fn save_state(&self, state: &RunState) {
+        if let Some(store) = &self.store {
+            let _ = store.save_state(state, self.clock.now_ms());
+        }
         let Some(path) = &self.state_path else { return };
         let Ok(text) = serde_json::to_string_pretty(state) else { return };
         let tmp = path.with_extension("tmp");
@@ -433,6 +558,18 @@ impl Executor {
         root: &Path,
     ) -> RunReport {
         let started = self.clock.now_ms();
+        if let Some(store) = &self.store {
+            let _ = store.init_run(run_id, &plan.goal, started);
+        }
+        let resumed_from_store = resume_state.is_none()
+            && self.store.as_ref().map(|st| st.load_state(run_id).ok().flatten()).unwrap_or(None).is_some();
+        let resume_state = match resume_state {
+            Some(s) => Some(s),
+            None => self
+                .store
+                .as_ref()
+                .and_then(|st| st.load_state(run_id).ok().flatten()),
+        };
         let mut state = match resume_state {
             Some(s) => s,
             None => RunState {
@@ -459,6 +596,46 @@ impl Executor {
         };
         if state.context.turns.is_empty() && !state.goal.is_empty() {
             state.context.add_turn(format!("Goal: {}", state.goal));
+        }
+        // Lease gate + interrupted-attempt normalization (store resumes):
+        // a step left RUNNING by a dead process is re-run as the SAME
+        // attempt number (its tool calls dedupe by idempotency key); a
+        // step leased fresh by another live owner is never stolen unless
+        // this executor was built with takeover (explicit UI resume).
+        if resumed_from_store {
+            if let Some(store) = &self.store {
+                for step_state in &state.steps {
+                    if step_state.status == StepStatus::Running {
+                        if let Ok(Some((owner, until))) = store.step_lease(run_id, &step_state.id) {
+                            if owner != self.owner && until > self.clock.now_ms() && !self.lease_takeover {
+                                self.journal.record(JournalEvent::RunFinished {
+                                    run_id: run_id.to_string(),
+                                    ok: false,
+                                    detail: format!("step {} is leased by {owner} until {until}", step_state.id),
+                                    ts: self.clock.now_ms(),
+                                });
+                                return RunReport {
+                                    run_id: run_id.to_string(),
+                                    ok: false,
+                                    detail: format!("step {} leased by another runtime ({owner})", step_state.id),
+                                    steps: state.steps.clone(),
+                                    tokens_used: state.tokens_used,
+                                    cost_millicents: state.cost_millicents,
+                                    ms: elapsed_ms(self.clock.as_ref(), started),
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+            for step_state in &mut state.steps {
+                if step_state.status == StepStatus::Running {
+                    if step_state.attempts > 0 {
+                        step_state.attempts -= 1;
+                    }
+                    step_state.status = StepStatus::Pending;
+                }
+            }
         }
         self.journal.record(JournalEvent::RunStarted {
             run_id: run_id.to_string(),
@@ -492,6 +669,10 @@ impl Executor {
                 state.steps[idx].status = StepStatus::Running;
                 state.steps[idx].attempts += 1;
                 state.executions += 1;
+                if let Some(store) = &self.store {
+                    let now = self.clock.now_ms();
+                    let _ = store.begin_step(run_id, &step.id, idx, &step.title, state.steps[idx].attempts, &self.owner, now + self.lease_ms, now);
+                }
                 self.save_state(&state);
 
                 if let Some(skill) = &step.skill {
@@ -518,7 +699,7 @@ impl Executor {
                         tools: vec![],
                         json_schema: None,
                         max_tokens: None,
-                        cancel: None,
+                        cancel: Some(cancel.clone()),
                     };
                     if state.steps[idx].attempts > 1 && !state.steps[idx].last_detail.is_empty() {
                         req.messages.push(Message::user(format!(
@@ -529,12 +710,17 @@ impl Executor {
                     if let Some(router) = &self.router {
                         router.apply(&mut req, TaskKind::Main);
                     }
+                    self.heartbeat(run_id, &step.id);
                     match provider.complete(&req, &mut |_| {}) {
                         Ok(resp) => {
                             state.tokens_used += resp.input_tokens + resp.output_tokens;
                             if let Some(ledger) = &self.ledger {
                                 ledger.record(run_id, &resp);
                                 state.cost_millicents = ledger.usage(run_id).cost_millicents;
+                                if let Some(store) = &self.store {
+                                    let (cost, estimated) = ledger.estimate_cost(&resp.model, resp.input_tokens, resp.output_tokens);
+                                    let _ = store.record_usage(run_id, &resp.model, resp.input_tokens, resp.output_tokens, cost, estimated, self.clock.now_ms());
+                                }
                             }
                             last_text = Some(resp.text.clone());
                             state.steps[idx].output = Some(json!({"text": resp.text}));
@@ -551,7 +737,8 @@ impl Executor {
                         if call.id.is_empty() {
                             call.id = format!("{}-{}", step.id, state.steps[idx].attempts);
                         }
-                        let outcome = self.registry.call(&call, root, run_id, None, cancel);
+                        self.heartbeat(run_id, &step.id);
+                        let outcome = self.execute_tool_deduped(&call, step, state.steps[idx].attempts, root, run_id, cancel);
                         if outcome.ok {
                             last_output = Some(outcome.output.clone());
                             state.steps[idx].output = Some(outcome.output.clone());
@@ -601,12 +788,15 @@ impl Executor {
                         state.steps[idx].status = StepStatus::Failed;
                         detail = format!("step {} failed: {err}", step.id);
                         ok = false;
+                        self.store_finish_step(run_id, &state.steps[idx].clone());
                         self.save_state(&state);
                         break 'steps;
                     }
                 } else if verified_ok {
                     state.steps[idx].status = StepStatus::Done;
                     state.steps[idx].last_detail = "verified".into();
+                    self.fire_checkpoint("step_finished");
+                    self.store_finish_step(run_id, &state.steps[idx].clone());
                     self.save_state(&state);
                     break;
                 } else {
@@ -615,6 +805,7 @@ impl Executor {
                         state.steps[idx].status = StepStatus::Failed;
                         detail = format!("step {} could not be verified after {} attempt(s)", step.id, max_attempts);
                         ok = false;
+                        self.store_finish_step(run_id, &state.steps[idx].clone());
                         self.save_state(&state);
                         break 'steps;
                     }
@@ -636,6 +827,9 @@ impl Executor {
 
         if ok {
             state.finished = true;
+        }
+        if let Some(store) = &self.store {
+            let _ = store.set_run_status(run_id, if ok { "done" } else { "failed" }, &detail, self.clock.now_ms());
         }
         self.save_state(&state);
         self.journal.record(JournalEvent::RunFinished {
@@ -863,5 +1057,81 @@ mod tests {
         assert_eq!(plan.steps[0].tool.as_ref().unwrap().id, "a-call");
         assert_eq!(plan.steps[0].max_attempts, 2);
         assert_eq!(p.requests()[0].model, "big");
+    }
+
+    #[test]
+    fn crash_mid_step_resumes_without_duplicating_side_effects() {
+        use crate::store::SqliteRunStore;
+
+        struct AppendLine;
+        impl Tool for AppendLine {
+            fn name(&self) -> &str { "append_line" }
+            fn description(&self) -> &str { "Append one line to a file in the workspace." }
+            fn parameters(&self) -> Value {
+                json!({"type": "object", "properties": {"path": {"type": "string"}, "text": {"type": "string"}}, "required": ["path", "text"], "additionalProperties": false})
+            }
+            fn risk(&self) -> crate::tools::Risk { crate::tools::Risk::Medium }
+            fn run(&self, args: &Value, ctx: &ToolCtx) -> Result<Value, String> {
+                let path = ctx.root.join(args["path"].as_str().ok_or("path?")?);
+                let prev = std::fs::read_to_string(&path).unwrap_or_default();
+                let next = format!("{prev}{}\n", args["text"].as_str().ok_or("text?")?);
+                std::fs::write(&path, &next).map_err(|e| e.to_string())?;
+                Ok(json!({"lines": next.lines().count()}))
+            }
+        }
+
+        let (dir, journal) = setup();
+        let db_path = dir.join("harness.sqlite");
+        let plan = Plan {
+            goal: "append once".into(),
+            steps: vec![Step {
+                id: "s1".into(),
+                title: "append".into(),
+                tool: Some(ToolCall { id: "c1".into(), name: "append_line".into(), args: json!({"path": "log.txt", "text": "effect"}) }),
+                prompt: None,
+                verify: Some(VerifySpec::FileContains { path: "log.txt".into(), needle: "effect".into() }),
+                max_attempts: 2,
+                skill: None,
+            }],
+        };
+        let make_executor = |takeover: bool, crash: bool| {
+            let mut reg = builtin_registry(&dir).unwrap();
+            reg.register(Arc::new(AppendLine)).unwrap();
+            let store = Arc::new(SqliteRunStore::open(&db_path).unwrap());
+            let mut ex = Executor::new(reg, journal.clone(), Arc::new(FakeClock::new(1_000)))
+                .with_store(store)
+                .with_lease(60_000, takeover);
+            if crash {
+                let armed = Arc::new(AtomicBool::new(true));
+                ex = ex.with_checkpoint(Arc::new(move |point: &str| {
+                    if point == "after_tool_result" && armed.swap(false, Ordering::SeqCst) {
+                        panic!("simulated process death after tool side effect");
+                    }
+                }));
+            }
+            ex
+        };
+
+        // First process: dies right after the tool's side effect landed.
+        let ex1 = make_executor(false, true);
+        let plan1 = plan.clone();
+        let dir1 = dir.clone();
+        let handle = std::thread::spawn(move || {
+            let cancel = Arc::new(AtomicBool::new(false));
+            ex1.run(&plan1, "crash-run", &Budget::default(), &cancel, None, &dir1)
+        });
+        assert!(handle.join().is_err(), "the runtime thread must die at the crash point");
+        assert_eq!(std::fs::read_to_string(dir.join("log.txt")).unwrap().lines().count(), 1);
+
+        // Second process: fresh executor, same DB, explicit takeover.
+        // The completed tool call must replay from the store, NOT re-run.
+        let ex2 = make_executor(true, false);
+        let cancel = Arc::new(AtomicBool::new(false));
+        let report = ex2.run(&plan, "crash-run", &Budget::default(), &cancel, None, &dir);
+        assert!(report.ok, "{}", report.detail);
+        let content = std::fs::read_to_string(dir.join("log.txt")).unwrap();
+        assert_eq!(content.lines().count(), 1, "side effect duplicated after resume: {content:?}");
+        assert_eq!(report.steps[0].status, StepStatus::Done);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

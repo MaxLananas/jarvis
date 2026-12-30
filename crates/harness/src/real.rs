@@ -89,7 +89,7 @@ fn is_cancelled(req: &CompletionRequest) -> bool {
 fn stream_sse_lines<R: std::io::Read>(
     reader: R,
     req: &CompletionRequest,
-    mut on_event: &mut dyn FnMut(&str),
+    on_event: &mut dyn FnMut(&str),
 ) -> Result<(), ProviderError> {
     let mut lines = BufReader::new(reader).lines();
     loop {

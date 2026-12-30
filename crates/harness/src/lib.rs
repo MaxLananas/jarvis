@@ -37,5 +37,6 @@ pub mod real;
 pub mod secrets;
 pub mod schema;
 pub mod skills;
+pub mod store;
 pub mod team;
 pub mod tools;

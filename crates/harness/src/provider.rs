@@ -608,8 +608,8 @@ impl CostLedger {
         let raw: BTreeMap<String, Value> =
             serde_json::from_str(text).map_err(|e| format!("price table JSON: {e}"))?;
         for (model, v) in &raw {
-            let inp = v.get("input").and_then(Value::as_i64).ok_or_else(|| format!("price for {model}: missing integer "input""))?;
-            let out = v.get("output").and_then(Value::as_i64).ok_or_else(|| format!("price for {model}: missing integer "output""))?;
+            let inp = v.get("input").and_then(Value::as_i64).ok_or_else(|| format!("price for {model}: missing integer input"))?;
+            let out = v.get("output").and_then(Value::as_i64).ok_or_else(|| format!("price for {model}: missing integer output"))?;
             self.prices.insert(model.clone(), ModelPrice { input_millicents_per_1m: inp, output_millicents_per_1m: out });
         }
         Ok(self)
@@ -1047,7 +1047,7 @@ mod tests {
         let p = FakeProvider::new(vec![CompletionResponse::text_only("nope", "m"); 3]);
         let mut r = req("m");
         let err = complete_json(&p, &mut r, &schema, 2).unwrap_err();
-        assert!(err.contains("repair"), "{err}");
+        assert!(err.to_string().contains("repair"), "{err}");
         assert_eq!(p.call_count(), 3);
     }
 

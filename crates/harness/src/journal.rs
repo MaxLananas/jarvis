@@ -91,11 +91,41 @@ impl JournalEvent {
 pub struct Journal {
     path: Option<String>,
     events: Mutex<Vec<JournalEvent>>,
+    secrets: Mutex<Vec<String>>,
+    hook: Mutex<Option<std::sync::Arc<dyn Fn(&JournalEvent) + Send + Sync>>>,
+}
+
+fn empty_journal_bits() -> (Mutex<Vec<String>>, Mutex<Option<std::sync::Arc<dyn Fn(&JournalEvent) + Send + Sync>>>) {
+    (Mutex::new(Vec::new()), Mutex::new(None))
 }
 
 impl Journal {
     pub fn in_memory() -> Journal {
-        Journal { path: None, events: Mutex::new(Vec::new()) }
+        let (secrets, hook) = empty_journal_bits();
+        Journal { path: None, events: Mutex::new(Vec::new()), secrets, hook }
+    }
+
+    /// Register a secret value that must never be persisted. Every event
+    /// is scrubbed (exact value + generic shapes) before it is stored,
+    /// written to the JSONL file, or handed to the hook.
+    pub fn register_secret(&self, secret: impl Into<String>) {
+        let secret = secret.into();
+        if secret.len() >= 6 {
+            self.secrets.lock().expect("journal secrets poisoned").push(secret);
+        }
+    }
+
+    /// Observe every recorded event as it happens (the desktop bridge
+    /// forwards these to the UI and mirrors them into the event store).
+    pub fn set_hook(&self, hook: std::sync::Arc<dyn Fn(&JournalEvent) + Send + Sync>) {
+        *self.hook.lock().expect("journal hook poisoned") = Some(hook);
+    }
+
+    fn scrub(&self, event: &JournalEvent) -> JournalEvent {
+        let known = self.secrets.lock().expect("journal secrets poisoned").clone();
+        let mut value = serde_json::to_value(event).unwrap_or(Value::Null);
+        crate::secrets::redact_value(&mut value, &known);
+        serde_json::from_value(value).unwrap_or_else(|_| event.clone())
     }
 
     /// Open (creating if needed) the JSONL file at `path`. Existing events
@@ -114,19 +144,27 @@ impl Journal {
                 events.push(ev);
             }
         }
+        let (secrets, hook) = empty_journal_bits();
         Ok(Journal {
             path: Some(path.to_string_lossy().to_string()),
             events: Mutex::new(events),
+            secrets,
+            hook,
         })
     }
 
     pub fn record(&self, event: JournalEvent) {
+        let event = self.scrub(&event);
         self.events.lock().expect("journal poisoned").push(event.clone());
         if let Some(path) = &self.path {
             if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
                 let _ = writeln!(f, "{}", serde_json::to_string(&event).unwrap_or_default());
                 let _ = f.flush();
             }
+        }
+        let hook = self.hook.lock().expect("journal hook poisoned").clone();
+        if let Some(hook) = hook {
+            hook(&event);
         }
     }
 
@@ -202,5 +240,32 @@ mod tests {
         std::fs::write(&path, "not json\n").unwrap();
         assert!(Journal::open(&path).is_err());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn secrets_are_scrubbed_before_journaling() {
+        use crate::secrets::Secret;
+        let j = Journal::in_memory();
+        j.register_secret("sk-ant-api03-secretsecret");
+        let mut seen = Vec::new();
+        let seen2 = std::sync::Arc::new(std::sync::Mutex::new(&mut seen));
+        let seen3 = seen2.clone();
+        j.set_hook(std::sync::Arc::new(move |ev| {
+            seen3.lock().unwrap().push(format!("{ev:?}"));
+       ))));
+        j.record(JournalEvent::ToolCall {
+            run_id: "r".into(),
+            call_id: "c".into(),
+            tool: "http".into(),
+            args: serde_json::json!({"auth": "Bearer abcdefghijklmnop", "key": "sk-ant-api03-secretsecret"}),
+            ts: 1,
+        });
+        let stored = format!("{:?}", j.events());
+        assert!(!stored.contains("abcdefghijklmnop"), "{stored}");
+        assert!(!stored.contains("secretsecret"), "{stored}");
+        let hooked = seen2.lock().unwrap().join(" ");
+        assert!(!hooked.contains("secretsecret"), "{hooked}");
+        // The Secret type itself never prints.
+        assert_eq!(format!("{}", Secret::new("sk-ant-api03-secretsecret")), "***");
     }
 }
