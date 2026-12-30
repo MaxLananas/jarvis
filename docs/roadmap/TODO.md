@@ -134,6 +134,12 @@
 | I03 | Suivre les évolutions ACP v2 (Preview 2026-11-20) et MXC GA | Protocoles encore en mouvement ([classicdba](https://classicdba.com/generative-ai/agent-client-protocol-in-october-2026-what-acp-stabilized-what-v2-draft-adds-and-how-it-differs-from-mcp), 2026-10-21 ; [IT-Connect](https://www.it-connect.tech/microsoft-ignite-2026-ai-agents-are-coming-to-windows-pcs/), 2026-12-08) | — | 0,5 h/sem | Note de veille datée à chaque changement de spec ou de GA |
 | I04 | Vérifier chaque semaine les 61 `free_apis` et retirer les morts | Débits et anonymat changent sans préavis ([`awesome-free-llm-apis`](https://github.com/amardeeplakshkar/awesome-free-llm-apis), 2026-12-26) | C01, C07 | 0,5 h/sem | `last_verified` mis à jour ; 0 entrée >7 jours sans probe |
 
+## J. Dettes techniques (sécurité & dépendances)
+
+| ID | Titre | Pourquoi | Dépendances | Taille | Critère de fini vérifiable |
+|---|---|---|---|---|---|
+| J01 | Migrer `chrono` et `chrono-tz` vers `jiff` | RUSTSEC-2026-0543 et RUSTSEC-2026-0555 (informations « unmaintained », 2026-11-17, aucune version corrigée) ; ignorés explicitement dans `.cargo/audit.toml` et `deny.toml` en attendant | — | 3 h | `cargo tree -i chrono` vide, entrées d'ignore retirées, tests de fuseaux/notes/tâches verts |
+
 ---
 
 ## Compteurs

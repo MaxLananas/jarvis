@@ -1,7 +1,12 @@
 # Supply-chain policy enforced by `cargo deny check` in .github/workflows/security.yml.
 [advisories]
 version = 2
-ignore = []
+# Informational "unmaintained" notices (no vulnerability, no patched version). Migration to jiff is
+# tracked in docs/roadmap/TODO.md; vulnerabilities and yanked crates stay denied.
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained (informational); migration vers jiff planifiee" },
+    { id = "RUSTSEC-2026-0555", reason = "chrono-tz unmaintained (informational); migration vers jiff planifiee" },
+]
 
 [licenses]
 version = 2
