@@ -2364,9 +2364,16 @@ pub fn bisect(state: &Arc<AppState>, good: &str, bad: &str, command: &str) -> Re
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
-    let bat = std::env::temp_dir().join(format!("jarvis-bisect-check-{stamp}.bat"));
-    std::fs::write(&bat, format!("@echo off\r\n{command}\r\nexit /b %errorlevel%\r\n"))
-        .map_err(|e| format!("bisect: impossible d'écrire le checker: {e}"))?;
+    let bat = std::env::temp_dir().join(if cfg!(windows) {
+        format!("jarvis-bisect-check-{stamp}.bat")
+    } else {
+        format!("jarvis-bisect-check-{stamp}.sh")
+    });
+    #[cfg(windows)]
+    let body = format!("@echo off\r\n{command}\r\nexit /b %errorlevel%\r\n");
+    #[cfg(not(windows))]
+    let body = format!("#!/bin/sh\n{command}\nexit $?\n");
+    std::fs::write(&bat, body).map_err(|e| format!("bisect: impossible d'écrire le checker: {e}"))?;
     let wt = std::env::temp_dir().join(format!("jarvis-bisect-wt-{stamp}"));
     let wt_arg = wt.to_string_lossy().to_string();
 
@@ -2404,11 +2411,14 @@ pub fn bisect(state: &Arc<AppState>, good: &str, bad: &str, command: &str) -> Re
             }
             let hash = &commits[mid as usize];
             run_git(wt, &["checkout", "-q", hash]).map_err(|e| format!("bisect: checkout {hash}: {e}"))?;
-            let out = std::process::Command::new("cmd.exe")
+            #[cfg(windows)]
+            let launched = std::process::Command::new("cmd.exe")
                 .args(["/c", &bat.to_string_lossy()])
                 .current_dir(wt)
-                .output()
-                .map_err(|e| format!("bisect: lancement du checker: {e}"))?;
+                .output();
+            #[cfg(not(windows))]
+            let launched = std::process::Command::new("sh").arg(bat).current_dir(wt).output();
+            let out = launched.map_err(|e| format!("bisect: lancement du checker: {e}"))?;
             probes += 1;
             done.insert(mid);
             let code = out.status.code().unwrap_or(-1) as i64;
