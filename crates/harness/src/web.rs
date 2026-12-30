@@ -234,6 +234,7 @@ fn decode_entities(text: &str) -> String {
             }
         }
     }
+    out.push_str(rest);
     out
 }
 
@@ -276,5 +277,8 @@ mod tests {
     #[test]
     fn entity_decoding_handles_numeric_and_unknown() {
         assert_eq!(decode_entities("&#x41;&#66; &unknown; &amp;"), "AB &unknown; &");
+        // No entity at all: the whole text must survive (regression).
+        assert_eq!(decode_entities("My Page"), "My Page");
+        assert_eq!(decode_entities("unclosed bold"), "unclosed bold");
     }
 }
