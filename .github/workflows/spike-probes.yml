@@ -1,0 +1,40 @@
+name: spike-probes
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "spikes/rust-probes/**"
+      - ".github/workflows/spike-probes.yml"
+  pull_request:
+    paths:
+      - "spikes/rust-probes/**"
+
+permissions:
+  contents: read
+
+jobs:
+  rust-probes:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spikes/rust-probes
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustc --version
+          cargo --version
+      - name: Unit tests (lib)
+        run: cargo test --lib --locked || cargo test --lib
+      - name: Build release binaries
+        run: cargo build --release
+      - name: Real dedup over candidate keys
+        run: ./target/release/dedup ../r2/logs/gh_full_names.txt || echo "keys file absent in CI checkout (logs are not versioned)"
+      - name: Real HTTP status probes (keyless public endpoints)
+        run: |
+          printf '%s\n' https://api.github.com/rate_limit https://registry.npmjs.org/-/ping https://pypi.org/pypi/requests/json https://api.github.com/repos/nonexistent-zz/none-zz | ./target/release/probe | tee probe-ci.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-probes-output
+          path: spikes/rust-probes/probe-ci.jsonl

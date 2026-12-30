@@ -9,5 +9,5 @@
 # section [env] pour se passer de vcvars64.bat. Le build Rust seul passe, mais toute dépendance contenant du C
 # ou du C++ (ring, vswhom-sys) casse alors avec un code 2 de cl.exe sans message, y compris sous vcvars64. Pour
 # un build complet à froid, `vcvars64.bat && cargo …` reste la recette sûre.
-[target.x86_64-pc-windows-msvc]
-linker = 'C:\Users\MAXENCE\.rustup\toolchains\stable-x86_64-pc-windows-msvc\lib\rustlib\x86_64-pc-windows-msvc\bin\rust-lld.exe'
+# [target.x86_64-pc-windows-msvc]
+# linker = 'rust-lld.exe'  # Set CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER in env if using rust-lld locally.

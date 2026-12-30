@@ -100,3 +100,125 @@ mod tests {
         assert!(Request::parse(format!("{{\"action\":\"text\",\"text\":\"{}\"}}", "a".repeat(257)).as_bytes()).is_err());
     }
 }
+
+/// Computer Use API surface (perception, batched actions, journal, safety, trajectories, evals).
+pub mod computer_use_api {
+    use proxtrace_platform::computer_use::{
+        run_eval_suite, ActionTarget, DesktopBackend, ExecutionContext,
+        PerceptionOptions, PlannedAction,
+    };
+    #[cfg(not(windows))]
+    use proxtrace_platform::computer_use::MockDesktopBackend;
+    use serde_json::{json, Value};
+    use std::sync::atomic::Ordering;
+
+    pub struct ComputerUseState {
+        pub backend: Box<dyn DesktopBackend>,
+        pub ctx: ExecutionContext,
+    }
+
+    impl Default for ComputerUseState {
+        fn default() -> Self {
+            #[cfg(windows)]
+            let backend: Box<dyn DesktopBackend> =
+                Box::new(proxtrace_platform::computer_use::WindowsDesktopBackend);
+            #[cfg(not(windows))]
+            let backend: Box<dyn DesktopBackend> = Box::new(MockDesktopBackend::default());
+            Self {
+                backend,
+                ctx: ExecutionContext::default(),
+            }
+        }
+    }
+
+    pub fn perception_json(state: &ComputerUseState) -> Result<Value, String> {
+        let snap = state.backend.perceive(&PerceptionOptions::full())?;
+        Ok(json!({
+            "timestamp_ms": snap.timestamp_ms,
+            "screen_width": snap.screen_width,
+            "screen_height": snap.screen_height,
+            "windows": snap.windows.iter().map(|w| json!({
+                "id": w.id, "title": w.title, "pid": w.pid, "active": w.active, "bounds": w.bounds, "dpi": w.dpi
+            })).collect::<Vec<_>>(),
+            "ocr_regions": snap.ocr_regions.iter().map(|r| json!({
+                "text": r.text, "bounds": r.bounds, "confidence": r.confidence
+            })).collect::<Vec<_>>(),
+            "clipboard": snap.clipboard,
+            "notifications": snap.notifications.iter().map(|n| json!({
+                "app": n.app, "title": n.title, "body": n.body, "timestamp_ms": n.timestamp_ms
+            })).collect::<Vec<_>>(),
+            "llm_context": snap.to_llm_context(),
+            "latency_ms": snap.latency_ms,
+        }))
+    }
+
+    pub fn batch_json(state: &ComputerUseState, body: &[u8]) -> Result<Value, String> {
+        let v: Value = serde_json::from_slice(body).map_err(|_| "invalid JSON".to_string())?;
+        let items = v
+            .get("actions")
+            .and_then(Value::as_array)
+            .ok_or_else(|| "actions array required".to_string())?;
+        let mut batch = Vec::with_capacity(items.len());
+        for item in items {
+            let req = super::Request::parse(item.to_string().as_bytes()).map_err(|e| e.to_string())?;
+            let justification = item
+                .get("justification")
+                .and_then(Value::as_str)
+                .unwrap_or("batched desktop action")
+                .to_string();
+            let destructive = item.get("destructive").and_then(Value::as_bool).unwrap_or(false);
+            let target = item.get("uia_runtime_id").and_then(Value::as_array).map(|arr| {
+                ActionTarget::UiaElement {
+                    window_id: item.get("window").and_then(Value::as_u64).unwrap_or(0),
+                    runtime_id: arr.iter().filter_map(|x| x.as_i64().map(|n| n as i32)).collect(),
+                }
+            });
+            batch.push(PlannedAction {
+                action: req.action,
+                target,
+                justification,
+                destructive,
+            });
+        }
+        let rep = state.backend.execute_batch(&batch, &state.ctx)?;
+        Ok(json!({
+            "executed": rep.executed,
+            "skipped_demo": rep.skipped_demo,
+            "queued_confirmations": rep.queued_confirmations,
+            "stopped": rep.stopped,
+            "total_latency_ms": rep.total_latency_ms,
+        }))
+    }
+
+    pub fn stop_json(state: &ComputerUseState) -> Value {
+        state.ctx.stop_flag.store(true, Ordering::SeqCst);
+        json!({ "stopped": true })
+    }
+
+    pub fn journal_json(state: &ComputerUseState) -> Value {
+        let entries = state.ctx.journal.snapshot();
+        json!({
+            "entries": entries.iter().map(|e| json!({
+                "seq": e.seq,
+                "timestamp_ms": e.timestamp_ms,
+                "action": e.action_desc,
+                "justification": e.justification,
+                "destructive": e.destructive,
+                "status": format!("{:?}", e.status),
+            })).collect::<Vec<_>>()
+        })
+    }
+
+    pub fn evals_json() -> Value {
+        let m = run_eval_suite();
+        json!({
+            "tasks_total": m.tasks_total,
+            "uia_grounding_hits": m.uia_grounding_hits,
+            "pixel_grounding_hits": m.pixel_grounding_hits,
+            "uia_accuracy": m.uia_accuracy,
+            "pixel_accuracy": m.pixel_accuracy,
+            "avg_latency_ms": m.avg_latency_ms,
+        })
+    }
+}
+

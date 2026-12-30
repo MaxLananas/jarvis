@@ -44,6 +44,9 @@ proxtrace-core = { path = "../core" }
 proxtrace-platform = { path = "../platform" }
 proxtrace-server = { path = "../server" }
 proxtrace-tunnel = { path = "../tunnel" }
+# The autonomous-agent harness core (pure sync, no platform code): tools,
+# providers, planner, skills, team, evals. Desktop wiring plugs into it.
+proxtrace-harness = { path = "../harness" }
 
 [dev-dependencies]
 ed25519-dalek = "2"

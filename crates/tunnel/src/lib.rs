@@ -13,6 +13,9 @@
 //! process to be tested.
 
 pub mod address;
+pub mod health;
+pub mod metrics;
+pub mod transport;
 pub mod spawn;
 pub mod supervisor;
 pub mod verify;

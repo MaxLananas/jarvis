@@ -468,6 +468,22 @@ pub fn ensure_schema(conn: &Connection) -> Result<(), String> {
         "failure_sig_count",
         "ALTER TABLE night_queue ADD COLUMN failure_sig_count INTEGER NOT NULL DEFAULT 0",
     );
+    // Dream proposals (additive; rollback = DROP TABLE dream_proposals). Nothing touches graph
+    // state from here until a human decides: see `decide_dream_proposal`.
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS dream_proposals(
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            target TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at INTEGER NOT NULL,
+            decided_at INTEGER,
+            UNIQUE(kind, target)
+        );
+        CREATE INDEX IF NOT EXISTS dream_proposals_status ON dream_proposals(status);",
+    )
+    .map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -2268,7 +2284,9 @@ fn could_replace(a: &Rel, b: &Rel) -> bool {
 }
 
 /// Close (never delete) the older of two contradictory, overlapping, replaceable edges.
-pub fn resolve_graph_contradictions(conn: &Connection) -> Result<u32, String> {
+/// Propose (never apply) closing the older edge of every contradicting pair. Returns the number of
+/// NEW proposals; graph_relations is not modified here (sacred rule: human validation first).
+pub fn propose_graph_contradictions(conn: &Connection) -> Result<u32, String> {
     // The graph module creates `graph_relations` lazily; never assume it exists here.
     let _ = conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS graph_relations(
@@ -2313,21 +2331,18 @@ pub fn resolve_graph_contradictions(conn: &Connection) -> Result<u32, String> {
             continue; // exact duplicate, not a contradiction
         }
         // Shared endpoint + same relation are guaranteed by construction (the #1728
-        // unrelated-fact guard); close the older edge, never delete.
-        let (older_id, newer_valid) = if a.valid_at <= b.valid_at {
-            (a.id.clone(), b.valid_at)
-        } else {
-            (b.id.clone(), a.valid_at)
-        };
-        if conn
+        // unrelated-fact guard). Proposal: close the older edge at the newer fact's valid_at.
+        let (older, newer) = if a.valid_at <= b.valid_at { (a, b) } else { (b, a) };
+        let payload = json!({ "older_id": older.id, "newer_id": newer.id, "close_at": newer.valid_at });
+        let target = format!("{}>{}", older.id, newer.id);
+        let inserted = conn
             .execute(
-                "UPDATE graph_relations SET invalid_at=?1 WHERE id=?2",
-                params![newer_valid, older_id],
+                "INSERT OR IGNORE INTO dream_proposals(id, kind, target, payload, status, created_at)
+                 VALUES(?1, 'graph_contradiction', ?2, ?3, 'pending', ?4)",
+                params![new_id("dp"), target, payload.to_string(), now()],
             )
-            .is_ok()
-        {
-            resolved += 1;
-        }
+            .map_err(|e| e.to_string())?;
+        resolved += inserted as u32;
     }
     Ok(resolved)
 }
@@ -2354,22 +2369,27 @@ pub fn detect_duplicate_memories(conn: &Connection) -> Result<u32, String> {
     Ok(dupes)
 }
 
-/// One deterministic dreaming pass: fix the graph, report memory dupes. Returns a short report.
+/// One deterministic dreaming pass: propose graph fixes, report memory dupes. Proposals wait for a
+/// human decision (`decide_dream_proposal`); nothing is applied here.
 pub fn consolidate_memory(state: &Arc<AppState>) -> Result<Value, String> {
     let conn = state.store.lock();
     ensure_schema(&conn)?;
-    let closed = resolve_graph_contradictions(&conn)?;
+    let proposed = propose_graph_contradictions(&conn)?;
     let dupes = detect_duplicate_memories(&conn)?;
+    let pending: i64 = conn
+        .query_row("SELECT COUNT(*) FROM dream_proposals WHERE status='pending'", [], |r| r.get(0))
+        .unwrap_or(0);
     let report = json!({
-        "edges_closed": closed,
+        "proposed_new": proposed,
+        "pending_proposals": pending,
         "duplicate_memories": dupes,
         "at": now(),
-        "note": "contradictory facts are closed (invalid_at), never deleted; duplicates are reported, never removed",
+        "note": "contradictions are PROPOSED for human review, never applied; duplicates are reported, never removed",
     });
     drop(conn);
     // Forge: memory contradictions become reviewable issues (deduplicated, best-effort).
-    if closed > 0 || dupes > 0 {
-        let _ = crate::forge::open_issue_for_memory_conflict(state, closed, dupes);
+    if proposed > 0 || dupes > 0 {
+        let _ = crate::forge::open_issue_for_memory_conflict(state, proposed, dupes);
     }
     let conn = state.store.lock();
     log_activity(
@@ -2383,6 +2403,87 @@ pub fn consolidate_memory(state: &Arc<AppState>) -> Result<Value, String> {
         None,
     );
     Ok(report)
+}
+
+/// Pending or decided dream proposals, newest first.
+pub fn list_dream_proposals(conn: &Connection, status: &str, limit: usize) -> Result<Vec<Value>, String> {
+    let mut stmt = conn
+        .prepare("SELECT id, kind, target, payload, status, created_at, decided_at FROM dream_proposals WHERE status=?1 ORDER BY created_at DESC LIMIT ?2")
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map(params![status, limit as i64], |r| {
+            let payload: String = r.get(3)?;
+            Ok(json!({
+                "id": r.get::<_, String>(0)?,
+                "kind": r.get::<_, String>(1)?,
+                "target": r.get::<_, String>(2)?,
+                "payload": serde_json::from_str::<Value>(&payload).unwrap_or(Value::Null),
+                "status": r.get::<_, String>(4)?,
+                "created_at": r.get::<_, i64>(5)?,
+                "decided_at": r.get::<_, Option<i64>>(6)?,
+            }))
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(rows.flatten().collect())
+}
+
+/// The ONLY path from a dream proposal to a change in graph state: an explicit human decision.
+/// A proposal is decided once; approving applies it, rejecting leaves the graph untouched.
+pub fn decide_dream_proposal(conn: &Connection, id: &str, approve: bool) -> Result<Value, String> {
+    let (kind, payload, status): (String, String, String) = conn
+        .query_row(
+            "SELECT kind, payload, status FROM dream_proposals WHERE id=?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .map_err(|_| format!("proposal not found: {id}"))?;
+    if status != "pending" {
+        return Err(format!("proposal already {status}"));
+    }
+    let mut applied = 0usize;
+    if approve && kind == "graph_contradiction" {
+        let p: Value = serde_json::from_str(&payload).map_err(|e| e.to_string())?;
+        let older = p["older_id"].as_str().ok_or("bad payload: older_id")?;
+        let close_at = p["close_at"].as_i64().ok_or("bad payload: close_at")?;
+        applied = conn
+            .execute(
+                "UPDATE graph_relations SET invalid_at=?1 WHERE id=?2 AND invalid_at IS NULL",
+                params![close_at, older],
+            )
+            .map_err(|e| e.to_string())?;
+    }
+    let new_status = if approve { "approved" } else { "rejected" };
+    conn.execute(
+        "UPDATE dream_proposals SET status=?1, decided_at=?2 WHERE id=?3 AND status='pending'",
+        params![new_status, now(), id],
+    )
+    .map_err(|e| e.to_string())?;
+    let result = json!({ "id": id, "status": new_status, "edges_closed": applied });
+    log_activity(
+        conn,
+        "dream.decide",
+        "owner",
+        &format!("Dream proposal {new_status}"),
+        &result.to_string(),
+        if approve { "medium" } else { "low" },
+        "ok",
+        None,
+    );
+    Ok(result)
+}
+
+#[tauri::command]
+pub fn night_proposals(state: tauri::State<'_, Arc<AppState>>, status: Option<String>) -> Result<Vec<Value>, String> {
+    let conn = state.store.lock();
+    ensure_schema(&conn)?;
+    list_dream_proposals(&conn, status.as_deref().unwrap_or("pending"), 200)
+}
+
+#[tauri::command]
+pub fn night_proposal_decide(state: tauri::State<'_, Arc<AppState>>, id: String, approve: bool) -> Result<Value, String> {
+    let conn = state.store.lock();
+    ensure_schema(&conn)?;
+    decide_dream_proposal(&conn, &id, approve)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3773,12 +3874,33 @@ mod tests {
         conn.execute("INSERT INTO graph_relations(id,from_id,to_id,relation,valid_at,invalid_at,source) VALUES('r2','a','c','USES',200,NULL,'user')", []).unwrap();
         // Unrelated fact must NOT be touched.
         conn.execute("INSERT INTO graph_relations(id,from_id,to_id,relation,valid_at,invalid_at,source) VALUES('r3','x','y','LIKES',150,NULL,'user')", []).unwrap();
-        let closed = resolve_graph_contradictions(&conn).unwrap();
-        assert_eq!(closed, 1);
+        assert_eq!(propose_graph_contradictions(&conn).unwrap(), 1);
         let r1 = conn.query_row("SELECT invalid_at FROM graph_relations WHERE id='r1'", [], |r| r.get::<_, Option<i64>>(0)).unwrap();
-        assert_eq!(r1, Some(200)); // closed at the newer fact's valid_at
+        assert_eq!(r1, None, "proposing must not touch the graph");
+        let pid: String = conn.query_row("SELECT id FROM dream_proposals WHERE status='pending'", [], |r| r.get(0)).unwrap();
+        decide_dream_proposal(&conn, &pid, true).unwrap();
+        let r1 = conn.query_row("SELECT invalid_at FROM graph_relations WHERE id='r1'", [], |r| r.get::<_, Option<i64>>(0)).unwrap();
+        assert_eq!(r1, Some(200)); // closed at the newer fact's valid_at, only after approval
         let r3 = conn.query_row("SELECT invalid_at FROM graph_relations WHERE id='r3'", [], |r| r.get::<_, Option<i64>>(0)).unwrap();
         assert_eq!(r3, None); // unrelated fact untouched
+    }
+
+    #[test]
+    fn dream_proposal_rejection_never_touches_graph() {
+        let state = test_state();
+        let conn = state.store.lock();
+        ensure_schema(&conn).unwrap();
+        conn.execute_batch("CREATE TABLE IF NOT EXISTS graph_relations(id TEXT PRIMARY KEY, from_id TEXT NOT NULL, to_id TEXT NOT NULL, relation TEXT NOT NULL, valid_at INTEGER NOT NULL, invalid_at INTEGER, source TEXT NOT NULL DEFAULT 'user');").unwrap();
+        conn.execute("INSERT INTO graph_relations(id,from_id,to_id,relation,valid_at,invalid_at,source) VALUES('r1','a','b','USES',100,NULL,'user')", []).unwrap();
+        conn.execute("INSERT INTO graph_relations(id,from_id,to_id,relation,valid_at,invalid_at,source) VALUES('r2','a','c','USES',200,NULL,'user')", []).unwrap();
+        propose_graph_contradictions(&conn).unwrap();
+        let pid: String = conn.query_row("SELECT id FROM dream_proposals", [], |r| r.get(0)).unwrap();
+        decide_dream_proposal(&conn, &pid, false).unwrap();
+        let active: i64 = conn.query_row("SELECT COUNT(*) FROM graph_relations WHERE invalid_at IS NULL", [], |r| r.get(0)).unwrap();
+        assert_eq!(active, 2, "rejected proposal must leave both edges active");
+        assert_eq!(list_dream_proposals(&conn, "rejected", 10).unwrap().len(), 1);
+        // Re-proposing a rejected pair is deduplicated, so a rejection is not re-nagged.
+        assert_eq!(propose_graph_contradictions(&conn).unwrap(), 0);
     }
 
     #[test]
@@ -4171,7 +4293,7 @@ mod tests {
             )
             .unwrap();
         }
-        assert_eq!(resolve_graph_contradictions(&conn).unwrap(), 0, "disjoint bulk: nothing contradicted");
+        assert_eq!(propose_graph_contradictions(&conn).unwrap(), 0, "disjoint bulk: nothing contradicted");
         // Star: 60 edges sharing 'hub', same relation, increasing valid_at.
         // Every pair closes the older -> 60*59/2 closures counted, only the newest stays active.
         for i in 0..60 {
@@ -4181,12 +4303,23 @@ mod tests {
             )
             .unwrap();
         }
-        let closed = resolve_graph_contradictions(&conn).unwrap();
-        assert_eq!(closed, 60 * 59 / 2, "star closures identical to the pairwise loop");
+        let proposed = propose_graph_contradictions(&conn).unwrap();
+        assert_eq!(proposed, 60 * 59 / 2, "star proposals identical to the pairwise loop");
+        // Re-running the pass must not duplicate proposals (dedup by target).
+        assert_eq!(propose_graph_contradictions(&conn).unwrap(), 0);
         let active_star: i64 = conn
             .query_row("SELECT COUNT(*) FROM graph_relations WHERE id LIKE 's%' AND invalid_at IS NULL", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(active_star, 1, "only the newest star edge survives");
+        assert_eq!(active_star, 60, "no edge closed before a human decision");
+        let pending = list_dream_proposals(&conn, "pending", 10_000).unwrap();
+        for p in &pending {
+            decide_dream_proposal(&conn, p["id"].as_str().unwrap(), true).unwrap();
+        }
+        let active_star: i64 = conn
+            .query_row("SELECT COUNT(*) FROM graph_relations WHERE id LIKE 's%' AND invalid_at IS NULL", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(active_star, 1, "only the newest star edge survives after approval");
+        assert!(decide_dream_proposal(&conn, pending[0]["id"].as_str().unwrap(), false).is_err(), "decided once");
     }
 
     #[test]
