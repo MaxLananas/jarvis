@@ -81,8 +81,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cargo build -p proxtrace-harness --all-targets > lockfix.log 2>&1 || true
+          git diff Cargo.lock > lock.diff || true
           {
             echo "### harness CI failure (temporary diag)"
+            echo '``` lock.diff (what cargo wants to change)'
+            head -n 250 lock.diff
+            echo '```' 
             echo '```'
             tail -n 300 harness-build.log 2>/dev/null || true
             tail -n 300 harness-test.log 2>/dev/null || true
