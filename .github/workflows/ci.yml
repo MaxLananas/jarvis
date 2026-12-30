@@ -42,8 +42,8 @@ jobs:
       # `--locked` is here because the release builds with it. A version bump edits `Cargo.toml` and `Cargo.lock`
       # together, and committing only the first one passes every check on this branch and then fails the release at
       # its first step, which is how 2.2.8 was lost.
-      - name: install linux system deps (glib-sys)
-        run: sudo apt-get update && sudo apt-get install -y libglib2.0-dev
+      - name: install linux system deps (glib-sys / gdk-sys / gtk)
+        run: sudo apt-get update && sudo apt-get install -y libglib2.0-dev libgdk-pixbuf2.0-dev libgtk-3-dev
 
       - name: build without warnings
         env:
