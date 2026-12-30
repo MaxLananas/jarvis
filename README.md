@@ -1,91 +1,39 @@
-# Proxtrace Jarvis
+# JARVIS — Personal Agentic OS for Windows
 
-**Un assistant qui vit sur la machine, pas dans un onglet.** Il lit les fichiers, lance les programmes, compile
-le logiciel, bouge la souris, et écrit chacun de ses actes avant de le commettre.
+[![License: MIT/Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE-MIT)
+[![Platform: Windows](https://img.shields.io/badge/platform-Windows%2011-0078D6.svg)](#quickstart-60-seconds)
+[![Rust](https://img.shields.io/badge/rust-1.92%2B-orange.svg)](Cargo.toml)
 
-La vision est dans [VISION.md](VISION.md). Les cinquante chantiers en cours sont dans
-[notes/ROADMAP-50.md](notes/ROADMAP-50.md).
+> **An open-source, local-first personal agentic OS for Windows**: native UIA desktop control, autonomous Night Engine PRs under human review, `px1` Ed25519 remote pairing, and fail-closed **TokenBrain** cost optimization.
 
-## Ce que c'est
+---
 
-Un programme Windows en Rust (interface Tauri 2 + React) qui ouvre un poste de travail à un agent : une fenêtre,
-un carnet de notes, un gestionnaire de tâches, un chat multi-fournisseurs, et un tunnel qui permet à un agent
-extérieur de travailler sur cette machine.
+## 3 Moments Worth Starring
 
-Rien n'est simulé : quand Jarvis dit qu'il a compilé, un `cargo` a tourné et la sortie est dans le journal.
+1. **« I speak, it happens »** — Hold a key, speak a task, and watch the **Companion Overlay** highlight targets and act on your real Windows desktop (`Esc x2` emergency STOP).
+2. **« My agents worked while I slept »** — **Night Engine** opens PRs, runs CI, and presents a step-by-step **Guided Walkthrough** for your final merge approval.
+3. **« It costs $0.007 »** — **TokenBrain** cuts frontier token spend via semantic caching, 10x UIA context compression, and cheap-first bandit routing, with exportable PNG session cards.
 
-## Les trois niveaux de pouvoir
+---
 
-| niveau | ce que l'agent peut faire | comment on l'obtient |
-|---|---|---|
-| dossier | lire, écrire, supprimer, chercher dans **un dossier** | ouvrir un dossier |
-| compte | exécuter des programmes, le réseau, l'environnement, le bureau, la souris, le clavier | un tunnel avec le profil complet |
-| administrateur | tout ce que le compte administrateur peut faire | lancer l'application en administrateur |
+## Quickstart (60 Seconds on Windows)
 
-Le niveau « compte » s'obtient en démarrant un tunnel : l'application construit alors une politique qui autorise
-les huit capacités et prend un bail de quatre heures, renouvelable en relançant le tunnel. Le bouton **STOP** de la
-vue Agents coupe le tunnel, révoque le bail et arrête la commande en cours.
-
-## Le tunnel en trois lignes
-
-1. La fenêtre affiche une adresse et un code de douze caractères.
-2. L'agent demande à entrer ; vous lisez le code à voix haute, il le prouve.
-3. Chaque requête suivante est signée en Ed25519 et datée ; un nonce rejoué est refusé.
-
-Le code ne traverse jamais le réseau, change à chaque démarrage, et n'admet personne d'autre que la clé qui a
-demandé.
-
-## Le chat
-
-- sélecteur de fournisseur et de modèle, avec détection de la liste réelle du fournisseur ;
-- **mode multi** : plusieurs fournisseurs interrogés en parallèle sur la même question, réponses côte à côte ;
-- historique borné à vingt tours, pour que la mémoire ne coûte pas plus cher que la question.
-
-## Les notes
-
-Collez un bloc en vrac, cliquez **Organiser** : le fournisseur choisi rend des notes nettoyées, des tâches
-datées, des étiquettes et les liens entre les sujets, avec une carte mentale. **Rien n'est écrit avant que vous
-ayez relu et validé.**
-
-## Construire
-
-```bat
-cd desktop
-npm run build
-cd ..
-
-cargo build --release -p proxtrace-jarvis
-cargo test  -p proxtrace-jarvis --lib
-cargo test  -p proxtrace-server
+```powershell
+irm https://raw.githubusercontent.com/MaxLananas/jarvis/main/scripts/install.ps1 | iex
 ```
 
-L'ordre compte : la fonctionnalité `custom-protocol` embarque `desktop/dist` dans l'exécutable, donc le frontend
-d'abord. Le binaire produit est `target\release\proxtrace-jarvis.exe`.
+Or build from source:
+```bash
+cargo build --workspace
+cd desktop && npm ci && npm run build
+```
 
-## Ce que le programme promet, et ce qu'il ne promet pas
+---
 
-Il promet : un journal écrit avant l'acte, un refus qui porte les mots de la personne, un bail qui expire, une
-révocation immédiate, et aucun pouvoir que vous n'ayez donné en démarrant le programme.
+## Security & Guarantees
+- **Journal-before-act**: every desktop action is recorded before execution; journal write failure is fail-closed.
+- **No silent clipboard reads**: raw clipboard content is never read on Windows by default (D-119).
+- **Human-in-the-loop**: destructive actions require explicit confirmation; Night Engine never auto-merges without human approval.
+- **Signed `px1` protocol**: Ed25519-authenticated remote control with ephemeral QR pairing.
 
-Il ne promet pas : l'absence de trace, l'invulnérabilité, ni une autonomie permanente — il n'existe que quand la
-session est ouverte.
-
-## Où lire quoi
-
-| page | ce qu'elle contient |
-|---|---|
-| [VISION.md](VISION.md) | ce que le produit cherche à être, et ce qu'il refuse d'être |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | les crates et ce dont chacun répond |
-| [docs/PROTOCOL.md](docs/PROTOCOL.md) | le fil, les en-têtes, les codes de refus |
-| [docs/JAIL.md](docs/JAIL.md) | comment un chemin qui sort du dossier est refusé |
-| [docs/TOOLS.md](docs/TOOLS.md) | les outils et ce qu'ils touchent |
-| [docs/HOST-EXECUTION.md](docs/HOST-EXECUTION.md) | exécution hors dossier, bail et révocation |
-| [docs/SECURITY.md](docs/SECURITY.md) | le modèle de menace, dit franchement |
-| [docs/PRIVACY.md](docs/PRIVACY.md) | ce qui est écrit, et où |
-| [docs/TRUST.md](docs/TRUST.md) | ce qui tourne, en cinq lignes |
-| [notes/ROADMAP-50.md](notes/ROADMAP-50.md) | les cinquante chantiers, avec leur état |
-| [notes/OPEN-ISSUES.md](notes/OPEN-ISSUES.md) | les défauts connus, un par un |
-
-## Licences
-
-MIT ou Apache-2.0, au choix. Voir [LICENSE-MIT](LICENSE-MIT) et [LICENSE-APACHE](LICENSE-APACHE).
+See [`docs/VIRAL-REWORK.md`](docs/VIRAL-REWORK.md), [`docs/LAUNCH-KIT.md`](docs/LAUNCH-KIT.md), and [`docs/PROCESS-TESTS.md`](docs/PROCESS-TESTS.md).
