@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use crate::computer_use::{PerceptionSnapshot, UiaNode};
+use crate::computer_use::PerceptionSnapshot;
 use crate::computer_use_os::fnv1a_64;
 
 // ---------------------------------------------------------------------------
@@ -335,7 +335,7 @@ impl TokenProvider for ScriptedMockProvider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::computer_use::{DesktopBackend, MockDesktopBackend, PerceptionOptions};
+    use crate::computer_use::{DesktopBackend, MockDesktopBackend, PerceptionOptions, UiaNode};
 
     #[test]
     fn ucb1_bandit_and_fail_closed_budget() {
