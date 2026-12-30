@@ -1663,6 +1663,7 @@ pub fn enqueue(
     })
 }
 
+#[allow(dead_code)] // legacy queue reader kept while claim_next_job is the only claim path
 fn next_job(conn: &Connection) -> Result<Option<Job>, String> {
     ensure_schema(conn)?;
     let mut stmt = conn
@@ -2276,6 +2277,7 @@ fn load_relations(conn: &Connection) -> Result<Vec<Rel>, String> {
 /// Could `b` plausibly *replace* `a`? Same two entities (any direction), or one shared entity with
 /// the same relation (a rename/port). Mirrors Graphiti but fixes issue #1728 (no collateral
 /// retirement of unrelated facts).
+#[allow(dead_code)] // used by the dream-proposal design notes; not wired into the current proposer
 fn could_replace(a: &Rel, b: &Rel) -> bool {
     let unordered_same = (a.from_id == b.from_id && a.to_id == b.to_id)
         || (a.from_id == b.to_id && a.to_id == b.from_id);

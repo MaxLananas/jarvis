@@ -2118,6 +2118,7 @@ async fn run_multi_target(
 
 /// One extra round after a tool exchange in multi-model mode. Returns `Some(text)` when the model
 /// answered with text, or `None` when it asked for another tool (left to the caller).
+#[allow(dead_code)] // single-round helper superseded by run_multi_target's persistent loop
 async fn run_multi_continue(
     state: &Arc<AppState>,
     session_id: &str,
