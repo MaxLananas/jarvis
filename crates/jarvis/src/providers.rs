@@ -1709,6 +1709,7 @@ pub async fn run_turn(
             );
         }
 
+        let mut succeeded_tools: Vec<String> = Vec::new();
         for call in &turn.tool_calls {
             if opts.cancel.is_cancelled() {
                 return Err("cancelled".into());
@@ -1783,6 +1784,7 @@ pub async fn run_turn(
                 Err(message) => (false, json!({"error": message})),
             };
             if ok {
+                succeeded_tools.push(call.name.clone());
                 if let Some(attach) = payload.get("attach").and_then(Value::as_str) {
                     result.attachments.push(attach.to_string());
                 }
@@ -1827,6 +1829,7 @@ pub async fn run_turn(
                 Some(&call.name),
             );
         }
+        record_turn_tools(&state, session_id, &succeeded_tools);
     }
     let message = "the tool loop reached its limit of 8 rounds; task stopped".to_string();
     state.emit(
@@ -1834,6 +1837,14 @@ pub async fn run_turn(
         json!({"sessionId": session_id, "message": message}),
     );
     Err(message)
+}
+
+/// Feed the Night Engine procedural-learning table with the tools that succeeded in one round.
+/// A session with fewer than three successful calls carries no reusable procedure and is ignored.
+fn record_turn_tools(state: &Arc<AppState>, session_id: &str, tools: &[String]) {
+    if tools.len() >= 3 {
+        let _ = crate::nightengine::record_trace(state, session_id, tools);
+    }
 }
 
 /// Ask a provider (Groq by default) to turn a raw brain-dump into structured notes, tasks, links and
@@ -2018,6 +2029,7 @@ async fn run_multi_target(
         });
         let mut exchange: Vec<Value> = Vec::new();
         exchange.push(assistant_message);
+        let mut succeeded_tools: Vec<String> = Vec::new();
         for call in &turn.tool_calls {
             if opts.cancel.is_cancelled() {
                 return Err("cancelled".into());
@@ -2092,8 +2104,12 @@ async fn run_multi_target(
                 Err(message) => json!({"error": message}).to_string(),
             };
             let content: String = content.chars().take(8000).collect();
+            if ok {
+                succeeded_tools.push(call.name.clone());
+            }
             exchange.push(json!({"role": "tool", "tool_call_id": call.id, "content": content}));
         }
+        record_turn_tools(&state, session_id, &succeeded_tools);
         // Continue the loop: the next round sees the base plus every exchange so far.
         conversation.extend(exchange);
     }
@@ -2285,6 +2301,23 @@ mod tests {
     fn real_provider_content_passes_through() {
         let body = serde_json::json!({"choices": [{"message": {"content": "Bonjour"}}]});
         assert_eq!(extract_content(&body).unwrap(), "Bonjour");
+    }
+
+    #[test]
+    fn successful_tool_patterns_feed_procedural_learning() {
+        let home = std::env::temp_dir().join(format!("jarvis-trace-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let state = AppState::new(home.clone(), Arc::new(|_, _| {})).unwrap();
+        let tools = vec!["fs_read".to_string(), "grep".to_string(), "fs_write".to_string()];
+        for _ in 0..3 {
+            record_turn_tools(&state, "s-trace", &tools);
+        }
+        record_turn_tools(&state, "s-trace", &tools[..2]); // too short: must not create a fingerprint
+        let cands = crate::nightengine::scan_skill_candidates(&state, 3).unwrap();
+        assert_eq!(cands.len(), 1, "three repeated tool patterns must become one candidate: {cands:?}");
+        assert_eq!(cands[0]["repetitions"], 3);
+        assert_eq!(cands[0]["gated"], true);
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[tokio::test]
