@@ -26,6 +26,8 @@ pub mod errors;
 pub mod ids;
 pub mod iface;
 pub mod jail;
+pub mod jobs;
+pub mod observe;
 pub mod kernel;
 pub mod pairing;
 pub mod perm;
