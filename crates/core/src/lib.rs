@@ -19,12 +19,16 @@
 pub mod access;
 pub mod audit;
 pub mod caps;
+pub mod capabilities;
 pub mod env;
 pub mod auth;
 pub mod errors;
 pub mod ids;
 pub mod iface;
+pub mod injection;
 pub mod jail;
+pub mod jobs;
+pub mod observe;
 pub mod kernel;
 pub mod pairing;
 pub mod perm;

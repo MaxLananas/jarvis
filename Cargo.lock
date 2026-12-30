@@ -2630,6 +2630,14 @@ dependencies = [
  "proxtrace-core",
  "reqwest 0.12.28",
  "rusqlite",
+name = "proxtrace-fleet"
+version = "2.2.9"
+dependencies = [
+ "blake3",
+ "ed25519-dalek",
+ "proxtrace-core",
+ "proxtrace-server",
+ "proxtrace-tunnel",
  "serde",
  "serde_json",
 ]

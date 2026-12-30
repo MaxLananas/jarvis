@@ -1,0 +1,23 @@
+# Supply-chain policy enforced by `cargo deny check` in .github/workflows/security.yml.
+[advisories]
+version = 2
+ignore = []
+
+[licenses]
+version = 2
+allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib", "CC0-1.0", "OpenSSL", "MPL-2.0"]
+confidence-threshold = 0.8
+# MPL-2.0 is allowed for vendored dependencies only; no MPL source is copied into crate sources.
+exceptions = []
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = [
+    { name = "rand", version = "0.8" }, # prefer the pinned getrandom/ed25519-dalek stack
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

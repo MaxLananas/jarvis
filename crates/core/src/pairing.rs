@@ -24,6 +24,7 @@ pub enum PairError {
     PendingExists,
     NothingPending,
     Cooldown(u64),
+    RateLimited(u64),
     BadName(&'static str),
 }
 
@@ -38,6 +39,7 @@ impl PairError {
             PairError::PendingExists => "px1.session.already_active",
             PairError::NothingPending => "px1.session.not_pending",
             PairError::Cooldown(_) => "px1.pair.cooldown",
+            PairError::RateLimited(_) => "px1.pair.rate_limited",
             PairError::BadName(_) => "px1.pair.bad_name",
         }
     }
@@ -46,6 +48,8 @@ impl PairError {
         match self {
             PairError::Cooldown(ms) => ToolError::new(self.code(), "refused too recently")
                 .hint(format!("wait {} seconds and ask the human again", ms / 1000)),
+            PairError::RateLimited(ms) => ToolError::new(self.code(), "too many pairing attempts")
+                .hint(format!("wait {} seconds before asking again", (*ms).max(1) / 1000 + 1)),
             PairError::CodeMismatch => ToolError::new(self.code(), "the pairing code was not accepted")
                 .hint("ask the human for the code shown in the app; it changes every few minutes"),
             PairError::BadName(why) => ToolError::new(self.code(), format!("that name is not usable: {}", why))
@@ -64,6 +68,7 @@ impl PairError {
             PairError::PendingExists => "a request is already waiting",
             PairError::NothingPending => "nothing is waiting",
             PairError::Cooldown(_) => "refused too recently",
+            PairError::RateLimited(_) => "too many pairing attempts",
             PairError::BadName(_) => "the name is not usable",
         }
     }
@@ -79,6 +84,45 @@ pub struct Pending {
     pub presented_at: Millis,
 }
 
+/// Fixed-interval token bucket on a caller-supplied clock, so a flood of pairing requests can
+/// never exhaust the RNG or the human's attention. Scaled by 1000 to stay integer-only.
+pub struct RateLimiter {
+    capacity: u64,
+    /// Milliseconds for one token to refill.
+    refill_ms: u64,
+    /// Tokens times 1000.
+    tokens: u64,
+    last_ms: Millis,
+}
+
+impl RateLimiter {
+    pub const SCALE: u64 = 1_000;
+
+    pub fn new(capacity: u32, refill_ms: u64) -> Self {
+        RateLimiter {
+            capacity: capacity as u64 * Self::SCALE,
+            refill_ms: refill_ms.max(1),
+            tokens: capacity as u64 * Self::SCALE,
+            last_ms: 0,
+        }
+    }
+
+    pub fn allow(&mut self, now_ms: Millis) -> Result<(), PairError> {
+        if self.last_ms != 0 && now_ms > self.last_ms {
+            let gained = (now_ms - self.last_ms).saturating_mul(Self::SCALE) / self.refill_ms;
+            self.tokens = self.tokens.saturating_add(gained).min(self.capacity);
+        }
+        self.last_ms = now_ms;
+        if self.tokens >= Self::SCALE {
+            self.tokens -= Self::SCALE;
+            Ok(())
+        } else {
+            let wait = (Self::SCALE - self.tokens) * self.refill_ms / Self::SCALE;
+            Err(PairError::RateLimited(wait.max(1)))
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct PairingDesk {
     code: Option<Code>,
@@ -86,6 +130,15 @@ pub struct PairingDesk {
     pending: Option<Pending>,
     cooldown_until: Millis,
     denials: u32,
+    limiter: Option<RateLimiter>,
+}
+
+impl PairingDesk {
+    /// Attach a pairing rate limit (used by the server's public door; tests can opt in too).
+    pub fn with_rate_limit(mut self, capacity: u32, refill_ms: u64) -> Self {
+        self.limiter = Some(RateLimiter::new(capacity, refill_ms));
+        self
+    }
 }
 
 impl PairingDesk {
@@ -94,10 +147,13 @@ impl PairingDesk {
     }
 
     pub fn issue(&mut self, clock: &dyn Clock, rng: &dyn Rng) -> Result<String, PairError> {
+        let now = clock.now_ms();
+        if let Some(limiter) = &mut self.limiter {
+            limiter.allow(now)?;
+        }
         if self.pending.is_some() {
             return Err(PairError::PendingExists);
         }
-        let now = clock.now_ms();
         if now < self.cooldown_until {
             return Err(PairError::Cooldown(self.cooldown_until - now));
         }

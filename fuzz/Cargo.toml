@@ -1,0 +1,46 @@
+[package]
+name = "proxtrace-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.proxtrace-core]
+path = "../crates/core"
+
+[dependencies.proxtrace-server]
+path = "../crates/server"
+
+[dependencies.proxtrace-tunnel]
+path = "../crates/tunnel"
+
+[[bin]]
+name = "canonical_parser"
+path = "fuzz_targets/canonical_parser.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "tunnel_address"
+path = "fuzz_targets/tunnel_address.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "http1_parse"
+path = "fuzz_targets/http1_parse.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "jail_paths"
+path = "fuzz_targets/jail_paths.rs"
+test = false
+doc = false
+
+[workspace]
