@@ -264,7 +264,7 @@ pub struct WorkerOutcome {
 /// (decompose with the model tiers, or scripted in tests). This function
 /// owns what must not be forgotten: blackboard injection, failure notes,
 /// and shared-budget settle.
-pub fn run_worker(
+pub(crate) fn run_worker(
     spec: &WorkerSpec,
     plan: Plan,
     parent_budget: &Budget,
