@@ -72,7 +72,7 @@ impl Blackboard {
         journal.record(JournalEvent::BlackboardPost {
             run_id: run_id.to_string(),
             worker: worker.to_string(),
-            kind: kind.as_str().to_string(),
+            note_kind: kind.as_str().to_string(),
             text,
             // ponytail: the journal owns no clock (callers stamp with
             // theirs); blackboard notes take wall-clock millis.

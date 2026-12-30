@@ -93,7 +93,7 @@ jobs:
             tail -n 300 harness-test.log 2>/dev/null || true
             echo '```'
           } > harness-diag-comment.md
-          grep -hE "^error" harness-build.log harness-test.log lockfix.log 2>/dev/null | head -25 | while IFS= read -r line; do echo "::error title=harness-build::$(printf %s "$line" | sed 's/%/%25/g')"; done
+          grep -hA2 -E "^error" harness-build.log harness-test.log lockfix.log 2>/dev/null | grep -v "^--$" | head -40 | while IFS= read -r line; do echo "::error title=harness-build::$(printf %s "$line" | sed 's/%/%25/g')"; done
           echo "::notice title=harness-diag::build log tail follows in PR comment"
           PR_NUM="${{ github.event.pull_request.number }}"
           if [ -z "$PR_NUM" ]; then PR_NUM=$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number -q '.[0].number'); fi

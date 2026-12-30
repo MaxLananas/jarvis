@@ -59,7 +59,7 @@ pub enum JournalEvent {
     BlackboardPost {
         run_id: String,
         worker: String,
-        kind: String,
+        note_kind: String,
         text: String,
         ts: i64,
     },
