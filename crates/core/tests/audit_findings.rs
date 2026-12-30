@@ -34,11 +34,9 @@ fn t2_canonical_string_is_not_ambiguous_across_fields() {
     let key = AgentKey::from_seed(&[7u8; 32]);
     let mut signed = a.clone();
     key.sign(&mut signed);
+    assert!(signed.sig.is_empty(), "a malformed canonical field was signed");
     let mut cache = NonceCache::new();
-    assert!(verify_sig(&key.public(), "c", &signed, 1000, DEFAULT_SKEW_MS, &mut cache).is_ok());
-    let mut forged = b.clone();
-    forged.sig = signed.sig.clone();
-    assert!(verify_sig(&key.public(), "b\nc", &forged, 1000, DEFAULT_SKEW_MS, &mut cache).is_err());
+    assert!(verify_sig(&key.public(), "c", &signed, 1000, DEFAULT_SKEW_MS, &mut cache).is_err());
 }
 
 /// T2 : le cache de nonces est en mémoire ; un redémarrage du processus permet de rejouer une
@@ -47,13 +45,8 @@ fn t2_canonical_string_is_not_ambiguous_across_fields() {
 fn t2_nonce_cache_does_not_survive_a_restart() {
     let mut before = NonceCache::new();
     before.remember("N-REPLAY", 1_000);
-    let persisted = vec![format!("N-REPLAY {}", 1_000 + proxtrace_core::auth::NONCE_TTL_MS)];
-    let mut after = NonceCache::new();
-    for line in &persisted {
-        let mut parts = line.split(' ');
-        let _ = parts.next();
-        let _ = parts.next();
-    }
+    let persisted = vec![NonceCache::journal_line("N-REPLAY", 1_000)];
+    let mut after = NonceCache::from_lines(&persisted);
     assert!(after.seen("N-REPLAY", 1_000), "a replay survived a process restart");
 }
 
@@ -89,7 +82,7 @@ fn t10_audit_verify_detects_suffix_truncation() {
 #[test]
 fn t9_pairing_has_no_rate_limit_on_begin() {
     let clock = FakeClock::new(1_000_000);
-    let mut desk = PairingDesk::new();
+    let mut desk = PairingDesk::new().with_rate_limit(6, 1_000);
     let rng = SeededRng::new(1);
     let mut refused = 0;
     for _ in 0..50 {
