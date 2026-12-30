@@ -49,6 +49,7 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
   const [hasKey, setHasKey] = useState(false);
   const [jobs, setJobs] = useState<Json[]>([]);
   const [decisions, setDecisions] = useState<Json[]>([]);
+  const [usage, setUsage] = useState<Json | null>(null);
   const [newTitle, setNewTitle] = useState('');
   const [newObjective, setNewObjective] = useState('');
   const [newKind, setNewKind] = useState('improve_code');
@@ -56,12 +57,14 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
   const [busy, setBusy] = useState('');
 
   const load = async () => {
-    const [s, pool, q, d] = await Promise.all([
+    const [s, pool, q, d, u] = await Promise.all([
       api.nightEngineStatus().catch(() => null),
       api.nightProviderPool().catch(() => null),
       api.nightQueue(80).catch(() => [] as Json[]),
       api.nightDecisions(8).catch(() => [] as Json[]),
+      api.nightUsageToday().catch(() => null),
     ]);
+    setUsage(u);
     setStatus(s);
     if (pool) {
       setProviders((pool.providers as Json[] | undefined) ?? []);
@@ -120,6 +123,10 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
 
   const validated = jobs.filter((j) => str(j.status) === 'validated_awaiting_approval');
   const counts = (status?.counts_by_status as Record<string, unknown> | undefined) ?? {};
+  // Le compteur du panneau ne doit JAMAIS venir de la liste tronquée (80 jobs) :
+  // counts_by_status est le total exact en base (le « 51 vs 752 » venait de là).
+  const validatedTotal = typeof counts['validated_awaiting_approval'] === 'number' ? (counts['validated_awaiting_approval'] as number) : validated.length;
+  const workers = typeof status?.workers === 'number' ? status.workers : 1;
   const keylessCount = providers.filter((p) => p.keyless === true).length;
   const lastCycle = status?.last_cycle as Json | undefined;
 
@@ -143,12 +150,25 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
                 <span style={statusStyle(status.running ? 'running' : 'queued')}>
                   {status.running ? '● Boucle en cours' : '○ Boucle en pause'}
                 </span>
+                {str(status.prompt_version) ? (
+                  <span className="hint" style={{ border: '1px solid rgba(255,255,255,0.12)', borderRadius: 999, padding: '1px 8px' }}>
+                    Prompts {str(status.prompt_version)}{status.readonly === true ? ' · lecture seule' : ''}{num(status.db_errors_24h) > 0 ? ` · ${num(status.db_errors_24h)} erreurs DB/24h` : ''}
+                  </span>
+                ) : null}
                 {Object.entries(counts).map(([k, v]) => (
                   <span key={k} className="hint" style={{ border: '1px solid rgba(255,255,255,0.12)', borderRadius: 999, padding: '1px 8px' }}>
                     {STATUS_FR[k] ?? k} : {num(v)}
                   </span>
                 ))}
               </div>
+              {usage && (
+                <p className="hint" style={{ marginBottom: 8 }}>
+                  <b>Usage du jour :</b> {num(usage.tokens_today)} tokens · {num(usage.calls_today)} appels
+                  {Number(usage.estimated_calls) > 0 ? ` (${num(usage.estimated_calls)} estimés)` : ''}
+                  {' · '}coût {Number(usage.cost_usd_today) > 0 ? `$${Number(usage.cost_usd_today).toFixed(4)}` : 'non tarifé'}
+                  {usage.cost_per_validation != null ? ` · $${Number(usage.cost_per_validation).toFixed(4)}/validation` : ''}
+                </p>
+              )}
               {lastCycle ? (
                 <p className="hint" style={{ marginBottom: 8 }}><b>Dernier cycle :</b> {str(lastCycle.summary)}</p>
               ) : (
@@ -157,6 +177,12 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button className="btn primary" disabled={busy !== ''} onClick={() => void act('start', () => api.nightEngineStart(), 'Worker de nuit démarré')}><Play size={14} /> Démarrer</button>
                 <button className="btn" disabled={busy !== ''} onClick={() => void act('stop', () => api.nightEngineStop(), 'Worker de nuit arrêté')}><Square size={14} /> Arrêter</button>
+                <span className="hint" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                  Workers
+                  <button className="btn small" disabled={busy !== ''} onClick={() => void act('workers', () => api.nightSetWorkers(Math.max(1, workers - 1)), 'Pool ajusté')} aria-label="Moins de workers">−</button>
+                  <b>{workers}</b>
+                  <button className="btn small" disabled={busy !== ''} onClick={() => void act('workers', () => api.nightSetWorkers(Math.min(6, workers + 1)), 'Pool ajusté')} aria-label="Plus de workers">+</button>
+                </span>
                 <button className="btn" disabled={busy !== ''} onClick={() => void act('cycle', () => api.nightCycle(), 'Cycle terminé')}><Moon size={14} /> Lancer un cycle</button>
                 <button className="btn" disabled={busy !== ''} onClick={() => void act('seed', () => api.nightSeed(), 'Auto-analyse amorcée')}><Zap size={14} /> Amorcer l'auto-analyse</button>
                 <button className="btn" disabled={busy !== ''} onClick={() => void act('consolidate', () => api.nightConsolidate(), 'Mémoire consolidée')}><RefreshCw size={14} /> Consolider la mémoire</button>
@@ -238,11 +264,14 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
       {/* ── Validées : à décider ──────────────────────────────────────────── */}
       {validated.length > 0 ? (
         <div className="panel" style={{ borderColor: 'rgba(111,211,176,0.35)' }}>
-          <div className="panel-head"><div className="panel-title">Validées — à vous de décider ({validated.length})</div></div>
+          <div className="panel-head"><div className="panel-title">Validées — à vous de décider ({validatedTotal})</div></div>
           <div className="panel-body" style={{ display: 'grid', gap: 10 }}>
+            {validatedTotal > validated.length && (
+              <p className="hint">Aperçu limité aux {validated.length} plus récentes parmi les 80 jobs chargés — total réel : {validatedTotal}.</p>
+            )}
             {validated.slice(0, 6).map((j) => (
               <div key={str(j.id)} style={{ paddingBottom: 10, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                <b>{str(j.title)}</b> <span className="hint">· {str(j.kind)} · {str(j.provider_used, '—')}{str(j.critic_provider) ? ` → critique ${str(j.critic_provider)}` : ''} · vérification : {str(j.validation, '—')}</span>
+                <b>{str(j.title)}</b> <span className="hint">· {str(j.kind)} · {str(j.provider_used, '—')}{str(j.critic_provider) ? ` → critique ${str(j.critic_provider)}` : ''} · vérification : {str(j.validation, '—')}{str(j.cycle_id) ? ` · cycle ${str(j.cycle_id).slice(0, 8)}` : ''}</span>
                 {str(j.proposed_patch) ? (
                   <details style={{ marginTop: 4 }}>
                     <summary className="hint">Voir la proposition</summary>
@@ -267,7 +296,7 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
 
       {/* ── File de travail ───────────────────────────────────────────────── */}
       <div className="panel">
-        <div className="panel-head"><div className="panel-title">File de travail ({jobs.length})</div></div>
+        <div className="panel-head"><div className="panel-title">File de travail — {jobs.length} dernières chargées</div></div>
         <div className="panel-body" style={{ display: 'grid', gap: 6 }}>
           {jobs.length === 0 && <p className="hint">File vide. Démarrez le moteur ou ajoutez une tâche ci-dessus.</p>}
           {jobs.slice(0, 24).map((j) => {
@@ -283,8 +312,13 @@ export default function NightEnginePanel({ onToast }: { onToast: ToastFn }) {
                     {str(j.provider_used) ? ` · ${str(j.provider_used)}` : ''}
                     {str(j.critic_provider) ? ` → ${str(j.critic_provider)}` : ''}
                     {str(j.validation) ? ` · vérif. ${str(j.validation)}` : ''}
+                    {typeof j.checkpoint === 'object' && j.checkpoint?.stage ? ` · étape ${j.checkpoint.stage}` : ''}
+                    {j.parent_id ? ` · enfant de ${String(j.parent_id).slice(0, 14)}…` : ''}
                   </div>
                 </div>
+                {(st === 'running' || st === 'queued') ? (
+                  <button className="btn small" disabled={busy !== ''} onClick={() => void act('cancel', () => api.nightCancelJob(id), 'Annulation enregistrée')}>Annuler</button>
+                ) : null}
                 {st === 'running' ? (
                   <span className="hint">en cours…</span>
                 ) : confirmDelete === id ? (

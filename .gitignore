@@ -35,3 +35,16 @@ __pycache__/
 /target-night/
 /desktop/dist/
 *.exe
+
+# Nettoyage push GitHub prive
+/notes/tunnel.txt
+/notes/cloudflared.log
+/notes/*.log
+/*.log
+/batch_*.bat
+/_probe/
+/jarvis-overhaul/
+/jarvis-overhaul-wt/
+/%SystemDrive%/
+.env
+*.db

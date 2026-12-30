@@ -82,18 +82,82 @@ impl Sink for FileSink {
     }
 }
 
-/// Adresse du canal d'annonce. Le sujet fait office de secret : il est long et ne vaut que pour cette
-/// machine. Ce n'est pas un coffre, c'est un rendez-vous : l'URL et le code y restent quelques heures, et
-/// le code change à chaque démarrage. Sans lui, personne ne peut retrouver JARVIS après un redémarrage,
-/// puisque le fichier local suppose d'être déjà connecté pour le lire.
-const ANNOUNCE_URL: &str = "https://ntfy.sh/jarvis-maxence-6x2vq9tp";
+/// Sujet ntfy privé par installation (bug-hunt B-212, forme corrigée) : l'ancienne version
+/// annonçait sur un sujet PUBLIC codé en dur dans le source — n'importe qui pouvait y lire le
+/// code d'appariement frais à chaque démarrage. Désormais le sujet est généré une seule fois
+/// (aléatoire), stocké dans les réglages locaux de la machine, et n'est jamais écrit dans le
+/// code. L'annonce part uniquement quand le tunnel est réellement vivant (événement Address) et
+/// contient l'URL + le code de la session courante : un agent déjà apparié peut ainsi se
+/// reconnecter sans aucune recopie manuelle. Le sujet reste à traiter comme un secret local.
+/// Échec silencieux assumé : le fichier local (write_reconnect_file) reste la vérité.
+fn announce_topic(state: &Arc<AppState>) -> String {
+    if let Some(t) = state.setting("gateway.announce_topic") {
+        if !t.trim().is_empty() {
+            return t;
+        }
+    }
+    let mut raw = [0u8; 16];
+    proxtrace_core::rng::OsRng.fill(&mut raw);
+    let suffix: String = raw.iter().map(|b| format!("{b:02x}")).collect();
+    let topic = format!("jarvis-{suffix}");
+    let _ = state.set_setting("gateway.announce_topic", &topic);
+    topic
+}
 
-/// Publie l'URL et le code sur le canal d'annonce, sans bloquer le tunnel. Échec silencieux : le fichier
-/// local reste la vérité, l'annonce n'est qu'un raccourci pour les agents déjà appariés.
-fn announce(url: &str, code: &str) {
+fn url_host(url: &str) -> Option<String> {
+    let rest = url.split("://").nth(1)?;
+    let host = rest.split('/').next()?.split(':').next()?;
+    if host.is_empty() { None } else { Some(host.to_string()) }
+}
+
+/// Attends que le hostname du tunnel se résolve réellement en DNS avant d'écrire le fichier
+/// de reconnexion et d'annoncer quoi que ce soit. Cloudflared imprime l'URL dès la création
+/// chez Cloudflare, mais l'enregistrement DNS peut traîner plusieurs minutes : annoncer
+/// immédiatement publiait une adresse morte (NXDOMAIN) — c'est exactement le symptôme vécu
+/// (« l'URL ne marche pas », puis elle marche cinq minutes plus tard sans rien changer).
+/// Le fil ne bloque jamais la boucle du superviseur et abandonne si la session a tourné
+/// (génération ou URL différente : le fichier ne doit jamais décrire un tunnel mort).
+fn announce_when_resolvable(state: Arc<AppState>, generation: u64, workspace: Option<String>, url: String, code: String, session: Option<String>) {
+    std::thread::spawn(move || {
+        use std::net::ToSocketAddrs;
+        let Some(host) = url_host(&url) else { return };
+        let mut resolved = false;
+        for _ in 0..100 {
+            if status_generation(&state) != generation {
+                return;
+            }
+            if (host.as_str(), 443u16).to_socket_addrs().map(|mut it| it.next().is_some()).unwrap_or(false) {
+                resolved = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(3_000));
+        }
+        let current = {
+            let inner = state.gateway.lock();
+            inner.generation == generation && inner.url.as_deref() == Some(url.as_str())
+        };
+        if !current {
+            return;
+        }
+        if resolved {
+            let topic = announce_topic(&state);
+            write_reconnect_file(&workspace, &url, &code, &session, &topic);
+            announce(&state, &url, &code);
+        } else {
+            let mut inner = state.gateway.lock();
+            inner.error = Some("Cloudflare a créé l'adresse mais elle n'est toujours pas résoluble en DNS après 5 minutes (enregistrement lent côté Cloudflare). Le détail est dans notes/cloudflared.log. Redémarre le tunnel pour en obtenir une nouvelle.".to_string());
+            drop(inner);
+            state.emit("gateway.status", state.gateway.status());
+        }
+    });
+}
+
+fn announce(state: &Arc<AppState>, url: &str, code: &str) {
+    let topic = announce_topic(state);
+    let endpoint = format!("https://ntfy.sh/{topic}");
     let body = format!("url={url}\ncode={code}");
     let _ = std::process::Command::new("curl")
-        .args(["-s", "-m", "10", "-d", body.as_str(), ANNOUNCE_URL])
+        .args(["-s", "-m", "10", "-d", body.as_str(), endpoint.as_str()])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn();
@@ -102,7 +166,7 @@ fn announce(url: &str, code: &str) {
 /// Écrit l'URL, le code et la session du tunnel dans `notes/tunnel.txt`. Sans ce fichier, chaque mise à
 /// jour oblige l'utilisateur à recopier un bloc à la main : c'est lui qui rend la reconnexion autonome.
 /// Il est réécrit à chaque démarrage et ne doit pas sortir de la machine.
-fn write_reconnect_file(workspace: &Option<String>, url: &str, code: &str, session: &Option<String>) {
+fn write_reconnect_file(workspace: &Option<String>, url: &str, code: &str, session: &Option<String>, topic: &str) {
     let Some(root) = workspace.as_deref() else {
         return;
     };
@@ -113,6 +177,7 @@ fn write_reconnect_file(workspace: &Option<String>, url: &str, code: &str, sessi
 # Réécrit à chaque démarrage. Le code ne vaut que pour cette session : ne partage pas ce fichier.\n\
 url={url}\n\
 code={code}\n\
+topic={topic}\n\
 session={}\n\
 workspace={root}\n",
         session.as_deref().unwrap_or("")
@@ -330,6 +395,7 @@ impl Gateway {
 
         let launcher = ProcessLauncher::new(&helper)
             .with_args(["tunnel", "--url", &local, "--no-autoupdate"])
+            .with_log(Path::new(&root_text).join("notes").join("cloudflared.log"))
             .with_limits(proxtrace_platform::JobLimits {
                 memory_bytes: Some(256 << 20),
                 job_memory_bytes: Some(1 << 30),
@@ -576,8 +642,14 @@ fn spawn_supervisor_loop(
                         inner.error = None;
                         inner.state = "live".to_string();
                         changed = true;
-                        write_reconnect_file(&inner.workspace, &url, &inner.code, &inner.session);
-                        announce(&url, &inner.code.clone());
+                        announce_when_resolvable(
+                            state.clone(),
+                            generation,
+                            inner.workspace.clone(),
+                            url.clone(),
+                            inner.code.clone(),
+                            inner.session.clone(),
+                        );
                         let conn = state.store.lock();
                         log_activity(
                             &conn,
@@ -874,6 +946,15 @@ TRAVAILLE DE FAÇON UTILE
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn url_host_extracts_only_the_hostname() {
+        assert_eq!(url_host("https://demo.trycloudflare.com").as_deref(), Some("demo.trycloudflare.com"));
+        assert_eq!(url_host("https://demo.trycloudflare.com/px1/self").as_deref(), Some("demo.trycloudflare.com"));
+        assert_eq!(url_host("https://demo.trycloudflare.com:8443/x").as_deref(), Some("demo.trycloudflare.com"));
+        assert_eq!(url_host("demo.trycloudflare.com"), None);
+        assert_eq!(url_host("https://"), None);
+    }
 
     #[test]
     fn the_instructions_contain_the_url_the_code_and_the_signing_lines() {

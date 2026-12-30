@@ -4,6 +4,7 @@ import Brain from 'lucide-react/dist/esm/icons/brain.js';
 import Moon from 'lucide-react/dist/esm/icons/moon.js';
 import Network from 'lucide-react/dist/esm/icons/network.js';
 import RefreshCw from 'lucide-react/dist/esm/icons/refresh-cw.js';
+import Search from 'lucide-react/dist/esm/icons/search.js';
 import Target from 'lucide-react/dist/esm/icons/target.js';
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
 import User from 'lucide-react/dist/esm/icons/user.js';
@@ -20,6 +21,7 @@ const num = (v: unknown, fallback = 0): number =>
 
 export default function Cerveau({ onToast }: Props) {
   const [counts, setCounts] = useState<Json | null>(null);
+  const [memStats, setMemStats] = useState<Json | null>(null);
   const [briefings, setBriefings] = useState<Json[]>([]);
   const [entities, setEntities] = useState<Json[]>([]);
   const [routines, setRoutines] = useState<Json[]>([]);
@@ -31,12 +33,22 @@ export default function Cerveau({ onToast }: Props) {
   const [loading, setLoading] = useState(true);
   const [newRoutine, setNewRoutine] = useState('');
   const [newEntity, setNewEntity] = useState('');
+  const [graphFocus, setGraphFocus] = useState('');
+  const [graphView, setGraphView] = useState<Json | null>(null);
+  const [graphErr, setGraphErr] = useState('');
+  const [pathA, setPathA] = useState('');
+  const [pathB, setPathB] = useState('');
+  const [pathView, setPathView] = useState<Json | null>(null);
   const [perception, setPerception] = useState('');
+  const [searchQ, setSearchQ] = useState('');
+  const [searchHits, setSearchHits] = useState<Json | null>(null);
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [memMetrics, setMemMetrics] = useState<Json | null>(null);
 
   const refresh = async () => {
     setLoading(true);
     try {
-      const [c, b, e, r, s, t, d, cy, pf] = await Promise.all([
+      const [c, b, e, r, s, t, d, cy, pf, ms, mm] = await Promise.all([
         api.cortexCounts().catch(() => null),
         api.cortexLatest('synthesis').catch(() => []),
         api.graphEntities().catch(() => []),
@@ -46,6 +58,8 @@ export default function Cerveau({ onToast }: Props) {
         api.dreamJournal().catch(() => []),
         api.agentloopHistory().catch(() => []),
         api.profileList().catch(() => [] as Json[]),
+        api.memoryStats().catch(() => null),
+        api.memoryMetrics().catch(() => null),
       ]);
       setCounts(c);
       setBriefings(b);
@@ -56,9 +70,34 @@ export default function Cerveau({ onToast }: Props) {
       setDreams(d);
       setCycles(cy);
       setProfileFacts(pf);
+      setMemStats(ms);
+      setMemMetrics(mm);
     } finally {
       setLoading(false);
     }
+  };
+
+  const runSearch = async () => {
+    const query = searchQ.trim();
+    if (!query) return;
+    setSearchBusy(true);
+    try {
+      setSearchHits(await api.globalSearch(query));
+    } catch (e) {
+      onToast('Recherche impossible', errorText(e));
+    } finally {
+      setSearchBusy(false);
+    }
+  };
+
+  const downloadJson = (name: string, data: Json) => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   useEffect(() => {
@@ -85,6 +124,28 @@ export default function Cerveau({ onToast }: Props) {
       await refresh();
     } catch (e) {
       onToast('Erreur', errorText(e));
+    }
+  };
+
+  const focusEntity = async (name: string) => {
+    setGraphFocus(name);
+    setGraphErr('');
+    try {
+      setGraphView(await api.graphExpand(name, 2));
+    } catch (e) {
+      setGraphErr(errorText(e));
+      setGraphView(null);
+    }
+  };
+
+  const findPath = async () => {
+    if (!pathA.trim() || !pathB.trim()) return;
+    setGraphErr('');
+    try {
+      setPathView(await api.graphPath(pathA.trim(), pathB.trim()));
+    } catch (e) {
+      setGraphErr(errorText(e));
+      setPathView(null);
     }
   };
 
@@ -155,7 +216,90 @@ export default function Cerveau({ onToast }: Props) {
 
   return (
     <div className="view cb-page">
-      <div className="cb-pagehead">
+
+      <div className="panel" style={{ marginBottom: 14 }}>
+        <div className="panel-head">
+          <div className="panel-title"><Search size={14} /> Recherche globale — mémoire, notes, dépôt</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button className="btn" onClick={async () => { try { downloadJson('jarvis-memoire.json', await api.exportMemory()); onToast('Export mémoire', 'Fichier JSON téléchargé.'); } catch (e) { onToast('Export impossible', errorText(e)); } }}>Exporter la mémoire</button>
+            <button className="btn" onClick={async () => { try { downloadJson('jarvis-graphe.json', await api.exportGraph()); onToast('Export graphe', 'Fichier JSON téléchargé.'); } catch (e) { onToast('Export impossible', errorText(e)); } }}>Exporter le graphe</button>
+          </div>
+        </div>
+        <div className="panel-body">
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input className="input" style={{ flex: 1 }} placeholder="Chercher partout : un souvenir, une note, une PR, un commit…" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void runSearch(); }} />
+            <button className="btn" onClick={() => void runSearch()} disabled={searchBusy}>{searchBusy ? 'Recherche…' : 'Chercher'}</button>
+          </div>
+          {searchHits && (
+            <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
+              {((searchHits.memory as Json[] | undefined) ?? []).length > 0 && (
+                <div>
+                  <div className="hint"><b>Mémoire</b> — score · origine de la trouvaille</div>
+                  {((searchHits.memory as Json[]) ?? []).map((m, i) => (
+                    <div key={i} style={{ fontSize: 13 }}><b>{str(m.title)}</b> <span className="hint">· {num(m.score).toFixed(2)} · via {str(m.via, '?')}</span></div>
+                  ))}
+                </div>
+              )}
+              {((searchHits.notes as Json[] | undefined) ?? []).length > 0 && (
+                <div>
+                  <div className="hint"><b>Notes</b></div>
+                  {((searchHits.notes as Json[]) ?? []).map((n, i) => (
+                    <div key={i} style={{ fontSize: 13 }}><b>{str(n.title)}</b>{str(n.excerpt) ? <span className="hint"> · {str(n.excerpt).slice(0, 90)}</span> : null}</div>
+                  ))}
+                </div>
+              )}
+              {((searchHits.issues as Json[] | undefined) ?? []).length > 0 && (
+                <div>
+                  <div className="hint"><b>Issues du dépôt</b></div>
+                  {((searchHits.issues as Json[]) ?? []).map((n, i) => (
+                    <div key={i} style={{ fontSize: 13 }}>#{num(n.number)} <b>{str(n.title)}</b> <span className="hint">· {str(n.state)}</span></div>
+                  ))}
+                </div>
+              )}
+              {((searchHits.prs as Json[] | undefined) ?? []).length > 0 && (
+                <div>
+                  <div className="hint"><b>Pull requests</b></div>
+                  {((searchHits.prs as Json[]) ?? []).map((n, i) => (
+                    <div key={i} style={{ fontSize: 13 }}>#{num(n.number)} <b>{str(n.title)}</b> <span className="hint">· {str(n.state)}</span></div>
+                  ))}
+                </div>
+              )}
+              {((searchHits.commits as Json[] | undefined) ?? []).length > 0 && (
+                <div>
+                  <div className="hint"><b>Commits</b></div>
+                  {((searchHits.commits as Json[]) ?? []).map((n, i) => (
+                    <div key={i} style={{ fontSize: 13 }}><span className="hint">{str(n.hash).slice(0, 8)}</span> {str(n.subject)}</div>
+                  ))}
+                </div>
+              )}
+              {(((searchHits.memory as Json[] | undefined) ?? []).length
+                + ((searchHits.notes as Json[] | undefined) ?? []).length
+                + ((searchHits.issues as Json[] | undefined) ?? []).length
+                + ((searchHits.prs as Json[] | undefined) ?? []).length
+                + ((searchHits.commits as Json[] | undefined) ?? []).length) === 0 && (
+                <p className="hint">Aucun résultat pour cette recherche.</p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="panel" style={{ marginBottom: 14 }}>
+        <div className="panel-head">
+          <div className="panel-title"><Brain size={14} /> Mémoire v2 — consolidation vivante</div>
+          <button className="btn" onClick={async () => { try { const r = await api.memoryConsolidate(); onToast('Mémoire consolidée', `fusionnés ${r.merged} · archivés ${r.archived} · promus ${r.promoted} · total ${r.total}`); await refresh(); } catch (e) { onToast('Mémoire', errorText(e)); } }}>Consolider maintenant</button>
+        </div>
+        <div className="panel-body">
+          <span className="hint">
+            {memStats ? <>Par couche : {JSON.stringify(memStats.byLayer)} · archivés : {String(memStats.archived)} · plus consultés : {((memStats.topAccessed as Json[] | undefined) ?? []).map((x) => `${x.title} (${x.access})`).join(', ')}</> : 'Chargement des métriques mémoire…'}
+          </span>
+          {memMetrics && (
+            <span className="hint" style={{ display: 'block', marginTop: 4 }}>
+              Rappel mémoire : {num(memMetrics.calls)} appels · {Math.round(num(memMetrics.zero_rate) * 100)} % sans résultat · {Math.round(num(memMetrics.avg_ms))} ms en moyenne
+              {memMetrics.last_consolidation ? ` · dernière consolidation : ${str(JSON.stringify(memMetrics.last_consolidation)).slice(0, 160)}` : ''}
+            </span>
+          )}
+        </div>
+      </div>      <div className="cb-pagehead">
         <div>
           <h1 className="cb-pagetitle">Cerveau</h1>
           <p className="cb-pagesub">
@@ -230,11 +374,60 @@ export default function Cerveau({ onToast }: Props) {
             {entities.length === 0 && <p className="hint">Aucune entité. Le graphe se remplit aussi automatiquement via l'extraction et le rêve nocturne.</p>}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {entities.slice(0, 30).map((e) => (
-                <span key={str(e.id)} className="hint" style={{ border: '1px solid rgba(111,211,176,0.3)', borderRadius: 12, padding: '2px 10px' }}>
+                <button
+                  key={str(e.id)}
+                  className="btn"
+                  title="Explorer le voisinage (2 sauts)"
+                  style={{
+                    borderRadius: 12,
+                    padding: '2px 10px',
+                    fontSize: 12,
+                    ...(graphFocus === str(e.name) ? { borderColor: 'rgba(111,211,176,0.9)', color: '#d8fff0' } : {}),
+                  }}
+                  onClick={() => void focusEntity(str(e.name))}
+                >
                   {str(e.name)} <small>({str(e.kind)})</small>
-                </span>
+                </button>
               ))}
             </div>
+            {graphErr && (
+              <p className="hint" style={{ color: '#e5734d', marginTop: 8 }}>
+                {graphErr}
+              </p>
+            )}
+            {graphView && (
+              <div style={{ marginTop: 10 }}>
+                <div className="hint" style={{ marginBottom: 6 }}>
+                  Voisinage de <b>{str(graphView.center)}</b> — {(((graphView.nodes as Json[]) ?? []).length)} nœud(s),{' '}
+                  {(((graphView.edges as Json[]) ?? []).length)} relation(s) (profondeur {num(graphView.depth)})
+                </div>
+                {(((graphView.edges as Json[]) ?? [])).map((ed, i) => (
+                  <div key={i} className="hint">
+                    {str(ed.from)} <b>—{str(ed.relation)}→</b> {str(ed.to)}
+                  </div>
+                ))}
+                {(((graphView.nodes as Json[]) ?? []).length) === 0 && <p className="hint">Aucun nœud à cette profondeur.</p>}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+              <input className="input" placeholder="De (entité)" value={pathA} onChange={(e) => setPathA(e.target.value)} />
+              <span className="hint">→</span>
+              <input className="input" placeholder="Vers (entité)" value={pathB} onChange={(e) => setPathB(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void findPath()} />
+              <button className="btn" onClick={() => void findPath()}>
+                Trouver le chemin
+              </button>
+            </div>
+            {pathView && (
+              <p className="hint" style={{ marginTop: 8 }}>
+                {(pathView as { found?: boolean }).found === true ? (
+                  <>
+                    Chemin ({num(pathView.hops)} saut(s)) : <b>{(((pathView.path as string[]) ?? []).join(' → '))}</b>
+                  </>
+                ) : (
+                  'Aucun chemin trouvé (limite 8 sauts, relations actives uniquement).'
+                )}
+              </p>
+            )}
           </div>
         </div>
       </div>

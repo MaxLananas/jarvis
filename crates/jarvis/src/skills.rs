@@ -409,6 +409,143 @@ pub fn render(skill: &Skill) -> String {
     )
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Skills Academy: starter pack, validation, and per-skill health tests.
+// The pipeline (traces → drafts → install) already existed; the Academy adds the
+// quality gate (validate) and a seedable, tested starter library so the catalogue
+// is useful from day one instead of empty.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A skill is installable only if it is complete and survives a render→parse round-trip.
+pub fn validate(skill: &Skill) -> Result<(), String> {
+    if skill.title.trim().is_empty() {
+        return Err("titre vide".to_string());
+    }
+    if skill.when.trim().is_empty() {
+        return Err("when_to_use vide : le modèle ne saura jamais quand s'en servir".to_string());
+    }
+    if skill.body.trim().len() < 200 {
+        return Err("corps trop court : une marche à suivre tient en plus que deux lignes".to_string());
+    }
+    if skill.body.len() > MAX_BODY {
+        return Err(format!("corps trop long (> {MAX_BODY} octets)"));
+    }
+    let text = render(skill);
+    let reparsed = parse(&text, &skill.name)?;
+    if reparsed.name != skill.name {
+        return Err("le nom ne survit pas au aller-retour d'écriture".to_string());
+    }
+    Ok(())
+}
+
+fn starter(title: &str, when: &str, tags: &[&str], body: &str) -> Skill {
+    let mut skill = Skill::draft(title, when, body);
+    skill.tags = tags.iter().map(|s| s.to_string()).collect();
+    skill
+}
+
+/// Five starter skills, written from the project's own hard lessons. Seeded idempotently.
+pub fn starter_skills() -> Vec<Skill> {
+    vec![
+        starter(
+            "Build Windows (vcvars64)",
+            "Quand on compile le crate Jarvis ou tout crate MSVC sous Windows",
+            &["build", "windows", "cargo"],
+            r#"## Étapes
+1. Charger l'environnement MSVC : `call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"`.
+2. Compiler en **dev** avec un target-dir séparé : `cargo build -p proxtrace-jarvis --target-dir target-night`. Ne jamais prendre `--release` par défaut : ~6 minutes contre ~20 secondes en dev, pour le même comportement.
+3. Copier le binaire vers `Jarvis-Nuit-vXX.exe` et vérifier taille + SHA256 (`certutil -hashfile`).
+4. Ne jamais tuer le exe en cours d'exécution pour builder : le tunnel px1 tourne à chaque lancement (nouvelle URL, nouveau code d'appairage).
+"#,
+        ),
+        starter(
+            "Cycle TDD rouge→vert",
+            "Avant tout correctif de bug ou toute nouvelle fonctionnalité",
+            &["tdd", "tests"],
+            r#"## Étapes
+1. **Rouge prouvé** : écrire le test qui échoue sur l'ancien code et le lancer — un RED sans preuve ne prouve rien.
+2. **Vert minimal** : le plus petit changement qui fait passer le test, rien de plus.
+3. **Suite complète** : `cargo test -p proxtrace-jarvis --lib` (vcvars64 chargé) — zéro régression tolérée.
+4. Journaliser avant d'agir, livrer en Forge : issue + PR ouverte, jamais de merge sans ordre humain explicite.
+"#,
+        ),
+        starter(
+            "Revue Forge avant merge",
+            "Avant de fusionner une PR dans main",
+            &["forge", "git", "revue"],
+            r#"## Étapes
+1. Créer une branche de sauvegarde `jarvis/backup-avant-pr-N`.
+2. Vérifier l'application propre : `git apply --check` du patch de la PR sur main à jour.
+3. Laisser tourner le gate CI local (fresh ≤ 1 h réutilisé, sinon rejoué) : rouge = refus.
+4. Merger en `--no-ff`, relancer la suite sur l'arbre mergé, et seulement alors marquer la PR mergée en base.
+"#,
+        ),
+        starter(
+            "Audit sécurité px1",
+            "Pour auditer les endpoints px1 : signature, rejeu, jail, capacités",
+            &["securite", "px1"],
+            r#"## Étapes
+1. Canon de signature `px1sig-v1` (7 lignes, Ed25519) : toute divergence = rejet.
+2. Fenêtre ±30 s + nonce unique par session : rejouer une requête capturée doit échouer.
+3. Le jail workspace borne les chemins ; les absolus drive-letter sont refusés en écriture.
+4. La porte humaine (tools/call, capture bureau) exige l'approbation locale : un agent ne la contourne jamais, un refus `px1.policy.denied` est définitif pour la session.
+"#,
+        ),
+        starter(
+            "Opérations moteur de nuit",
+            "Pour préparer, superviser ou relire une nuit du moteur de nuit",
+            &["nuit", "orchestration"],
+            r#"## Étapes
+1. Déposer des jobs `night_*` ordonnés par priorité décroissante ; le moteur claim par priorité puis ancienneté.
+2. Les kinds routent vers les rôles (research→Researcher, find_bug/security→Architect, improve_code→Implementer, consolidate→Orchestrator) ; critique croisée sur un **autre** provider pour les kinds sensibles.
+3. Quotas minute + jour : un provider épuisé est sauté avant l'appel ; les échecs comptent aussi.
+4. Le moteur ne touche jamais l'arbre stable : `proposed_patch` en base, PR Forge ouverte, vérification `cargo check`. Le merge est une décision du matin, humaine.
+"#,
+        ),
+    ]
+}
+
+impl Skills {
+    /// Install the starter pack. Idempotent: existing skills are never overwritten.
+    pub fn seed_starters(&self) -> Result<usize, String> {
+        let mut added = 0;
+        for skill in starter_skills() {
+            validate(&skill)?;
+            if !self.root.join(&skill.name).exists() {
+                self.save(&skill)?;
+                added += 1;
+            }
+        }
+        Ok(added)
+    }
+
+    /// Health check for one installed skill: exists, parses, validates, and is indexed in FTS.
+    pub fn test_skill(&self, conn: &Connection, name: &str) -> Value {
+        let skill = match self.read(name) {
+            Ok(s) => s,
+            Err(e) => return json!({"name": name, "ok": false, "error": e}),
+        };
+        let valid = validate(&skill).is_ok();
+        let indexed: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM skills_fts WHERE name = ?1",
+                params![skill.name],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+        let checks = json!({
+            "exists": true,
+            "parse": true,
+            "valid": valid,
+            "whenToUse": !skill.when.trim().is_empty(),
+            "bodyBytes": skill.body.len(),
+            "indexed": indexed > 0,
+        });
+        let ok = valid && indexed > 0;
+        json!({"name": skill.name, "ok": ok, "checks": checks})
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -465,3 +602,55 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+#[cfg(test)]
+mod academy_tests {
+    use super::*;
+
+    fn tmp_skills(tag: &str) -> (Skills, std::path::PathBuf) {
+        let mut root = std::env::temp_dir();
+        root.push(format!("jarvis-academy-{tag}-{}", &crate::store::new_id("t")[2..]));
+        std::fs::create_dir_all(&root).expect("tmp root");
+        (Skills::new(root.clone()), root)
+    }
+
+    #[test]
+    fn five_starters_validate() {
+        let starters = starter_skills();
+        assert_eq!(starters.len(), 5);
+        for skill in &starters {
+            validate(skill).unwrap_or_else(|e| panic!("starter {} invalid: {e}", skill.name));
+            assert!(!skill.tags.is_empty());
+        }
+    }
+
+    #[test]
+    fn seeding_is_idempotent_and_testable() {
+        let (skills, root) = tmp_skills("seed");
+        assert_eq!(skills.seed_starters().unwrap(), 5);
+        assert_eq!(skills.seed_starters().unwrap(), 0, "second seed adds nothing");
+        assert_eq!(skills.list().len(), 5);
+        let db_path = root.join("test.sqlite");
+        let conn = Connection::open(&db_path).expect("temp db");
+        conn.execute_batch(crate::store::TEST_SCHEMA).expect("schema");
+        skills.reindex(&conn);
+        let first = starter_skills()[0].name.clone();
+        let verdict = skills.test_skill(&conn, &first);
+        assert_eq!(verdict["ok"], true, "seeded starter must pass its health test: {verdict}");
+        let missing = skills.test_skill(&conn, "skill-inexistante");
+        assert_eq!(missing["ok"], false);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn validation_rejects_hollow_skills() {
+        let mut hollow = Skill::draft("Vide", "", "trop court");
+        assert!(validate(&hollow).is_err(), "no when / tiny body must fail");
+        hollow.when = "quand on teste".to_string();
+        hollow.body = "x".repeat(250);
+        assert!(validate(&hollow).is_ok());
+        hollow.tags = vec!["t".to_string()];
+        let _ = hollow;
+    }
+}
+

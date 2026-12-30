@@ -44,12 +44,29 @@ pub fn dream_cycle(
             continue;
         }
         summary.push_str(&format!("{}: {}\n", label, trimmed.lines().next().unwrap_or("")));
-        // Extraction de faits : chaque ligne significative devient un fait
+        // Extraction de faits : chaque ligne significative devient un fait.
+        // Dedupe within the input and cap per input: a pasted log dump used to flood
+        // the fact layer with hundreds of near-identical rows (recall noise forever).
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let mut taken = 0i64;
         for line in trimmed.lines() {
+            if taken >= 25 {
+                break;
+            }
             let line = line.trim();
-            if line.len() >= 12 && !line.starts_with('-') {
-                crate::memory::remember(conn, "fact", &format!("{} — {}", day, label), line, &[], 5)?;
+            if line.len() >= 12 && !line.starts_with('-') && seen.insert(line.to_string()) {
+                // Confirmation-aware layering (#11): log-shaped lines (errors,
+                // timestamps, tracebacks) are observations, not learned facts —
+                // they land as low-importance notes; prose lines earn "fact".
+                let low = line.to_lowercase();
+                let log_shaped = ["error", "panic", "exception", "traceback", "failed", " warn ", " info "]
+                    .iter()
+                    .any(|p| low.contains(p))
+                    || line.chars().take(2).all(|c| c.is_ascii_digit());
+                let (layer, imp) = if log_shaped { ("note", 2) } else { ("fact", 4) };
+                crate::memory::remember(conn, layer, &format!("{} — {}", day, label), line, &[], imp)?;
                 facts += 1;
+                taken += 1;
             }
         }
         // Extraction d'entités vers le graphe
@@ -59,6 +76,9 @@ pub fn dream_cycle(
             graph_updates += 1;
         }
     }
+
+    // Orphan entities from extraction get linked (#13) instead of floating.
+    let _ = crate::graph::connect_orphans(conn, 20);
 
     if summary.trim().is_empty() {
         summary = "Journée calme, aucune donnée à consolider.".to_string();
@@ -136,5 +156,46 @@ mod tests {
         // Le graphe a bien reçu des entités
         let ents = crate::graph::list_entities(&conn, 50).unwrap();
         assert!(!ents.is_empty());
+    }
+
+    #[test]
+    fn dream_log_lines_become_notes_not_facts() {
+        let conn = Connection::open_in_memory().unwrap();
+        let inputs = vec![(
+            "Journal".to_string(),
+            "ERROR failed to compile the crate in 42 seconds due to a linker issue\nAlice a valide le nouveau design du panneau lateral".to_string(),
+        )];
+        dream_cycle(&conn, "2026-12-28", &inputs).unwrap();
+        let notes: i64 = conn.query_row("SELECT COUNT(*) FROM memory_items WHERE layer='note'", [], |r| r.get(0)).unwrap();
+        let facts: i64 = conn.query_row("SELECT COUNT(*) FROM memory_items WHERE layer='fact'", [], |r| r.get(0)).unwrap();
+        assert_eq!(notes, 1, "log line stored as low-trust note");
+        assert_eq!(facts, 1, "prose line stored as fact");
+    }
+
+    #[test]
+    fn dream_dedupes_lines_and_caps_facts_per_input() {
+        let conn = Connection::open_in_memory().unwrap();
+        let mut body = String::new();
+        for _ in 0..3 {
+            body.push_str("le même fait répété plusieurs fois\n");
+        }
+        for i in 0..40 {
+            body.push_str(&format!("fait distinct numéro {i} avec du contenu\n"));
+        }
+        let inputs = vec![("Journal".to_string(), body)];
+        let d = dream_cycle(&conn, "2026-12-29", &inputs).unwrap();
+        assert_eq!(d.facts_extracted, 25, "1 unique repeated line + cap at 25 per input");
+        let n: i64 = conn
+            .query_row("SELECT COUNT(*) FROM memory_items WHERE layer='fact'", [], |r| r.get(0))
+            .unwrap_or(-1);
+        assert_eq!(n, 25);
+        // Re-running the same day is idempotent in storage (memory dedupes at source):
+        // the journal counts attempts, but no new rows appear.
+        let d2 = dream_cycle(&conn, "2026-12-29", &inputs).unwrap();
+        assert_eq!(d2.facts_extracted, 25);
+        let n2: i64 = conn
+            .query_row("SELECT COUNT(*) FROM memory_items WHERE layer='fact'", [], |r| r.get(0))
+            .unwrap_or(-1);
+        assert_eq!(n2, 25, "same-day rerun adds no rows");
     }
 }

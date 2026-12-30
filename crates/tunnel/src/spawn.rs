@@ -10,7 +10,7 @@
 use crate::supervisor::{Handle, Launcher};
 use proxtrace_platform::limits::JobLimits;
 use proxtrace_platform::ChildGuard;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -21,6 +21,10 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 pub struct ProcessLauncher {
     helper: PathBuf,
     args: Vec<String>,
+    /// Optional file receiving every stderr line of the helper. Without it the supervisor only ever sees the
+    /// address line, and a slow or failing registration at Cloudflare is invisible — nobody can tell a DNS
+    /// delay apart from a crash. Logging the raw stream is what makes the next incident diagnosable.
+    log_path: Option<PathBuf>,
     /// Attached when the helper starts, so closing the app closes the helper even if the app is killed rather
     /// than asked to stop.
     limits: Option<JobLimits>,
@@ -28,7 +32,7 @@ pub struct ProcessLauncher {
 
 impl ProcessLauncher {
     pub fn new(helper: impl Into<PathBuf>) -> Self {
-        ProcessLauncher { helper: helper.into(), args: Vec::new(), limits: None }
+        ProcessLauncher { helper: helper.into(), args: Vec::new(), log_path: None, limits: None }
     }
 
     pub fn with_args<I, S>(mut self, args: I) -> Self
@@ -37,6 +41,11 @@ impl ProcessLauncher {
         S: Into<String>,
     {
         self.args = args.into_iter().map(Into::into).collect();
+        self
+    }
+
+    pub fn with_log(mut self, path: impl Into<PathBuf>) -> Self {
+        self.log_path = Some(path.into());
         self
     }
 
@@ -65,8 +74,19 @@ impl Launcher for ProcessLauncher {
         let stdout = child.stdout.take();
         let (sender, lines) = channel();
         if let Some(stderr) = stderr {
+            let log_path = self.log_path.clone();
             std::thread::spawn(move || {
+                let mut log = log_path.and_then(|p| {
+                    if let Some(parent) = p.parent() {
+                        let _ = std::fs::create_dir_all(parent);
+                    }
+                    std::fs::OpenOptions::new().create(true).append(true).open(p).ok()
+                });
                 for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                    if let Some(f) = log.as_mut() {
+                        let _ = writeln!(f, "{line}");
+                        let _ = f.flush();
+                    }
                     if sender.send(line).is_err() {
                         break;
                     }

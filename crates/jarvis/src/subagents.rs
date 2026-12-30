@@ -42,6 +42,8 @@ pub struct Spec {
     pub model: Option<String>,
     pub preset: Option<String>,
     pub max_seconds: u64,
+    /// Prompt système dédié (un rôle d'équipe, par ex.). `None` = le prompt sous-agent générique.
+    pub system: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -133,6 +135,11 @@ pub fn parse_specs(args: &Value) -> Result<Vec<Spec>, String> {
                 .map(|p| p.trim().to_string())
                 .filter(|p| !p.is_empty()),
             max_seconds: seconds,
+            system: item
+                .get("system")
+                .and_then(Value::as_str)
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty()),
         });
     }
     Ok(out)
@@ -181,7 +188,7 @@ async fn run_one(state: &Arc<AppState>, spec: &Spec) -> Outcome {
     };
     let answer = tokio::time::timeout(
         Duration::from_secs(spec.max_seconds),
-        complete_once_with_target(state, &target, &spec.task, Some(SYSTEM), spec.model.as_deref()),
+        complete_once_with_target(state, &target, &spec.task, Some(spec.system.as_deref().unwrap_or(SYSTEM)), spec.model.as_deref()),
     )
     .await;
     let ms = started.elapsed().as_millis() as u64;

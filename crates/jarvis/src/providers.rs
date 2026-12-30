@@ -496,6 +496,16 @@ pub const PRESETS: &[ProviderPreset] = &[
         notes: "Sans clé via l'endpoint legacy anonyme (le endpoint gen.pollinations.ai demande une clé, lui non). Testé en direct (HTTP 200) ; limite anonyme : environ 1 réponse / 45 s par IP. Appels d'outils annoncés.",
         models: &["openai-fast", "gpt-oss-20b"],
     },
+    ProviderPreset {
+        id: "ollama",
+        name: "Ollama local (http://localhost:11434/v1)",
+        base_url: "http://localhost:11434/v1",
+        model: "llama3.1",
+        keyless: true,
+        kind: "chat",
+        notes: "Capacité locale gratuite via l'API compatible OpenAI d'Ollama. Si Ollama n'écoute pas, la connexion est refusée immédiatement et le routeur passe au candidat suivant (puis le preset se fait marquer mort après échecs répétés). Choisis le modèle réellement téléchargé dans la liste.",
+        models: &["llama3.1", "qwen2.5", "mistral", "llama3.2", "phi3"],
+    },
 ];
 
 pub fn preset(id: &str) -> Option<&'static ProviderPreset> {
@@ -606,12 +616,13 @@ fn build_request(
     messages: &[Value],
     tools: Option<&[Value]>,
     stream: bool,
+    temperature: Option<f64>,
 ) -> Value {
     let mut body = json!({
         "model": model,
         "messages": messages,
         "stream": stream,
-        "temperature": 0.2,
+        "temperature": temperature.unwrap_or(0.2),
     });
     if let Some(tools) = tools {
         if !tools.is_empty() {
@@ -629,7 +640,7 @@ fn build_request(
 
 /// Apply one SSE `delta` to the accumulating turn. Pure (no network) so the
 /// wire-format quirks of each gateway can be unit-tested offline.
-fn apply_stream_delta<F: FnMut(&str)>(
+fn apply_stream_delta<F: FnMut(&str, &str)>(
     turn: &mut AssistantTurn,
     pending: &mut BTreeMap<usize, ToolCall>,
     delta: &Value,
@@ -643,14 +654,20 @@ fn apply_stream_delta<F: FnMut(&str)>(
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .or_else(|| delta.get("reasoning").and_then(Value::as_str).filter(|s| !s.is_empty()));
+    let mut streamed = false;
     if let Some(reasoning) = reasoning {
         turn.reasoning.push_str(reasoning);
+        streamed = true;
     }
-    if let Some(content) = delta.get("content").and_then(Value::as_str) {
-        if !content.is_empty() {
-            turn.content.push_str(content);
-            on_content(content);
-        }
+    let content = delta.get("content").and_then(Value::as_str).unwrap_or("");
+    if !content.is_empty() {
+        turn.content.push_str(content);
+        streamed = true;
+    }
+    if streamed {
+        // (content delta, full reasoning snapshot): the UI can render thinking live,
+        // separately, without it ever mixing into the answer text.
+        on_content(content, &turn.reasoning);
     }
     if let Some(calls) = delta.get("tool_calls").and_then(Value::as_array) {
         for call in calls {
@@ -712,10 +729,10 @@ pub async fn stream_chat<F>(
     mut on_delta: F,
 ) -> Result<AssistantTurn, String>
 where
-    F: FnMut(&str),
+    F: FnMut(&str, &str),
 {
     let auth = provider_auth(state, target)?;
-    let body = build_request(target, model, messages, tools, true);
+    let body = build_request(target, model, messages, tools, true, None);
     let request = decorate_request(target, state.http.post(chat_endpoint(target)), &auth).json(&body);
     let response = tokio::select! {
         _ = cancel.cancelled() => return Err("cancelled".into()),
@@ -804,6 +821,48 @@ fn extract_content(value: &Value) -> Result<String, String> {
     Ok(content)
 }
 
+/// Token usage of one completion (#76): values reported by the provider when
+/// available (OpenAI-compatible `usage` object), estimated (~4 chars/token)
+/// otherwise and flagged as such — never silently presented as exact.
+#[derive(Debug, Clone, Default)]
+pub struct ProviderUsage {
+    pub prompt_tokens: i64,
+    pub completion_tokens: i64,
+    pub total_tokens: i64,
+    pub estimated: bool,
+}
+
+impl ProviderUsage {
+    pub fn is_known(&self) -> bool {
+        self.total_tokens > 0
+    }
+}
+
+/// Parse an OpenAI-compatible `usage` object (chat-completions and responses
+/// field spellings both accepted). Zeros when the gateway omits it.
+pub fn extract_usage(value: &Value) -> ProviderUsage {
+    let u = value.get("usage");
+    let get = |keys: &[&str]| -> i64 {
+        keys.iter().find_map(|k| u.and_then(|x| x.get(*k)).and_then(|v| v.as_i64())).unwrap_or(0)
+    };
+    let prompt = get(&["prompt_tokens", "input_tokens"]);
+    let completion = get(&["completion_tokens", "output_tokens"]);
+    let total = get(&["total_tokens"]);
+    ProviderUsage {
+        prompt_tokens: prompt,
+        completion_tokens: completion,
+        total_tokens: if total > 0 { total } else { prompt + completion },
+        estimated: false,
+    }
+}
+
+/// Fallback estimate when a gateway returns no `usage` (chars/4 heuristic).
+pub fn estimate_usage(prompt: &str, answer: &str) -> ProviderUsage {
+    let pt = (prompt.chars().count() / 4) as i64;
+    let ct = (answer.chars().count() / 4) as i64;
+    ProviderUsage { prompt_tokens: pt, completion_tokens: ct, total_tokens: pt + ct, estimated: true }
+}
+
 pub async fn complete_once_with_target(
     state: &Arc<AppState>,
     target: &ProviderTarget,
@@ -811,6 +870,17 @@ pub async fn complete_once_with_target(
     system: Option<&str>,
     model: Option<&str>,
 ) -> Result<String, String> {
+    Ok(complete_once_with_usage(state, target, prompt, system, model, None).await?.0)
+}
+
+pub async fn complete_once_with_usage(
+    state: &Arc<AppState>,
+    target: &ProviderTarget,
+    prompt: &str,
+    system: Option<&str>,
+    model: Option<&str>,
+    temperature: Option<f64>,
+) -> Result<(String, ProviderUsage), String> {
     let auth = provider_auth(state, target)?;
     let model = model
         .map(str::trim)
@@ -831,15 +901,15 @@ pub async fn complete_once_with_target(
             &messages,
             None,
             &CancellationToken::new(),
-            |_| {},
+            |_, _| {},
         )
         .await?;
         if turn.content.trim().is_empty() {
             return Err("the provider returned no text".into());
         }
-        return Ok(turn.content);
+        return Ok((turn.content.clone(), estimate_usage(prompt, &turn.content)));
     }
-    let body = build_request(target, &model, &messages, None, false);
+    let body = build_request(target, &model, &messages, None, false, temperature);
     let request = decorate_request(target, state.http.post(chat_endpoint(target)), &auth).json(&body);
     let response = request
         .send()
@@ -852,7 +922,12 @@ pub async fn complete_once_with_target(
     }
     let value: Value =
         serde_json::from_str(&text).map_err(|e| format!("malformed provider answer: {e}"))?;
-    extract_content(&value)
+    let answer = extract_content(&value)?;
+    let mut usage = extract_usage(&value);
+    if !usage.is_known() {
+        usage = estimate_usage(prompt, &answer);
+    }
+    Ok((answer, usage))
 }
 
 fn filter_ids_for_preset(preset_id: &str, items: &[(String, bool)], all_ids: &[String]) -> Vec<String> {
@@ -1302,9 +1377,9 @@ fn args_preview(args: &Value) -> String {
 // Un fournisseur qui répond 429, qui sature ou qui tombe ne doit pas interrompre la tâche : on le met en
 // quarantaine deux minutes et on rejoue la même requête chez le suivant, sans rien demander à personne.
 
-static COOLDOWN: OnceLock<Mutex<HashMap<String, u64>>> = OnceLock::new();
+static COOLDOWN: OnceLock<Mutex<HashMap<String, (u64, u32)>>> = OnceLock::new();
 
-fn cooldown_map() -> &'static Mutex<HashMap<String, u64>> {
+fn cooldown_map() -> &'static Mutex<HashMap<String, (u64, u32)>> {
     COOLDOWN.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -1320,14 +1395,31 @@ pub fn cooldown_seconds_left(preset: &str) -> u64 {
     let map = cooldown_map().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     map.get(preset)
         .copied()
-        .filter(|until| *until > now_ms())
-        .map(|until| (until - now_ms()) / 1000)
+        .filter(|(until, _)| *until > now_ms())
+        .map(|(until, _)| (until - now_ms()) / 1000)
         .unwrap_or(0)
 }
 
 fn start_cooldown(preset: &str) {
     let mut map = cooldown_map().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    map.insert(preset.to_string(), now_ms() + 120_000);
+    // Escalating quarantine (audit 2026-12-29): a fixed 120 s was useless against a
+    // provider down for hours (daily quota exhausted, host unreachable) — it expired
+    // long before the next attempt and the dead preset was picked again at full cost.
+    // Repeated failures back off exponentially up to 30 min; a success clears it.
+    let now = now_ms();
+    let strikes = map
+        .get(preset)
+        .filter(|(until, _)| *until > now)
+        .map(|(_, s)| (*s).min(4))
+        .unwrap_or(0);
+    let backoff = 120_000u64.saturating_mul(1u64 << strikes).min(1_800_000);
+    map.insert(preset.to_string(), (now + backoff, strikes + 1));
+}
+
+/// Un fournisseur qui répond de nouveau sort de quarantaine (et remet ses strikes à zéro).
+fn clear_cooldown(preset: &str) {
+    let mut map = cooldown_map().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    map.remove(preset);
 }
 
 /// Un échec qu'un autre fournisseur peut survivre : limite de débit, quota, surcharge, passerelle en panne.
@@ -1336,6 +1428,10 @@ pub fn is_temporary(message: &str) -> bool {
     [
         "429", "rate limit", "rate_limit", "too many requests", "quota", "overload",
         "temporarily", "capacity", "unavailable", "1027", "timed out", "timeout",
+        // Audit 2026-12-29: network-dead providers ("provider unreachable: error sending
+        // request") must quarantine too — they previously matched nothing and were
+        // retried at full cost on every attempt, all night long.
+        "unreachable", "error sending request", "connection reset", "failed to lookup",
     ]
     .iter()
     .any(|needle| lower.contains(needle))
@@ -1388,7 +1484,7 @@ async fn stream_with_failover<F>(
     on_delta: &mut F,
 ) -> Result<(AssistantTurn, ProviderTarget, String), String>
 where
-    F: FnMut(&str) + Send,
+    F: FnMut(&str, &str) + Send,
 {
     let mut last_error = String::new();
     for target in route_candidates(state, first).into_iter().take(5) {
@@ -1404,7 +1500,10 @@ where
             target.model.clone()
         };
         match stream_chat(state, &target, &model_for_target, messages, Some(tool_schemas), cancel, &mut *on_delta).await {
-            Ok(turn) => return Ok((turn, target, model_for_target)),
+            Ok(turn) => {
+                clear_cooldown(&target.preset);
+                return Ok((turn, target, model_for_target));
+            }
             Err(error) if is_temporary(&error) => {
                 start_cooldown(&target.preset);
                 state.emit(
@@ -1539,9 +1638,9 @@ pub async fn run_turn(
         let (turn, winner, winner_model) = {
             let state_ref = &state;
             let session = session_id.to_string();
-            let mut emit_delta = |delta: &str| {
+            let mut emit_delta = |delta: &str, reasoning: &str| {
                 full.push_str(delta);
-                state_ref.emit("chat.delta", json!({"sessionId": session, "text": delta}));
+                state_ref.emit("chat.delta", json!({"sessionId": session, "text": delta, "reasoning": reasoning}));
             };
             stream_with_failover(
                 state_ref,
@@ -1865,25 +1964,25 @@ async fn run_multi_target(
     let tool_schemas = tool_schemas_for(&state, &last_user_text(base_messages));
     let mut result = TurnResult::default();
     let tag = format!("{}::{}", target.preset, target.model);
+    // Conversation accumulée : chaque round ajoute son échange assistant+tools, ce qui permet
+    // à la boucle d'enchaîner réellement jusqu'à 8 rounds. (Bug-hunt B-213 : l'ancienne version
+    // retombait sur un seul run_multi_continue puis un Err systématique dès le 1er round —
+    // la boucle ne bouclait jamais, clippy::never_loop.)
+    let mut conversation: Vec<Value> = base_messages.to_vec();
     for _round in 0..8 {
         if opts.cancel.is_cancelled() {
             return Err("cancelled".into());
         }
-        // Rebuild from the shared snapshot; prior rounds of this target keep the tool exchange.
-        let messages: Vec<Value> = base_messages.to_vec();
-        if result.tool_calls > 0 {
-            // Tool loop continuation is handled below by appending to `messages` through the local
-            // exchange vector; we rebuild it from the session-free local copy on each call.
-        }
+        let messages: Vec<Value> = conversation.clone();
         let turn = {
             let state_ref = &state;
             let session = session_id.to_string();
             let preset = target.preset.clone();
             let model_name = model.clone();
-            let mut emit_delta = |delta: &str| {
+            let mut emit_delta = |delta: &str, reasoning: &str| {
                 state_ref.emit(
                     "chat.multi.delta",
-                    json!({"sessionId": session, "targetId": tag, "preset": preset, "model": model_name, "text": delta}),
+                    json!({"sessionId": session, "targetId": tag, "preset": preset, "model": model_name, "text": delta, "reasoning": reasoning}),
                 );
             };
             stream_chat(
@@ -1995,16 +2094,8 @@ async fn run_multi_target(
             let content: String = content.chars().take(8000).collect();
             exchange.push(json!({"role": "tool", "tool_call_id": call.id, "content": content}));
         }
-        // Continue the loop with the tool exchange appended to the shared base.
-        let continued: Vec<Value> = base_messages.iter().cloned().chain(exchange).collect();
-        let next = run_multi_continue(&state, session_id, target, &continued, opts, &mut result).await?;
-        if let Some(text) = next {
-            result.text = text;
-            return Ok(result);
-        }
-        // `run_multi_continue` only handles one more round; for deep tool chains fall back to a
-        // short recursive continuation with a bounded depth.
-        return Err("the tool loop needs more rounds than the parallel mode allows; continue in single mode".into());
+        // Continue the loop: the next round sees the base plus every exchange so far.
+        conversation.extend(exchange);
     }
     Err("the tool loop reached its limit of 8 rounds; task stopped".into())
 }
@@ -2026,10 +2117,10 @@ async fn run_multi_continue(
         let session = session_id.to_string();
         let preset = target.preset.clone();
         let model_name = model.clone();
-        let mut emit_delta = |delta: &str| {
+        let mut emit_delta = |delta: &str, reasoning: &str| {
             state.emit(
                 "chat.multi.delta",
-                json!({"sessionId": session, "targetId": tag, "preset": preset, "model": model_name, "text": delta}),
+                json!({"sessionId": session, "targetId": tag, "preset": preset, "model": model_name, "text": delta, "reasoning": reasoning}),
             );
         };
         stream_chat(state, target, &model, messages, Some(&tool_schemas), &opts.cancel, &mut emit_delta).await?
@@ -2085,8 +2176,8 @@ async fn run_multi_continue(
         let session = session_id.to_string();
         let preset = target.preset.clone();
         let model_name = model.clone();
-        let mut emit_delta = |delta: &str| {
-            state.emit("chat.multi.delta", json!({"sessionId": session, "targetId": tag, "preset": preset, "model": model_name, "text": delta}));
+        let mut emit_delta = |delta: &str, reasoning: &str| {
+            state.emit("chat.multi.delta", json!({"sessionId": session, "targetId": tag, "preset": preset, "model": model_name, "text": delta, "reasoning": reasoning}));
         };
         stream_chat(state, target, &model, &next_messages, Some(&tool_schemas), &opts.cancel, &mut emit_delta).await?
     };
@@ -2098,17 +2189,38 @@ mod tests {
     use super::*;
 
     fn feed_delta(turn: &mut AssistantTurn, pending: &mut std::collections::BTreeMap<usize, ToolCall>, delta: &Value) {
-        let mut sink = |_: &str| {};
+        let mut sink = |_: &str, _: &str| {};
         apply_stream_delta(turn, pending, delta, &mut sink);
     }
 
+        #[test]
+    fn usage_parses_both_api_spellings_and_estimates() {
+        let v = serde_json::json!({"usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150}});
+        let u = extract_usage(&v);
+        assert_eq!((u.prompt_tokens, u.completion_tokens, u.total_tokens), (120, 30, 150));
+        let v2 = serde_json::json!({"usage": {"input_tokens": 10, "output_tokens": 5}});
+        let u2 = extract_usage(&v2);
+        assert_eq!(u2.total_tokens, 15);
+        assert!(!extract_usage(&serde_json::json!({"choices": []})).is_known());
+        let est = estimate_usage(&"abcd".repeat(25), &"xyzw".repeat(10));
+        assert!(est.estimated && est.total_tokens > 0);
+    }
+
     #[test]
+    fn ollama_preset_is_registered_keyless_chat() {
+        let p = preset("ollama").expect("ollama preset exists");
+        assert!(p.keyless);
+        assert_eq!(p.kind, "chat");
+        assert!(p.base_url.contains("11434"));
+    }
+
+#[test]
     fn reasoning_deltas_are_collected_separately_from_content() {
         let mut turn = AssistantTurn::default();
         let mut pending = std::collections::BTreeMap::new();
         let mut seen = String::new();
-        apply_stream_delta(&mut turn, &mut pending, &serde_json::json!({"reasoning_content": "je réfléchis"}), &mut |s: &str| seen.push_str(s));
-        apply_stream_delta(&mut turn, &mut pending, &serde_json::json!({"content": "Réponse finale"}), &mut |s: &str| seen.push_str(s));
+        apply_stream_delta(&mut turn, &mut pending, &serde_json::json!({"reasoning_content": "je réfléchis"}), &mut |s: &str, _r: &str| seen.push_str(s));
+        apply_stream_delta(&mut turn, &mut pending, &serde_json::json!({"content": "Réponse finale"}), &mut |s: &str, _r: &str| seen.push_str(s));
         assert_eq!(turn.reasoning, "je réfléchis");
         assert_eq!(turn.content, "Réponse finale");
         assert_eq!(seen, "Réponse finale", "le reasoning ne part jamais dans le flux utilisateur");

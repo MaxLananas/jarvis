@@ -13,7 +13,7 @@ async fn main() {
 
     println!("== DIRECT architect call ==");
     match live.ask(Role::Architect, "Reply in ONE short sentence: name a common cause of deadlocks in Rust programs using std Mutex.", &[]).await {
-        Ok((t, p)) => println!("DIRECT provider={} text={}", p, trunc(&t, 300)),
+        Ok((t, p, _u)) => println!("DIRECT provider={} text={}", p, trunc(&t, 300)),
         Err(e) => println!("DIRECT_ERR {}", trunc(&e, 400)),
     }
 

@@ -718,6 +718,25 @@ pub fn agent_status(state: State<'_, Arc<AppState>>) -> Value {
 // ------------------------------ compétences, contrôles, sous-agents ------------------------------
 
 /// Les compétences apprises, telles que l'interface les montre : le catalogue, pas les corps.
+/// Skills Academy : installe le pack de départ (idempotent) et reindexe.
+#[tauri::command]
+pub fn skill_seed_starters(state: State<'_, Arc<AppState>>) -> Result<Value, String> {
+    let added = state.skills.seed_starters()?;
+    {
+        let conn = state.store.lock();
+        state.skills.reindex(&conn);
+    }
+    Ok(json!({"added": added, "total": state.skills.list().len()}))
+}
+
+/// Skills Academy : contrôle santé d'une compétence installée.
+#[tauri::command]
+pub fn skill_test(state: State<'_, Arc<AppState>>, name: String) -> Value {
+    let conn = state.store.lock();
+    state.skills.reindex(&conn);
+    state.skills.test_skill(&conn, &name)
+}
+
 #[tauri::command]
 pub fn skills_list(state: State<'_, Arc<AppState>>) -> Value {
     let known = state.skills.list();
@@ -1612,6 +1631,164 @@ pub fn memory_recall(
 }
 
 #[tauri::command]
+pub fn memory_metrics(state: State<'_, Arc<AppState>>) -> Result<Value, String> {
+    let conn = state.store.lock();
+    Ok(crate::memory::recall_metrics(&conn))
+}
+
+/// One box, every silo (#94): memory (hybrid recall), notes, forge issues/PRs
+/// and git commits — so "find me X" stops being five separate hunts.
+#[tauri::command]
+pub fn global_search(state: State<'_, Arc<AppState>>, query: String) -> Result<Value, String> {
+    let q = query.trim().to_string();
+    let empty = || json!({"memory": [], "notes": [], "issues": [], "prs": [], "commits": []});
+    if q.is_empty() {
+        return Ok(empty());
+    }
+    let qlow = q.to_lowercase();
+    let memory: Vec<Value> = {
+        let conn = state.store.lock();
+        crate::memory::recall(&conn, &q, None, 8)
+            .unwrap_or_default()
+            .iter()
+            .map(|it| serde_json::to_value(it).unwrap_or(json!({})))
+            .collect()
+    };
+    let notes: Vec<Value> = state
+        .notes
+        .summaries()
+        .into_iter()
+        .filter_map(|s| {
+            let v = serde_json::to_value(&s).ok()?;
+            let hay = format!(
+                "{} {} {}",
+                v.get("title").and_then(|x| x.as_str()).unwrap_or(""),
+                v.get("excerpt").and_then(|x| x.as_str()).unwrap_or(""),
+                v.get("tags").and_then(|x| x.as_str()).unwrap_or("")
+            )
+            .to_lowercase();
+            if hay.contains(&qlow) {
+                Some(v)
+            } else {
+                None
+            }
+        })
+        .take(8)
+        .collect();
+    let (issues, prs): (Vec<Value>, Vec<Value>) = {
+        let conn = state.store.lock();
+        let _ = crate::forge::ensure_forge_schema(&conn);
+        let like = format!("%{q}%");
+        let grab = |sql: &str| -> Vec<Value> {
+            let mut out = Vec::new();
+            if let Ok(mut stmt) = conn.prepare(sql) {
+                if let Ok(rows) = stmt.query_map(rusqlite::params![like.clone(), like.clone()], |r| {
+                    Ok(json!({"id": r.get::<_, String>(0)?, "number": r.get::<_, i64>(1)?, "title": r.get::<_, String>(2)?, "state": r.get::<_, String>(3)?}))
+                }) {
+                    out = rows.flatten().collect();
+                }
+            }
+            out
+        };
+        (
+            grab("SELECT id,number,title,state FROM forge_issues WHERE title LIKE ?1 OR body LIKE ?2 ORDER BY number DESC LIMIT 8"),
+            grab("SELECT id,number,title,state FROM forge_prs WHERE title LIKE ?1 OR body LIKE ?2 ORDER BY number DESC LIMIT 8"),
+        )
+    };
+    let commits: Vec<Value> = {
+        let root = crate::forge::repo_root(state.inner());
+        match crate::forge::run_git(&root, &["log", "--all", "-i", &format!("--grep={q}"), "--pretty=format:%H%x1f%s%x1f%at", "-n", "8"]) {
+            Ok(raw) => raw
+                .lines()
+                .filter_map(|l| {
+                    let f: Vec<&str> = l.split('\u{1f}').collect();
+                    if f.len() < 3 {
+                        return None;
+                    }
+                    Some(json!({"hash": f[0], "subject": f[1], "at": f[2].trim().parse::<i64>().unwrap_or(0) * 1000}))
+                })
+                .collect(),
+            Err(_) => Vec::new(),
+        }
+    };
+    Ok(json!({"memory": memory, "notes": notes, "issues": issues, "prs": prs, "commits": commits}))
+}
+
+/// Full memory export (#99): every non-archived item as JSON for backup/sharing.
+#[tauri::command]
+pub fn export_memory(state: State<'_, Arc<AppState>>) -> Result<Value, String> {
+    let conn = state.store.lock();
+    crate::memory::init_schema(&conn)?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT id,layer,title,content,tags,importance,access_count,created_at,updated_at FROM memory_items WHERE IFNULL(archived,0)=0 ORDER BY updated_at DESC LIMIT 5000",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |r| {
+            Ok(json!({
+                "id": r.get::<_, String>(0)?, "layer": r.get::<_, String>(1)?,
+                "title": r.get::<_, String>(2)?, "content": r.get::<_, String>(3)?,
+                "tags": serde_json::from_str::<Value>(&r.get::<_, String>(4)?).unwrap_or(json!([])),
+                "importance": r.get::<_, i64>(5)?, "access_count": r.get::<_, i64>(6)?,
+                "created_at": r.get::<_, i64>(7)?, "updated_at": r.get::<_, i64>(8)?,
+            }))
+        })
+        .map_err(|e| e.to_string())?;
+    let items: Vec<Value> = rows.flatten().collect();
+    Ok(json!({"kind": "jarvis-memory-export", "exported_at": crate::store::now(), "items": items}))
+}
+
+/// Graph export (#99): entities + active relations as JSON.
+#[tauri::command]
+pub fn export_graph(state: State<'_, Arc<AppState>>) -> Result<Value, String> {
+    let conn = state.store.lock();
+    let entities: Vec<Value> = {
+        let mut out = Vec::new();
+        if let Ok(mut stmt) = conn.prepare("SELECT name,kind,description FROM graph_entities ORDER BY name LIMIT 10000") {
+            if let Ok(rows) = stmt.query_map([], |r| {
+                Ok(json!({"name": r.get::<_, String>(0)?, "kind": r.get::<_, String>(1)?, "description": r.get::<_, String>(2)?}))
+            }) {
+                out = rows.flatten().collect();
+            }
+        }
+        out
+    };
+    let relations: Vec<Value> = {
+        let mut out = Vec::new();
+        if let Ok(mut stmt) = conn.prepare(
+            "SELECT fe.name, te.name, r.relation, r.valid_at FROM graph_relations r JOIN graph_entities fe ON fe.id=r.from_id JOIN graph_entities te ON te.id=r.to_id WHERE r.invalid_at IS NULL ORDER BY r.valid_at DESC LIMIT 20000",
+        ) {
+            if let Ok(rows) = stmt.query_map([], |r| {
+                Ok(json!({"from": r.get::<_, String>(0)?, "to": r.get::<_, String>(1)?, "relation": r.get::<_, String>(2)?, "valid_at": r.get::<_, i64>(3)?}))
+            }) {
+                out = rows.flatten().collect();
+            }
+        }
+        out
+    };
+    Ok(json!({"kind": "jarvis-graph-export", "exported_at": crate::store::now(), "entities": entities, "relations": relations}))
+}
+
+#[tauri::command]
+pub fn night_usage_today(state: State<'_, Arc<AppState>>) -> Result<Value, String> {
+    Ok(crate::nightengine::usage_summary(&state))
+}
+
+#[tauri::command]
+pub fn graph_add_alias(state: State<'_, Arc<AppState>>, entity_name: String, alias: String) -> Result<Value, String> {
+    let conn = state.store.lock();
+    crate::graph::add_alias(&conn, &entity_name, &alias)?;
+    Ok(json!({ "ok": true, "entity": entity_name, "alias": alias }))
+}
+
+#[tauri::command]
+pub fn graph_list_aliases(state: State<'_, Arc<AppState>>) -> Result<Vec<(String, String)>, String> {
+    let conn = state.store.lock();
+    Ok(crate::graph::list_aliases(&conn))
+}
+
+#[tauri::command]
 pub fn night_providers() -> Vec<crate::nightworker::ProviderSlot> {
     crate::nightworker::default_free_providers()
 }
@@ -1682,18 +1859,9 @@ pub fn worktrees_list(repo_dir: String) -> Result<Vec<crate::worktrees::Worktree
 #[tauri::command]
 pub fn cortex_briefing(state: State<'_, Arc<AppState>>, kind: String, title: String) -> Result<Value, String> {
     let conn = state.store.lock();
-    // Collecte les sources : tâches, mémoire, notes, activité, routines
-    let open: Vec<String> = crate::tasks::list_tasks(&conn, false, None, None, None)
-        .iter().take(8).map(|t| format!("- {}", t.title)).collect();
-    let mems = crate::memory::recall(&conn, "", None, 5).unwrap_or_default();
-    let mem_text = mems.iter().map(|m| format!("- ({}) {}", m.layer, m.title)).collect::<Vec<_>>().join("\n");
-    let routines = crate::routines::list(&conn, false).unwrap_or_default();
-    let rou_text = routines.iter().map(|r| format!("- {} ({}%)", r.title, r.progress)).collect::<Vec<_>>().join("\n");
-    let sources = vec![
-        ("Tâches ouvertes".to_string(), open.join("\n")),
-        ("Mémoire récente".to_string(), mem_text),
-        ("Routines actives".to_string(), rou_text),
-    ];
+    // Sources collected in cortex::daily_sources (due tasks, proven memory, recent
+    // activity, night verdict, routines) — one tested place instead of ad hoc SQL here.
+    let sources = crate::cortex::daily_sources(&conn);
     let b = crate::cortex::synthesize(&conn, &kind, &title, &sources)?;
     Ok(serde_json::to_value(&b).unwrap_or(Value::Null))
 }

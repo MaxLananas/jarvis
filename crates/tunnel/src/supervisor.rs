@@ -19,10 +19,10 @@ use crate::address;
 pub const BACKOFF_MS: [u64; 5] = [1_000, 2_000, 4_000, 8_000, 15_000];
 
 /// How many times in a row we will start again before giving up.
-pub const MAX_RESTARTS: u32 = 5;
+pub const MAX_RESTARTS: u32 = 8;
 
 /// A run that lasted this long is treated as a success that ended, not as a failure that happened.
-pub const HEALTHY_RUN_MS: u64 = 60_000;
+pub const HEALTHY_RUN_MS: u64 = 30_000;
 
 pub fn backoff_ms(attempt: u32) -> u64 {
     let index = (attempt as usize).min(BACKOFF_MS.len() - 1);
@@ -400,14 +400,14 @@ mod tests {
 
     #[test]
     fn repeated_failures_give_up_loudly() {
-        let children: Vec<FakeChild> = (0..8).map(|_| FakeChild::dying(1)).collect();
+        let children: Vec<FakeChild> = (0..14).map(|_| FakeChild::dying(1)).collect();
         let launcher = FakeLauncher::new(children);
         let mut supervisor = Supervisor::new(launcher);
         supervisor.start(T).unwrap();
 
         let mut now = T;
         let mut gave_up = None;
-        for _ in 0..12 {
+        for _ in 0..24 {
             now += 20_000;
             for event in supervisor.poll(now) {
                 if let TunnelEvent::GaveUp { reason } = event {

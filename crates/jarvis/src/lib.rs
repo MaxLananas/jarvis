@@ -5,6 +5,7 @@
 //! the HTTP client, active cancellation tokens and pending approvals. Secrets are protected with
 //! DPAPI for the current Windows user and never stored in plaintext.
 
+pub mod admin;
 pub mod agenda;
 pub mod free_apis;
 pub mod mcp;
@@ -18,6 +19,7 @@ pub mod graph;
 pub mod routines;
 pub mod sense;
 pub mod dream;
+pub mod security;
 pub mod agentloop;
 pub mod nightengine;
 pub mod profile;
@@ -38,8 +40,10 @@ pub mod skills;
 pub mod store;
 pub mod subagents;
 pub mod tasks;
+pub mod teamlab;
 pub mod telegram;
 pub mod tools;
+pub mod verifier;
 
 use base64::Engine;
 use notes::Notes;
@@ -108,6 +112,7 @@ impl AppState {
             notes.reindex(&conn);
             // Le disque est la vérité : l'index des compétences est refait à chaque démarrage.
             skills.reindex(&conn);
+            let _ = store::kv_set(&conn, "boot_at", &store::now().to_string());
             // A run that was still marked running when the app last stopped can no longer be
             // running: mark it honestly rather than leaving a ghost.
             let _ = conn.execute(
@@ -607,6 +612,13 @@ pub fn run() {
             commands::tm_rollback,
             commands::memory_remember,
             commands::memory_recall,
+            commands::memory_metrics,
+            commands::global_search,
+            commands::export_memory,
+            commands::export_graph,
+            commands::night_usage_today,
+            commands::graph_add_alias,
+            commands::graph_list_aliases,
             commands::night_providers,
             commands::night_enqueue,
             commands::night_list,
@@ -622,6 +634,8 @@ pub fn run() {
             commands::graph_add_entity,
             commands::graph_add_relation,
             commands::graph_neighbors,
+            graph::graph_expand,
+            graph::graph_path,
             commands::graph_extract,
             commands::routines_list,
             commands::routines_create,
@@ -641,6 +655,8 @@ pub fn run() {
             commands::skill_save,
             commands::skill_delete,
             commands::skill_search,
+            commands::skill_seed_starters,
+            commands::skill_test,
             commands::subagents_history,
             commands::controls,
             commands::set_control,
@@ -666,6 +682,22 @@ pub fn run() {
             nightengine::night_skillscan,
             nightengine::night_delete_job,
             nightengine::night_provider_pool,
+            nightengine::night_set_workers,
+            nightengine::night_cancel_job,
+            nightengine::night_spawn_children,
+            verifier::verifier_run,
+            teamlab::team_presets,
+            teamlab::team_run_start,
+            teamlab::team_run_status,
+            teamlab::team_runs_list,
+            teamlab::team_cancel,
+            admin::db_integrity,
+            admin::db_backup,
+            admin::db_repair,
+            admin::perf_report,
+            admin::fanout_compare,
+            memory::memory_consolidate,
+            memory::memory_stats,
             profile::profile_seed,
             profile::profile_list,
             profile::profile_delete,
@@ -679,10 +711,33 @@ pub fn run() {
             forge::forge_issue_reopen,
             forge::forge_issue_to_job,
             forge::forge_prs,
+            forge::forge_prs_page,
             forge::forge_pr_merge,
             forge::forge_pr_close,
             forge::forge_issue_criterion,
             forge::forge_pr_ci,
+            forge::forge_pr_reject,
+            forge::forge_commit_detail,
+            forge::forge_tags,
+            forge::forge_tag_create,
+            forge::forge_tag_delete,
+            forge::forge_branches,
+            forge::forge_pr_diff,
+            forge::forge_pr_revert,
+            forge::forge_worktree,
+            forge::forge_worktree_file_diff,
+            forge::forge_file_blame,
+            forge::forge_comments,
+            forge::forge_comment_add,
+            forge::forge_pr_reviews,
+            forge::forge_review_add,
+            forge::forge_queue,
+            forge::forge_queue_enqueue,
+            forge::forge_queue_remove,
+            forge::forge_queue_process,
+            forge::forge_changelog,
+            forge::forge_bisect,
+            forge::forge_repo_graph,
             commands::computer_details,
             atelier::atelier_ics,
         ])

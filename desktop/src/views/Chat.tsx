@@ -3,6 +3,7 @@ import Bot from 'lucide-react/dist/esm/icons/bot.js';
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down.js';
 import MessageSquarePlus from 'lucide-react/dist/esm/icons/message-square-plus.js';
 import Send from 'lucide-react/dist/esm/icons/send.js';
+import Users from 'lucide-react/dist/esm/icons/users.js';
 import Square from 'lucide-react/dist/esm/icons/square.js';
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
 import Wrench from 'lucide-react/dist/esm/icons/wrench.js';
@@ -45,6 +46,15 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
   const [messages, setMessages] = useState<any[]>([]);
   const [draft, setDraft] = useState('');
   const [streaming, setStreaming] = useState('');
+  const [reasoningLive, setReasoningLive] = useState('');
+  const [partialText, setPartialText] = useState('');
+  const [delegatePreset, setDelegatePreset] = useState('dev-squad');
+  const [teamRunId, setTeamRunId] = useState<string | null>(null);
+  const [teamStatus, setTeamStatus] = useState<any | null>(null);
+  const streamingRef = useRef('');
+  const [offlineCount, setOfflineCount] = useState<number>(() => {
+    try { return (JSON.parse(localStorage.getItem('jarvis-offline-queue') || '[]') as unknown[]).length; } catch { return 0; }
+  });
   const [running, setRunning] = useState(false);
   const [liveTools, setLiveTools] = useState<LiveTool[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -162,6 +172,7 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
         })();
       } else if (event.type === 'chat.delta') {
         setStreaming((text) => text + String(event.text ?? ''));
+        if (typeof event.reasoning === 'string' && event.reasoning) setReasoningLive(event.reasoning);
       } else if (event.type === 'chat.tool') {
         setLiveTools((tools) => {
           const existing = tools.find((tool) => tool.callId === event.callId);
@@ -180,6 +191,8 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
       } else if (event.type === 'chat.done') {
         setRunning(false);
         setStreaming('');
+        setReasoningLive('');
+        setPartialText('');
         setLiveTools([]);
         (async () => {
           try {
@@ -191,11 +204,15 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
         })();
       } else if (event.type === 'chat.error') {
         setRunning(false);
+        setPartialText(streamingRef.current);
         setStreaming('');
+        setReasoningLive('');
         setError(String(event.message ?? 'unknown error'));
       } else if (event.type === 'chat.cancelled') {
         setRunning(false);
+        setPartialText(streamingRef.current);
         setStreaming('');
+        setReasoningLive('');
         setError('Stopped.');
       }
     }).then((fn) => {
@@ -207,6 +224,29 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages, streaming, liveTools.length]);
+
+  useEffect(() => { streamingRef.current = streaming; }, [streaming]);
+
+  // Délégation à l'équipe : suivi du run jusqu'à son insertion dans la conversation.
+  useEffect(() => {
+    if (!teamRunId) return;
+    let alive = true;
+    const t = setInterval(async () => {
+      try {
+        const st = await api.teamRunStatus(teamRunId);
+        if (!alive) return;
+        setTeamStatus(st);
+        if (st.status !== 'running') {
+          clearInterval(t);
+          setTeamRunId(null);
+          if (sessionId) {
+            try { setMessages(await api.listMessages(sessionId)); } catch { /* la carte garde la réponse */ }
+          }
+        }
+      } catch { /* prochain tic */ }
+    }, 3000);
+    return () => { alive = false; clearInterval(t); };
+  }, [teamRunId, sessionId]);
 
   const newChat = async () => {
     const created = await api.newSession();
@@ -235,6 +275,8 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
     setError(null);
     setRunning(true);
     setStreaming('');
+    setReasoningLive('');
+    setPartialText('');
     setLiveTools([]);
     setMessages((list) => [...list, { id: `local-${Date.now()}`, role: 'user', content: text, createdAt: Date.now() }]);
     try {
@@ -250,7 +292,71 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
       }
     } catch (error) {
       setRunning(false);
-      setError(errorText(error));
+      enqueueOffline(text);
+      setError(errorText(error) + ' — message gardé en file hors-ligne');
+    }
+  };
+
+  const enqueueOffline = (text: string) => {
+    try {
+      const q = JSON.parse(localStorage.getItem('jarvis-offline-queue') || '[]') as any[];
+      q.push({ sessionId, text, at: Date.now() });
+      localStorage.setItem('jarvis-offline-queue', JSON.stringify(q));
+      setOfflineCount(q.length);
+    } catch { /* le stockage local peut être plein : l'erreur reste affichée */ }
+  };
+
+  const flushOffline = async () => {
+    if (running) return;
+    let q: any[] = [];
+    try { q = JSON.parse(localStorage.getItem('jarvis-offline-queue') || '[]'); } catch { q = []; }
+    const item = q[0];
+    if (!item) return;
+    const target = item.sessionId || sessionId;
+    if (!target) return;
+    try {
+      await api.sendMessage(target, String(item.text), model || null);
+      q = q.slice(1);
+      localStorage.setItem('jarvis-offline-queue', JSON.stringify(q));
+      setOfflineCount(q.length);
+      if (target === sessionId) {
+        setMessages((list) => [...list, { id: `local-${Date.now()}`, role: 'user', content: String(item.text), createdAt: Date.now() }]);
+        setRunning(true);
+        setError(null);
+      }
+    } catch { /* il reste en file pour le prochain essai */ }
+  };
+
+  const delegate = async () => {
+    const goal = draft.trim();
+    if (!goal || !sessionId || running || teamRunId) return;
+    setDraft('');
+    setError(null);
+    setMessages((list) => [...list, { id: `local-${Date.now()}`, role: 'user', content: goal, createdAt: Date.now() }]);
+    try {
+      const r = await api.teamRunStart(goal, delegatePreset, null, sessionId);
+      setTeamRunId(String(r.runId));
+      setTeamStatus({ id: r.runId, status: 'running', preset: r.preset, goal });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const continueFromPartial = async () => {
+    if (!partialText || running || !sessionId) return;
+    const tail = partialText.slice(-4000);
+    setPartialText('');
+    setError(null);
+    setRunning(true);
+    setStreaming('');
+    setReasoningLive('');
+    try {
+      await api.sendMessage(sessionId, `Continue ta réponse précédente exactement là où elle s’est interrompue, sans la répéter ni la résumer :
+
+${tail}`, model || null);
+    } catch (e) {
+      setRunning(false);
+      setError(errorText(e));
     }
   };
 
@@ -528,10 +634,16 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
                 {tool.result !== undefined && tool.ok !== null ? <pre>{JSON.stringify(tool.result, null, 2).slice(0, 1800)}</pre> : null}
               </div>
             ))}
-            {streaming ? (
+            {streaming || reasoningLive ? (
               <div className="msg assistant">
                 <div className="msg-role">Jarvis</div>
-                <span className="typing">{streaming}</span>
+                {reasoningLive ? (
+                  <details style={{ marginBottom: 6 }}>
+                    <summary className="hint" style={{ cursor: 'pointer' }}>Raisonnement en cours…</summary>
+                    <div className="hint" style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{reasoningLive}</div>
+                  </details>
+                ) : null}
+                {streaming ? <span className="typing">{streaming}</span> : null}
               </div>
             ) : null}
             {running && !streaming && liveTools.length === 0 ? (
@@ -541,7 +653,33 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
               </div>
             ) : null}
             {error ? <div className="msg error">{error}</div> : null}
+            {partialText && !running ? (
+              <div style={{ padding: '2px 4px' }}>
+                <button className="btn" onClick={() => void continueFromPartial()}>Continuer la réponse interrompue</button>
+              </div>
+            ) : null}
           </div>
+          {teamStatus ? (
+            <div className="panel" style={{ margin: '0 12px 8px' }}>
+              <div className="panel-head">
+                <div className="panel-title">🤝 Équipe {String(teamStatus.preset ?? delegatePreset)} — {String(teamStatus.status ?? '')}{teamStatus.calls != null ? ` · ${teamStatus.calls} appels` : ''}</div>
+                {teamStatus.status === 'running' && teamRunId ? (
+                  <button className="btn small" onClick={async () => { try { await api.teamCancel(teamRunId); } catch { /* déjà terminé */ } }}>Annuler</button>
+                ) : null}
+              </div>
+              <div className="panel-body" style={{ display: 'grid', gap: 6 }}>
+                {teamStatus.status === 'running' ? <span className="hint">L'équipe travaille sur votre message… la réponse arrivera dans la conversation.</span> : null}
+                {teamStatus.result?.final ? <div style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{String(teamStatus.result.final).slice(0, 3000)}</div> : null}
+                {teamStatus.result?.criticDisagrees ? <span className="hint" style={{ color: '#f0b429' }}>⚠️ Désaccord du critique — détail dans PowerLab › Équipe.</span> : null}
+              </div>
+            </div>
+          ) : null}
+          {offlineCount > 0 ? (
+            <div className="msg error" style={{ margin: '0 12px 8px' }}>
+              {offlineCount} message(s) en file hors-ligne
+              <button className="btn small" style={{ marginLeft: 8 }} onClick={() => void flushOffline()}>Renvoyer</button>
+            </div>
+          ) : null}
           <div className="composer">
             <textarea
               ref={draftRef}
@@ -557,6 +695,16 @@ export default function Chat({ onNavigate, initialPrompt, onPromptConsumed }: Pr
               rows={1}
               aria-label="Message Jarvis"
             />
+            <select className="input" style={{ width: 150 }} value={delegatePreset} onChange={(e) => setDelegatePreset(e.target.value)} aria-label="Preset d'équipe">
+              <option value="dev-squad">Équipe dev</option>
+              <option value="lab">Lab scientifique</option>
+              <option value="night-crew">Équipage de nuit</option>
+              <option value="audit">Audit croisé</option>
+              <option value="solo">Solo</option>
+            </select>
+            <button className="btn" onClick={() => void delegate()} disabled={!draft.trim() || running || !!teamRunId} title="Confier le message à l'équipe d'agents (PowerLab)">
+              <Users size={14} /> Équipe
+            </button>
             {running ? (
               <button className="btn danger" onClick={() => void cancel()}>
                 <Square size={13} /> Stop
