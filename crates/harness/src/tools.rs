@@ -176,6 +176,16 @@ impl Registry {
         copy
     }
 
+    /// Is `journal` the registry's own journal? The executor uses this
+    /// to avoid double-recording tool events when the registry already
+    /// journals into the run journal.
+    pub fn journal_is(&self, journal: &Arc<Journal>) -> bool {
+        match &self.journal {
+            Some(existing) => Arc::ptr_eq(existing, journal),
+            None => false,
+        }
+    }
+
     pub fn with_clock(mut self, clock: Arc<dyn Clock>) -> Registry {
         self.clock = clock;
         self

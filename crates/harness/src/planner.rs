@@ -481,7 +481,32 @@ impl Executor {
             }
             let _ = store.record_tool_started(&idem, run_id, &call.id, &step.id, &call.name, &call.args, self.clock.now_ms());
         }
+        // Journal the call ourselves unless the registry already
+        // journals into this very journal — otherwise a run driven by a
+        // journal-less registry (the desktop wiring) would leave no
+        // tool_call/tool_result trace at all.
+        let registry_journals = self.registry.journal_is(&self.journal);
+        if !registry_journals {
+            self.journal.record(JournalEvent::ToolCall {
+                run_id: run_id.to_string(),
+                call_id: call.id.clone(),
+                tool: call.name.clone(),
+                args: call.args.clone(),
+                ts: self.clock.now_ms(),
+            });
+        }
         let outcome = self.registry.call(call, root, run_id, None, cancel);
+        if !registry_journals {
+            self.journal.record(JournalEvent::ToolResult {
+                run_id: run_id.to_string(),
+                call_id: call.id.clone(),
+                tool: call.name.clone(),
+                ok: outcome.ok,
+                output: outcome.output.clone(),
+                ms: outcome.ms,
+                ts: self.clock.now_ms(),
+            });
+        }
         if let Some(store) = &self.store {
             let _ = store.record_tool_finished(
                 &idem,
