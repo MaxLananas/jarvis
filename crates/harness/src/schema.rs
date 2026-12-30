@@ -53,7 +53,7 @@ fn validate_at(value: &Value, schema: &Value, path: &str) -> Result<(), String> 
         }
         Some("boolean") => {
             if value.as_bool().is_none() {
-                return Err(format!("{path}: expected boolean".to_string()));
+                return Err(format!("{path}: expected boolean"));
             }
             Ok(())
         }
@@ -101,7 +101,7 @@ fn validate_object(value: &Value, schema: &Value, path: &str) -> Result<(), Stri
         }
     }
     if let Some(props) = &properties {
-        for (key, subschema) in props {
+        for (key, subschema) in props.iter() {
             if let Some(v) = obj.get(key) {
                 validate_at(v, subschema, &format!("{path}.{key}"))?;
             }

@@ -18,7 +18,7 @@
 use crate::clock::Clock;
 use crate::journal::{Journal, JournalEvent};
 use crate::provider::{
-    complete_json, elapsed_ms, estimate_tokens, CompletionRequest, CostLedger, LlmProvider, Message,
+    complete_json, elapsed_ms, CompletionRequest, CostLedger, LlmProvider, Message,
     ModelRouter, TaskKind,
 };
 use crate::tools::{Registry, ToolCall};
@@ -646,7 +646,7 @@ impl Executor {
             steps: state.steps,
             tokens_used: state.tokens_used,
             cost_millicents: state.cost_millicents,
-            ms: elapsed_ms(&self.clock, started),
+            ms: elapsed_ms(self.clock.as_ref(), started),
         }
     }
 }
@@ -659,7 +659,7 @@ fn call_shared(call: &ToolCall) -> &ToolCall {
 mod tests {
     use super::*;
     use crate::clock::FakeClock;
-    use crate::provider::{CompletionResponse, FakeProvider};
+    use crate::provider::{estimate_tokens, CompletionResponse, FakeProvider};
     use crate::tools::{builtin_registry, Tool, ToolCtx};
     use std::sync::atomic::AtomicUsize;
 

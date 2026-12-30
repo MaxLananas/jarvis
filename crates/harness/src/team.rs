@@ -343,7 +343,7 @@ pub fn run_team(
         }
     }
     // Include cost in reports when a ledger was given.
-    let workers: Vec<WorkerReport> = if ledger.is_some() {
+    let workers: Vec<WorkerReport> = if let Some(ledger) = ledger {
         workers
             .iter()
             .map(|w| {
@@ -374,6 +374,7 @@ mod tests {
     use super::*;
     use crate::clock::FakeClock;
     use crate::provider::{CompletionResponse, FakeProvider, ModelPrice};
+    use std::sync::atomic::AtomicUsize;
 
     fn spec(name: &str, scope: &[&str]) -> WorkerSpec {
         WorkerSpec {

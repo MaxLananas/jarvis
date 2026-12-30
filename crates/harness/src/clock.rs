@@ -2,7 +2,7 @@
 //! without sleeping or depending on the wall clock (pattern taken from
 //! `proxtrace-core::time`, ideas also in pi-mono's runtime — MIT).
 
-use std::cell::Cell;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// A clock returning milliseconds since the Unix epoch.
@@ -26,22 +26,22 @@ impl Clock for SystemClock {
 /// offline evals: a fake provider advances it by a scripted amount and the
 /// eval measures exactly that, never real elapsed time.
 pub struct FakeClock {
-    now: Cell<i64>,
+    now: AtomicI64,
 }
 
 impl FakeClock {
     pub fn new(start_ms: i64) -> FakeClock {
-        FakeClock { now: Cell::new(start_ms) }
+        FakeClock { now: AtomicI64::new(start_ms) }
     }
 
     pub fn advance(&self, ms: i64) {
-        self.now.set(self.now.get() + ms);
+        self.now.fetch_add(ms, Ordering::SeqCst);
     }
 }
 
 impl Clock for FakeClock {
     fn now_ms(&self) -> i64 {
-        self.now.get()
+        self.now.load(Ordering::SeqCst)
     }
 }
 
