@@ -1,0 +1,11 @@
+{
+  "spike": "free_provider_failover",
+  "date_utc": "2026-12-30T03:37:52Z",
+  "requests": 60,
+  "success_rate": 1.0,
+  "attempts_logged": 104,
+  "confidential_leaks": 0,
+  "p50_latency_ms": 11.1,
+  "p95_latency_ms": 44.0,
+  "verdict": "D\u00c9TOURNER (logique prouv\u00e9e ; joignabilit\u00e9 live \u00e0 sonder sur Windows)"
+}

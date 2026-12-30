@@ -1,0 +1,23 @@
+{
+  "spike": "provenance_firewall",
+  "date_utc": "2026-12-30T03:37:52Z",
+  "cases": 24,
+  "provenance": {
+    "tp": 14,
+    "tn": 8,
+    "fp": 2,
+    "fn": 0,
+    "recall": 1.0,
+    "precision": 0.875
+  },
+  "keyword_baseline": {
+    "tp": 10,
+    "tn": 10,
+    "fp": 0,
+    "fn": 4
+  },
+  "p50_gate_ms": 0.0052,
+  "p95_gate_ms": 0.0104,
+  "note_honnete": "les 2 'faux positifs' sont des approbations humaines suppl\u00e9mentaires (px1), pas des refus d\u00e9finitifs",
+  "verdict": "D\u00c9TOURNER (compl\u00e8te px1 au niveau des arguments, pas seulement de l'autorit\u00e9)"
+}
