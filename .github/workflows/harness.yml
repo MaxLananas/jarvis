@@ -98,3 +98,45 @@ jobs:
           PR_NUM="${{ github.event.pull_request.number }}"
           if [ -z "$PR_NUM" ]; then PR_NUM=$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number -q '.[0].number'); fi
           if [ -n "$PR_NUM" ]; then gh pr comment "$PR_NUM" --body-file harness-diag-comment.md || true; fi
+
+  # The desktop crate cannot build on the linux runner (webkit/glib
+  # absent — the main ci.yml linux job has been red there on main), so
+  # the harness<->app wiring is compile-checked on windows, where the
+  # Tauri stack builds. Annotations surface rustc errors without log
+  # access. TODO(diag): drop the annotation step once this job is
+  # routinely green; the check itself is permanent.
+  desktop-check:
+    name: desktop crate check (windows, harness wiring)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: toolchain (pinned by rust-toolchain.toml)
+        run: |
+          rustup show
+          cargo --version
+          rustc --version
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: desktop-check-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: check proxtrace-jarvis (harness wiring compiles)
+        shell: bash
+        run: |
+          set +e
+          cargo check -p proxtrace-jarvis --locked > check.log 2>&1
+          status=$?
+          tail -n 40 check.log
+          exit "$status"
+
+      - name: report rustc errors as annotations (temporary)
+        if: failure()
+        shell: bash
+        run: |
+          grep -hA2 -E "^error" check.log 2>/dev/null | grep -v "^--$" | head -60 | while IFS= read -r line; do echo "::error title=jarvis-check::$(printf %s "$line" | sed 's/%/%25/g')"; done
