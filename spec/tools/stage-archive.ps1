@@ -66,7 +66,7 @@ foreach ($file in @('mission.mjs', 'mission.test.mjs', 'package.json', 'package-
 # The documents, in the download as well as in the repository. Somebody whose antivirus lit up should not have to find
 # the source to read what this program does with their machine.
 Copy-Item -Recurse 'docs' (Join-Path $Dist 'docs')
-foreach ($page in @('README.md', 'SECURITY.md', 'TRADEMARK.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'LICENSE-MIT', 'LICENSE-APACHE')) {
+foreach ($page in @('README.md', 'README.fr.md', 'VISION.md', 'Cargo.toml', 'SECURITY.md', 'TRADEMARK.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'LICENSE-MIT', 'LICENSE-APACHE')) {
     Copy-Item $page $Dist
 }
 
@@ -76,6 +76,7 @@ foreach ($page in @('README.md', 'SECURITY.md', 'TRADEMARK.md', 'CONTRIBUTING.md
 Copy-Item -Recurse 'assets' (Join-Path $Dist 'assets')
 Copy-Item -Recurse 'spec' (Join-Path $Dist 'spec')
 Copy-Item -Recurse 'notes' (Join-Path $Dist 'notes')
+Copy-Item -Recurse 'spikes' (Join-Path $Dist 'spikes')
 
 # The archive is a document, so it has to stand alone: every relative link inside it resolves, or this fails.
 # Code spans and fenced blocks are stripped first, because a document about links contains something that looks like one

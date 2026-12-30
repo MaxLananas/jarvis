@@ -141,7 +141,7 @@ impl Controlled {
         let cwd = normal_command_path(cwd)?;
         // Borrowed, not moved: the shell check below needs the program's file name to decide whether the
         // arguments must be appended verbatim, and a PathBuf that has already been given away cannot say it.
-        let mut command = Command::new(&program);
+        let mut command = Command::new(program);
         command
             .current_dir(cwd)
             .stdin(if interactive {

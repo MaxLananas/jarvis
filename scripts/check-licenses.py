@@ -30,7 +30,7 @@ def main():
     ok = 0
     for row in rows:
         cells = [c.strip() for c in row.strip("|").split("|")]
-        if len(cells) < 3 or cells[0].startswith("---") or cells[0] == "Source":
+        if len(cells) < 3 or cells[0].startswith("---") or cells[0] in {"Source", "Project"}:
             continue
         lic = cells[1].strip("`").split("(")[0].split(" OR ")[0].split(",")[0].strip()
         if lic not in ALLOWED:
