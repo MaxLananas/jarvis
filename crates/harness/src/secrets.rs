@@ -191,7 +191,7 @@ mod tests {
 
     #[test]
     fn ordinary_text_survives() {
-        let text = "the quick brown fox jumps over 13 lazy dogs; bearer of good news";
+        let text = "the quick brown fox jumps over lazy dogs and writes bearer bonds weekly";
         assert_eq!(redact(text, &[]), text);
     }
 
