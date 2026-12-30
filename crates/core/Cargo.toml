@@ -15,3 +15,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
+
+[features]
+# OTLP-compatible JSON span export; off by default so no telemetry leaves the host.
+otel-export = []

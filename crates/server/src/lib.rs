@@ -25,6 +25,11 @@ pub mod tools;
 use ask::{Answer, AskDesk};
 use http1::{ParseError, Parsed, Response};
 use proxtrace_core::auth::{self, NonceCache, SignedRequest};
+use proxtrace_core::capabilities::{request_hash, Authority as CapabilityAuthority, Capability};
+use proxtrace_core::jobs::{fingerprint, Idempotency, IdempotencyCache, InFlight, JobLedger};
+use proxtrace_core::observe::{correlation_of, emit_span, CORRELATION_HEADER, Metrics};
+use proxtrace_core::auth::SkewTracker;
+use proxtrace_core::rng::{OsRng, Rng};
 use proxtrace_core::kernel::{Kernel, KernelError};
 use proxtrace_core::perm::{Admission, Mode, ToolPerms};
 use pairing::{Notice, PairingRoom};
@@ -47,6 +52,8 @@ pub const NONCE_HEADER: &str = "x-px-nonce";
 pub const SIG_HEADER: &str = "x-px-sig";
 pub const SESSION_HEADER: &str = "x-px-session";
 pub const ID_HEADER: &str = "x-px-id";
+/// Base64 of a JSON-serialised `Capability` (see `proxtrace_core::capabilities`).
+pub const CAP_HEADER: &str = "x-px-cap";
 
 /// Pairing happens before there is a session, so these two requests are signed with this word instead of one. It
 /// is a constant rather than an empty string so a missing session header is a refusal, not a coincidence.
@@ -73,7 +80,13 @@ pub struct Server {
     room: PairingRoom,
     session_id: String,
     skew_ms: u64,
+    skew: SkewTracker,
     nonces: NonceCache,
+    in_flight: InFlight,
+    jobs: JobLedger,
+    idempotency: IdempotencyCache,
+    metrics: Metrics,
+    nonces_journal: Option<std::path::PathBuf>,
     /// Where the screen is told what happened. The app owns the other end.
     notices: Sender<Notice>,
     /// The tools this session may call. The server asks, it never starts anything itself.
@@ -89,6 +102,23 @@ pub struct Server {
     /// `POST /px1/pair/begin`, it is admitted in one signed request. The legacy app never sets it,
     /// so its screen-and-read-out flow is unchanged.
     gateway_code: Option<String>,
+    /// Machine-held signing authority for signed capabilities and human approval receipts.
+    capabilities: CapabilityAuthority,
+}
+
+fn authority_seed() -> [u8; 32] {
+    if let Ok(hex) = std::env::var("PX1_AUTHORITY_SEED") {
+        if hex.len() == 64 {
+            if let Ok(bytes) = (0..32).map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16)).collect::<Result<Vec<u8>, _>>() {
+                let mut seed = [0u8; 32];
+                seed.copy_from_slice(&bytes);
+                return seed;
+            }
+        }
+    }
+    let mut seed = [0u8; 32];
+    OsRng.fill(&mut seed);
+    seed
 }
 
 /// Turning thirty two bytes into a key that can check a signature, and back into bytes that can be compared.
@@ -128,7 +158,13 @@ impl Server {
             room,
             session_id: session_id.to_string(),
             skew_ms: auth::DEFAULT_SKEW_MS,
+            skew: SkewTracker::default(),
             nonces: NonceCache::new(),
+            in_flight: InFlight::default(),
+            jobs: JobLedger::default(),
+            idempotency: IdempotencyCache::new(proxtrace_core::jobs::DEFAULT_IDEMPOTENCY_TTL_MS),
+            metrics: Metrics::default(),
+            nonces_journal: None,
             notices,
             tools,
             perms: Arc::new(Mutex::new(ToolPerms::new())),
@@ -137,6 +173,7 @@ impl Server {
             ),
             admission: Arc::new(Mutex::new(Admission::Manual)),
             gateway_code: None,
+            capabilities: CapabilityAuthority::new(&authority_seed()),
         };
         if admitted {
             // A machine paired yesterday is paired today: the kernel comes up in the state the room is in.
@@ -144,6 +181,26 @@ impl Server {
         }
         server
     }
+
+    /// Persist accepted nonces to an append-only journal so a process restart cannot reopen a
+    /// signed request for replay. Missing/corrupt lines only lose those entries, never grant access.
+    pub fn with_nonce_journal(mut self, path: impl Into<std::path::PathBuf>) -> Self {
+        let path = path.into();
+        let lines = std::fs::read_to_string(&path).unwrap_or_default();
+        let lines: Vec<String> = lines.lines().map(str::to_string).collect();
+        self.nonces = NonceCache::from_lines(&lines);
+        self.nonces_journal = Some(path);
+        self
+    }
+
+    /// Fill from an externally supplied nonce journal (used by online/offline persistence adapters).
+    pub fn load_nonces(&mut self, lines: &[String]) {
+        self.nonces = NonceCache::from_lines(lines);
+    }
+
+    pub fn skew_tracker(&self) -> &SkewTracker { &self.skew }
+    pub fn metrics(&self) -> &Metrics { &self.metrics }
+    pub fn jobs(&self) -> &JobLedger { &self.jobs }
 
     pub fn host(&self) -> Arc<Mutex<host::Host>> { self.host.clone() }
 
@@ -219,14 +276,25 @@ impl Server {
     /// permission list says to, and answers. A socket uses the two halves separately — see [`Server::precheck`] and
     /// [`Server::answer`] — so that the waiting can happen without this lock held.
     pub fn handle(&mut self, raw: &[u8], now_ms: u64) -> Response {
+        let started = std::time::Instant::now();
         let checked = match self.precheck(raw, now_ms) {
             Ok(checked) => checked,
-            Err(refusal) => return refusal,
+            Err(refusal) => {
+                self.metrics.count("px1.refused");
+                self.metrics.latency_us(started.elapsed().as_micros() as u64);
+                return refusal;
+            }
         };
         if let Some(refusal) = self.gate(&checked, now_ms) {
+            self.in_flight.leave();
+            self.metrics.count("px1.refused");
+            self.metrics.latency_us(started.elapsed().as_micros() as u64);
             return refusal;
         }
-        self.answer(checked, now_ms)
+        let response = self.answer(checked, now_ms);
+        self.metrics.count("px1.handled");
+        self.metrics.latency_us(started.elapsed().as_micros() as u64);
+        response
     }
 
     /// The half that decides whether the request is even a request: parse, version, pairing, signature.
@@ -255,6 +323,22 @@ impl Server {
 
         if let Err(refusal) = self.authenticate(&parsed, now_ms) {
             return Err(refusal);
+        }
+        if let Err(refusal) = self.check_capability(&parsed, now_ms) {
+            return Err(refusal);
+        }
+        if let Some(key) = parsed.header("x-px-idempotency") {
+            let fp = fingerprint(&parsed.method, &parsed.target, &self.session_id, &parsed.body);
+            match self.idempotency.check(key, fp, now_ms) {
+                Idempotency::Fresh => {}
+                Idempotency::Replay(bytes) => {
+                    self.metrics.count("px1.idempotent_replay");
+                    return Err(Response::json(200, "OK", bytes));
+                }
+                Idempotency::Conflict => {
+                    return Err(plain(409, "Conflict", codes::BAD_REQUEST, now_ms));
+                }
+            }
         }
 
         let host_ticket = if parsed.method == "POST" && parsed.target == "/px1/host/exec" {
@@ -292,12 +376,33 @@ impl Server {
             let ticket = host.ticket().ok_or_else(|| plain(403, "Forbidden", codes::POLICY_DENIED, now_ms))?;
             Some((ticket, job, text.to_owned(), host.rule() == proxtrace_core::access::Rule::Auto))
         } else { None };
+        if !self.in_flight.enter() {
+            return Err(plain(429, "Too Many Requests", "px1.session.busy", now_ms));
+        }
         Ok(Prechecked { parsed, id, host_ticket, desktop_ticket, input_ticket })
     }
 
     /// The second half: do the thing. It trusts the request, because it was checked in [`Server::precheck`] and the
     /// gate has already been asked about it.
     pub fn answer(&mut self, checked: Prechecked, now_ms: u64) -> Response {
+        let correlation = correlation_of(&checked.id, checked.parsed.header(CORRELATION_HEADER));
+        let started_ms = now_ms;
+        let idempotency_key = checked.parsed.header("x-px-idempotency").map(str::to_string);
+        let fingerprint = idempotency_key.as_ref().map(|_| {
+            let p = &checked.parsed;
+            fingerprint(&p.method, &p.target, &self.session_id, &p.body)
+        });
+        let mut response = self.answer_inner(checked, now_ms);
+        response.correlation = Some(correlation.clone());
+        let _ = emit_span(&correlation, "px1.request", started_ms, 0, response.status < 400);
+        if let (Some(key), Some(fp)) = (idempotency_key, fingerprint) {
+            self.idempotency.remember(&key, fp, response.body.clone(), now_ms);
+        }
+        self.in_flight.leave();
+        response
+    }
+
+    fn answer_inner(&mut self, checked: Prechecked, now_ms: u64) -> Response {
         if let Some((ticket, job, text, _)) = checked.input_ticket {
             let mut kernel = self.kernel();
             if let Err(error) = kernel.begin_host_execution(now_ms) { return kernel_refusal(error, &checked.id, now_ms); }
@@ -402,10 +507,72 @@ impl Server {
         let mut request = SignedRequest::new(&parsed.method, &parsed.target, &parsed.body, ts_ms, nonce, session);
         request.sig = sig.to_string();
 
+        self.skew.observe(now_ms, request.ts_ms);
+        self.skew_ms = self.skew.skew_ms;
         match auth::verify(&verifying, &self.session_id, &request, now_ms, self.skew_ms, &mut self.nonces) {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                if let Some(path) = &self.nonces_journal {
+                    let _ = std::fs::OpenOptions::new().create(true).append(true)
+                        .open(path)
+                        .and_then(|mut f| std::io::Write::write_all(&mut f, format!("{}\n", NonceCache::journal_line(&request.nonce, now_ms)).as_bytes()));
+                }
+                Ok(())
+            }
             Err(_) => Err(refusal()),
         }
+    }
+
+    pub fn capabilities(&self) -> &CapabilityAuthority {
+        &self.capabilities
+    }
+
+    pub fn capabilities_mut(&mut self) -> &mut CapabilityAuthority {
+        &mut self.capabilities
+    }
+
+    /// The minimal `Cap` required to carry out one route. Kept beside the route table's vocabulary
+    /// so a capability token can never be checked against a vaguer permission than the act needs.
+    fn required_cap(parsed: &Parsed) -> Option<(proxtrace_core::policy::Cap, &'static str)> {
+        use proxtrace_core::policy::Cap;
+        let path = parsed.target.split('?').next().unwrap_or("");
+        match path {
+            "/px1/fs/read" | "/px1/fs/list" | "/px1/fs/stat" | "/px1/fs/search" => Some((Cap::Read, "fs")),
+            "/px1/fs/write" | "/px1/fs/edit" | "/px1/fs/mkdir" | "/px1/fs/move" => Some((Cap::Write, "fs")),
+            "/px1/fs/delete" => Some((Cap::Delete, "fs")),
+            "/px1/env" | "/px1/env/get" => Some((Cap::Env, "env")),
+            "/px1/tools/call" | "/px1/host/exec" | "/px1/host/desktop" | "/px1/host/input" => Some((Cap::Exec, "tool")),
+            _ => None,
+        }
+    }
+
+    fn relative_of(parsed: &Parsed) -> String {
+        if let Ok(body) = serde_json::from_slice::<Value>(&parsed.body) {
+            for key in ["path", "from", "to"] {
+                if let Some(s) = string_field(&body, key) {
+                    return s;
+                }
+            }
+        }
+        ".".to_string()
+    }
+
+    /// When an agent presents `x-px-cap`, its signed capability must cover this exact act.
+    /// Without the header the legacy px1 flow is unchanged, so older clients keep working.
+    fn check_capability(&mut self, parsed: &Parsed, now_ms: u64) -> Result<(), Response> {
+        let Some(header) = parsed.header(CAP_HEADER) else { return Ok(()) };
+        let refusal = || plain(403, "Forbidden", "px1.capability.denied", now_ms);
+        let bytes = auth::b64_decode(header).ok_or_else(refusal)?;
+        let token: Capability = serde_json::from_slice(&bytes).map_err(|_| refusal())?;
+        let (cap, kind) = Self::required_cap(parsed).ok_or_else(refusal)?;
+        let tool = if kind == "fs" {
+            format!("fs.{}", parsed.target.rsplit('/').next().unwrap_or(""))
+        } else {
+            tool_for(parsed.target.split('?').next().unwrap_or("")).unwrap_or(kind).to_string()
+        };
+        let relative = Self::relative_of(parsed);
+        self.capabilities
+            .verify(&token, now_ms, &self.session_id, &tool, cap, &relative)
+            .map_err(|_| refusal())
     }
 
     /// Everything a stranger may say before they are anyone.
@@ -887,11 +1054,77 @@ impl Server {
                             // never keys. The person at the machine approved every name on this list.
                             "agents": { "count": self.room.agents().len(), "names": self.room.agents().iter().map(|a| a.name.clone()).collect::<Vec<_>>() },
                             "caps": caps,
+                            "capabilities": self.capabilities.public_view(),
                             "builtin": builtin,
                             "tools": tools,
                         }),
                     ),
                 )
+            }
+            "/px1/metrics" => {
+                if parsed.method != "GET" { return method_only(); }
+                json_response(200, "OK", ok(id, now_ms, self.metrics.to_json()))
+            }
+            "/px1/capabilities" => {
+                if parsed.method != "GET" { return method_only(); }
+                json_response(200, "OK", ok(id, now_ms, self.capabilities.public_view()))
+            }
+            "/px1/capabilities/approve" => {
+                if !post { return method_only(); }
+                if self.kernel().state() != proxtrace_core::session::State::Admitted {
+                    return plain(403, "Forbidden", codes::POLICY_DENIED, now_ms);
+                }
+                let body: Value = match serde_json::from_slice(&parsed.body) {
+                    Ok(v) => v,
+                    Err(_) => return plain(400, "Bad Request", codes::BAD_REQUEST, now_ms),
+                };
+                let (Some(tool), Some(path), Some(cap_str)) = (
+                    string_field(&body, "tool"),
+                    string_field(&body, "path"),
+                    string_field(&body, "cap"),
+                ) else { return plain(400, "Bad Request", codes::BAD_REQUEST, now_ms) };
+                let cap = match cap_str.as_str() {
+                    "read" => proxtrace_core::policy::Cap::Read,
+                    "write" => proxtrace_core::policy::Cap::Write,
+                    "delete" => proxtrace_core::policy::Cap::Delete,
+                    "exec" => proxtrace_core::policy::Cap::Exec,
+                    "env" => proxtrace_core::policy::Cap::Env,
+                    _ => return plain(400, "Bad Request", codes::BAD_REQUEST, now_ms),
+                };
+                let ttl_ms = body.get("ttl_ms").and_then(Value::as_u64).unwrap_or(120_000).min(120_000);
+                let claim = self.kernel().policy().decide_path(cap, &path);
+                if !claim.is_allow() {
+                    return permission_refusal("capabilities", "policy does not allow that scope", "ask a person to widen the policy", now_ms, id);
+                }
+                let hash = request_hash(&self.session_id, &tool, &path, &cap_str);
+                let public = parsed.header(AGENT_HEADER).and_then(auth::b64_decode).unwrap_or_default();
+                let who = self.room.agents().iter()
+                    .find(|a| a.public.as_slice() == public.as_slice())
+                    .map(|a| a.name.clone())
+                    .unwrap_or_else(|| "an agent".to_string());
+                let answer = self.desk.raise("capability", &format!("grant {} {} to {} for {}s", cap_str, path, who, ttl_ms / 1000), now_ms);
+                if !answer.is_accept() {
+                    return permission_refusal("capabilities", "a person refused this capability", "ask for a narrower scope", now_ms, id);
+                }
+                let receipt = self.capabilities.approve(&hash, &self.session_id, &answer.detail("capability"), now_ms);
+                let subject = if public.len() == 32 {
+                    let mut key = [0u8; 32];
+                    key.copy_from_slice(&public);
+                    proxtrace_core::ids::agent_id(&key)
+                } else {
+                    format!("agt_{}", who)
+                };
+                let token = match self.capabilities.issue(&subject, &self.session_id, &tool, vec![cap], vec![path.clone()], now_ms, ttl_ms, Some(receipt.clone())) {
+                    Ok(token) => token,
+                    Err(_) => return plain(400, "Bad Request", codes::BAD_REQUEST, now_ms),
+                };
+                let _ = self.kernel().note(now_ms, "capability.approved", &format!("{} {} {} {}", token.id, tool, cap_str, path));
+                json_response(200, "OK", ok(id, now_ms, json!({
+                    "token": auth::b64_encode(&serde_json::to_vec(&token).unwrap_or_default()),
+                    "receipt": receipt,
+                    "id": token.id,
+                    "expires_ms": token.expires_ms,
+                })))
             }
             "/px1/sys/info" => {
                 if parsed.method != "GET" {
@@ -1142,7 +1375,7 @@ fn pairing_refusal(error: proxtrace_core::pairing::PairError, id: &str, now_ms: 
     // A wrong code is the only refusal that deliberately looks like a bad signature, so a guesser learns nothing
     // from the shape of the answer.
     let status = match &error {
-        proxtrace_core::pairing::PairError::Cooldown(_) => 429,
+        proxtrace_core::pairing::PairError::Cooldown(_) | proxtrace_core::pairing::PairError::RateLimited(_) => 429,
         proxtrace_core::pairing::PairError::BadName(_) => 400,
         proxtrace_core::pairing::PairError::CodeMismatch => 401,
         _ => 403,
@@ -1154,8 +1387,11 @@ fn pairing_refusal(error: proxtrace_core::pairing::PairError, id: &str, now_ms: 
         _ => "Too Many Requests",
     };
     let mut body = json!({ "code": error.code() });
-    if let proxtrace_core::pairing::PairError::Cooldown(ms) = &error {
-        body["retry_after_ms"] = json!(ms);
+    match &error {
+        proxtrace_core::pairing::PairError::Cooldown(ms) | proxtrace_core::pairing::PairError::RateLimited(ms) => {
+            body["retry_after_ms"] = json!(ms);
+        }
+        _ => {}
     }
     json_response(status, reason, err(id, now_ms, body))
 }

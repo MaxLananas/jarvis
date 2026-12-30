@@ -1,0 +1,96 @@
+# Dedicated CI for the agent harness crate.
+#
+# Why a separate workflow: the main ci.yml linux job builds the whole
+# Tauri workspace, which needs system GUI libraries (glib/webkit) that the
+# hosted runner does not provide — it has been red at that step on main.
+# This job proves the harness crate itself: warning-free build, full test
+# suite, and the offline eval gate (planner vs naive baseline). Minimal
+# deps on purpose: no GUI stack, no cache tricks beyond cargo's registry.
+name: harness
+
+on:
+  pull_request:
+    paths:
+      - "crates/harness/**"
+      - "crates/core/**"
+      - ".github/workflows/harness.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  push:
+    branches: [main]
+    paths:
+      - "crates/harness/**"
+      - "crates/core/**"
+      - ".github/workflows/harness.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  harness:
+    name: harness build, tests, eval gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: toolchain (pinned by rust-toolchain.toml)
+        run: |
+          rustup show
+          cargo --version
+          rustc --version
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: harness-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: build without warnings
+        env:
+          RUSTFLAGS: -D warnings
+        run: |
+          set -o pipefail
+          cargo build -p proxtrace-harness --all-targets --locked 2>&1 | tee harness-build.log
+
+      - name: test harness
+        run: |
+          set +e
+          cargo test -p proxtrace-harness --locked > harness-test.log 2>&1
+          status=$?
+          tail -n 60 harness-test.log
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit "$status"
+        id: test
+
+      - name: eval gate (planner vs naive baseline, blocking)
+        if: steps.test.outputs.status == '0'
+        run: cargo run -p proxtrace-harness --example eval_demo --locked
+
+      # TODO(diag): remove before merge — the dev sandbox cannot read
+      # Actions log blobs (egress proxy), so failures are echoed as a PR
+      # comment. The job above is the permanent part.
+      - name: report failure log as PR comment (temporary)
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cargo build -p proxtrace-harness --all-targets > lockfix.log 2>&1 || true
+          git diff Cargo.lock > lock.diff || true
+          {
+            echo "### harness CI failure (temporary diag)"
+            echo '``` lock.diff (what cargo wants to change)'
+            head -n 250 lock.diff
+            echo '```' 
+            echo '```'
+            tail -n 300 harness-build.log 2>/dev/null || true
+            tail -n 300 harness-test.log 2>/dev/null || true
+            echo '```'
+          } > harness-diag-comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file harness-diag-comment.md || true

@@ -14,6 +14,7 @@
 //! job, and keeping it behind `Launcher` is what lets every rule below be tested without spawning anything.
 
 use crate::address;
+use crate::metrics::TunnelMetrics;
 
 /// Delays between restarts, in order. The last one repeats.
 pub const BACKOFF_MS: [u64; 5] = [1_000, 2_000, 4_000, 8_000, 15_000];
@@ -103,6 +104,7 @@ pub struct Supervisor<L: Launcher> {
     child_started_ms: u64,
     /// What we last told the world, so the same address is not announced twice.
     announced: Option<String>,
+    metrics: TunnelMetrics,
 }
 
 impl<L: Launcher> Supervisor<L> {
@@ -114,6 +116,7 @@ impl<L: Launcher> Supervisor<L> {
             failures: 0,
             child_started_ms: 0,
             announced: None,
+            metrics: TunnelMetrics::default(),
         }
     }
 
@@ -125,6 +128,10 @@ impl<L: Launcher> Supervisor<L> {
         self.failures
     }
 
+    pub fn metrics(&self) -> &TunnelMetrics {
+        &self.metrics
+    }
+
     /// Start for the first time. A second call while anything is already running is refused, because two children
     /// means two public addresses and one of them is a stranger to the screen.
     pub fn start(&mut self, now_ms: u64) -> Result<(), String> {
@@ -133,6 +140,7 @@ impl<L: Launcher> Supervisor<L> {
         }
         self.failures = 0;
         self.announced = None;
+        self.metrics.inc("tunnel.start");
         self.spawn(0, now_ms)
     }
 
@@ -141,6 +149,7 @@ impl<L: Launcher> Supervisor<L> {
             Ok(handle) => {
                 self.handle = Some(handle);
                 self.child_started_ms = now_ms;
+                if attempt > 0 { self.metrics.inc("tunnel.restart"); }
                 self.state = TunnelState::Starting { attempt };
                 Ok(())
             }
@@ -177,6 +186,7 @@ impl<L: Launcher> Supervisor<L> {
                         _ => 0,
                     };
                     self.announced = Some(url.clone());
+                    self.metrics.inc("tunnel.address");
                     self.state = TunnelState::Live { url: url.clone(), since_ms: now_ms };
                     events.push(TunnelEvent::Address { url, attempt });
                 }
@@ -185,6 +195,7 @@ impl<L: Launcher> Supervisor<L> {
 
         if let Some(code) = self.handle.as_mut().and_then(|h| h.exited()) {
             self.handle = None;
+            self.metrics.inc("tunnel.exit");
             events.push(TunnelEvent::Exited { code });
 
             // A run that lasted is allowed to have ended. It does not spend one of the attempts.
@@ -197,6 +208,7 @@ impl<L: Launcher> Supervisor<L> {
             if self.failures > MAX_RESTARTS {
                 let reason = "the tunnel helper kept stopping";
                 self.state = TunnelState::GaveUp { reason };
+                self.metrics.inc("tunnel.gave_up");
                 events.push(TunnelEvent::GaveUp { reason });
             } else {
                 let in_ms = backoff_ms(self.failures - 1);

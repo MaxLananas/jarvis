@@ -5,7 +5,7 @@
 //! address is public and authorization may never depend on it.
 
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 pub const SIGNING_SCHEME: &str = "px1sig-v1";
 pub const DEFAULT_SKEW_MS: u64 = 30_000;
@@ -30,6 +30,10 @@ impl AgentKey {
     }
 
     pub fn sign(&self, req: &mut SignedRequest) {
+        if !well_formed(req) {
+            req.sig.clear();
+            return;
+        }
         let msg = canonical(req);
         let sig = self.signing.sign(msg.as_bytes());
         req.sig = b64_encode(&sig.to_bytes());
@@ -61,12 +65,47 @@ impl SignedRequest {
     }
 }
 
+/// Escape the delimiter and control characters so two different requests can never share one
+/// canonical string. For ordinary fields this returns the exact original bytes (px1sig-v1 wire
+/// compatibility), and any control character is refused before signature verification.
+fn escape_field(field: &str) -> String {
+    if !field.bytes().any(|b| b < 0x20 || b == b'%' || b == b'|') {
+        return field.to_string();
+    }
+    let mut out = String::with_capacity(field.len());
+    for ch in field.chars() {
+        match ch {
+            '%' => out.push_str("%25"),
+            '\n' => out.push_str("%0A"),
+            '\r' => out.push_str("%0D"),
+            '|' => out.push_str("%7C"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("%{:02X}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
 pub fn canonical(req: &SignedRequest) -> String {
     let body_hash = blake3::hash(&req.body).to_hex().to_string();
     format!(
         "{}\n{}\n{}\n{}\n{}\n{}\n{}",
-        SIGNING_SCHEME, req.method, req.path, body_hash, req.ts_ms, req.nonce, req.session_id
+        SIGNING_SCHEME,
+        escape_field(&req.method),
+        escape_field(&req.path),
+        body_hash,
+        req.ts_ms,
+        escape_field(&req.nonce),
+        escape_field(&req.session_id)
     )
+}
+
+/// A request whose canonical fields contain control characters is never signed or accepted,
+/// even with escaping: such bytes are a malleability / log-injection vector.
+pub fn well_formed(req: &SignedRequest) -> bool {
+    [&req.method, &req.path, &req.nonce, &req.session_id]
+        .iter()
+        .all(|f| !f.is_empty() && !f.bytes().any(|b| b < 0x20 || b == 0x7f || b == b'|'))
 }
 
 /// One refusal, for every reason. The caller is told nothing about which part was wrong, because the difference
@@ -97,6 +136,9 @@ pub fn verify(
     skew_ms: u64,
     nonces: &mut NonceCache,
 ) -> Result<(), AuthError> {
+    if !well_formed(req) {
+        return Err(AuthError::new("control character in canonical field"));
+    }
     if req.session_id != expected_session {
         return Err(AuthError::new("wrong session"));
     }
@@ -149,6 +191,26 @@ impl NonceCache {
         self.seen.insert(nonce.to_string(), now_ms + NONCE_TTL_MS);
     }
 
+    /// Rebuild the anti-replay set from an append-only nonce journal across process restarts.
+    pub fn from_lines(lines: &[String]) -> Self {
+        let mut cache = NonceCache::new();
+        for line in lines {
+            if let Some((nonce, expires)) = line.trim().split_once(' ') {
+                if let Ok(expires) = expires.parse::<u64>() {
+                    if !nonce.is_empty() && !nonce.contains(' ') {
+                        cache.seen.insert(nonce.to_string(), expires);
+                    }
+                }
+            }
+        }
+        cache
+    }
+
+    /// The line to append (and flush) before acting on an accepted request.
+    pub fn journal_line(nonce: &str, now_ms: u64) -> String {
+        format!("{} {}", nonce, now_ms.saturating_add(NONCE_TTL_MS))
+    }
+
     pub fn len(&self) -> usize {
         self.seen.len()
     }
@@ -174,13 +236,19 @@ pub fn b64_encode(bytes: &[u8]) -> String {
 }
 
 pub fn b64_decode(s: &str) -> Option<Vec<u8>> {
+    let bytes = s.as_bytes();
+    if bytes.len() % 4 != 0 {
+        return None;
+    }
+    let pad = bytes.iter().rev().take_while(|&&b| b == b'=').count();
+    if pad > 2 {
+        return None;
+    }
+    let data = &bytes[..bytes.len() - pad];
     let mut acc: u32 = 0;
     let mut bits: u32 = 0;
-    let mut out = Vec::new();
-    for ch in s.bytes() {
-        if ch == b'=' {
-            continue;
-        }
+    let mut out = Vec::with_capacity(data.len() * 3 / 4);
+    for &ch in data {
         let idx = B64.iter().position(|c| *c == ch)? as u32;
         acc = (acc << 6) | idx;
         bits += 6;
@@ -189,7 +257,50 @@ pub fn b64_decode(s: &str) -> Option<Vec<u8>> {
             bits -= 8;
         }
     }
+    // Non-zero trailing bits are non-canonical base64.
+    if bits > 0 && (acc & ((1u32 << bits) - 1)) != 0 {
+        return None;
+    }
     Some(out)
+}
+
+/// Measured, bounded clock tolerance. We observe the client/server offset over recent signed
+/// requests and keep the acceptance window inside `MIN_SKEW_MS..=DEFAULT_SKEW_MS`: a client whose
+/// clock is far off is reported in observability, and no request is ever accepted outside the bound.
+pub struct SkewTracker {
+    offsets: VecDeque<i64>,
+    pub skew_ms: u64,
+}
+
+impl Default for SkewTracker {
+    fn default() -> Self {
+        SkewTracker { offsets: VecDeque::new(), skew_ms: DEFAULT_SKEW_MS }
+    }
+}
+
+impl SkewTracker {
+    pub const MIN_SKEW_MS: u64 = 15_000;
+    pub const MAX_SAMPLES: usize = 32;
+
+    pub fn observe(&mut self, local_ms: u64, client_ms: u64) -> i64 {
+        let offset = (client_ms as i64).saturating_sub(local_ms as i64);
+        self.offsets.push_back(offset);
+        if self.offsets.len() > Self::MAX_SAMPLES {
+            self.offsets.pop_front();
+        }
+        let mut sorted: Vec<i64> = self.offsets.iter().copied().collect();
+        sorted.sort_unstable();
+        let median = sorted[sorted.len() / 2].unsigned_abs();
+        // Floor keeps the window usable for ordinary NTP jitter; ceiling never exceeds the spec.
+        self.skew_ms = median.saturating_add(5_000).clamp(Self::MIN_SKEW_MS, DEFAULT_SKEW_MS);
+        offset
+    }
+
+    pub fn median_offset_ms(&self) -> i64 {
+        let mut sorted: Vec<i64> = self.offsets.iter().copied().collect();
+        sorted.sort_unstable();
+        sorted.get(sorted.len() / 2).copied().unwrap_or(0)
+    }
 }
 
 #[cfg(test)]
