@@ -6,31 +6,31 @@
 //!
 //! It is `#[ignore]`d for two reasons, and both are honest ones. It needs the internet, so it is not a test a build
 //! machine can promise. And it needs a real `cloudflared`, which the app can now fetch for itself with
-//! `proxtrace helper add` — so the test uses the installed helper when there is one and skips when there is not.
+//! `my-jarvis helper add` — so the test uses the installed helper when there is one and skips when there is not.
 //!
 //! Run it with:
 //!
 //! ```text
-//! proxtrace helper add                                   # once, fetches Cloudflare's own release
-//! cargo test -p proxtrace-app --test tunnel_live -- --ignored --nocapture
+//! my-jarvis helper add                                   # once, fetches Cloudflare's own release
+//! cargo test -p my-jarvis-cli --test tunnel_live -- --ignored --nocapture
 //! ```
 //!
 //! Requests are sent with `curl` rather than by hand, because https is the whole point and this repository has no TLS
 //! client of its own. That is the same trade the app makes in `source.rs`, for the same reason.
 
-use proxtrace_core::auth::{b64_encode, AgentKey, SignedRequest};
+use my_jarvis_core::auth::{b64_encode, AgentKey, SignedRequest};
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-fn proxtrace() -> &'static str {
-    env!("CARGO_BIN_EXE_proxtrace")
+fn my_jarvis_cli() -> &'static str {
+    env!("CARGO_BIN_EXE_my-jarvis-cli")
 }
 
 fn app_dir() -> std::path::PathBuf {
-    let dir = std::env::var("PROXTRACE_APP_DIR")
+    let dir = std::env::var("MY_JARVIS_APP_DIR")
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|_| std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".proxtrace"));
+        .unwrap_or_else(|_| std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".my-jarvis"));
     dir
 }
 
@@ -71,7 +71,7 @@ fn once(
     nonce: &str,
     key: &AgentKey,
 ) -> (u16, String, String) {
-    let mut request = SignedRequest::new(method, target, body, proxtrace_server::now_ms(), nonce, session);
+    let mut request = SignedRequest::new(method, target, body, my_jarvis_server::now_ms(), nonce, session);
     key.sign(&mut request);
 
     let mut command = Command::new("curl");
@@ -149,11 +149,11 @@ fn until(lines: &std::sync::mpsc::Receiver<String>, seen: &mut Vec<String>, with
 fn an_agent_pairs_and_reads_a_file_through_a_real_public_tunnel() {
     let dir = app_dir();
     let Some(helper) = installed_helper(&dir) else {
-        eprintln!("skipping: no installed helper at {}/helper. run proxtrace helper add first.", dir.display());
+        eprintln!("skipping: no installed helper at {}/helper. run my-jarvis helper add first.", dir.display());
         return;
     };
 
-    let base = std::env::temp_dir().join(format!("proxtrace-public-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-public-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(base.join("ws")).unwrap();
     std::fs::write(base.join("ws/note.txt"), "read through a tunnel\n").unwrap();
@@ -161,8 +161,8 @@ fn an_agent_pairs_and_reads_a_file_through_a_real_public_tunnel() {
     // The app's own folder is fresh for this test even though the helper was installed into the real one: a
     // remembered agent from an earlier run would make the room refuse a pairing request, and the symptom is a test
     // that passes once and then never again.
-    let mut child = Command::new(proxtrace())
-        .env("PROXTRACE_APP_DIR", &base)
+    let mut child = Command::new(my_jarvis_cli())
+        .env("MY_JARVIS_APP_DIR", &base)
         .arg("serve")
         .arg("--workspace")
         .arg(base.join("ws"))

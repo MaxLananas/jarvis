@@ -779,6 +779,9 @@ mod tests {
         assert_eq!(chunk_text("   ", 100), vec!["Done.".to_string()]);
     }
 
+    // Secret storage uses Windows DPAPI; on other platforms set_secret refuses by design, so the pairing path
+    // cannot be exercised there.
+    #[cfg(windows)]
     #[test]
     fn pairing_needs_a_token_and_returns_six_digits() {
         let home = std::env::temp_dir().join(format!("jarvis-telegram-test-{}", std::process::id()));

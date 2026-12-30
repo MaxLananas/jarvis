@@ -20,7 +20,7 @@ sur la machine du projet (voir `scripts/check-fast.ps1`).
   d'appairage plafonne à 6 sièges — même borne, même raison : la liste tient sur un écran, un
   humain peut nommer tout le monde.
 
-## Correspondances dans Proxtrace
+## Correspondances dans My Jarvis
 
 | Grande idée | Ici |
 |---|---|

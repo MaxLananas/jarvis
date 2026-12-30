@@ -1,9 +1,9 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const token =
-  location.hash.slice(1) || sessionStorage.getItem("proxtrace-admin");
+  location.hash.slice(1) || sessionStorage.getItem("my-jarvis-admin");
 if (location.hash) {
-  sessionStorage.setItem("proxtrace-admin", token);
+  sessionStorage.setItem("my-jarvis-admin", token);
   history.replaceState(null, "", "/");
 }
 let current = null,
@@ -33,7 +33,7 @@ async function api(action, data = {}) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-Proxtrace-Admin": token || "",
+      "X-MyJarvis-Admin": token || "",
     },
     body: JSON.stringify(data),
   });
@@ -171,7 +171,7 @@ $("install").onclick = () =>
   act(async () => {
     if (
       !confirm(
-        "Télécharger le composant Cloudflare depuis sa source officielle en utilisant l’installateur existant de Proxtrace ?",
+        "Télécharger le composant Cloudflare depuis sa source officielle en utilisant l’installateur existant de My Jarvis ?",
       )
     )
       return;

@@ -63,7 +63,7 @@ pub struct McpToolDef {
     pub name: String,
     #[serde(default)]
     pub description: String,
-    #[serde(default = "default_schema")]
+    #[serde(default = "default_schema", rename = "inputSchema", alias = "input_schema")]
     pub input_schema: Value,
 }
 
@@ -112,7 +112,7 @@ impl McpClient {
         let reader_pending = pending.clone();
         std::thread::spawn(move || {
             let mut lines = BufReader::new(stdout).lines();
-            while let Ok(Some(line)) = lines.next().map(Some) {
+            while let Some(Ok(line)) = lines.next() {
                 let Ok(value) = serde_json::from_str::<Value>(&line) else { continue };
                 let Some(id) = value.get("id").and_then(Value::as_u64) else { continue };
                 let sender = reader_pending.lock().expect("pending poisoned").remove(&id);

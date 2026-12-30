@@ -168,10 +168,10 @@ fn night_forge_recent_count(conn: &Connection) -> i64 {
 // Repo root & jail
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The browsable repo: `proxtrace.repo` setting when set, else the Jarvis workspace.
+/// The browsable repo: `my-jarvis.repo` setting when set, else the Jarvis workspace.
 /// NOTE: `setting()` locks the store internally — call this BEFORE taking a store guard.
 pub fn repo_root(state: &Arc<AppState>) -> PathBuf {
-    if let Some(p) = state.setting("proxtrace.repo") {
+    if let Some(p) = state.repo_setting() {
         let t = p.trim();
         if !t.is_empty() {
             return PathBuf::from(t);
@@ -1360,7 +1360,7 @@ fn ci_command(state: &Arc<AppState>) -> String {
         .setting("forge.ci_command")
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| {
-            r#"call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 && cargo test -p proxtrace-jarvis --lib"#.to_string()
+            r#"call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 && cargo test -p my-jarvis --lib"#.to_string()
         })
 }
 
@@ -1554,7 +1554,7 @@ pub fn run_local_ci_for(state: &Arc<AppState>, root: &Path, patch: Option<&str>)
     }
     let filter_args = filters.join(" ");
     let cmdline = format!(
-        r#"call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 && cargo test -p proxtrace-jarvis --lib --target-dir target-night -- {filter_args}"#
+        r#"call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 && cargo test -p my-jarvis --lib --target-dir target-night -- {filter_args}"#
     );
     let mut res = run_ci_command(state, root, &cmdline);
     let passed = res.get("passed").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -2364,9 +2364,16 @@ pub fn bisect(state: &Arc<AppState>, good: &str, bad: &str, command: &str) -> Re
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())
         .unwrap_or(0);
-    let bat = std::env::temp_dir().join(format!("jarvis-bisect-check-{stamp}.bat"));
-    std::fs::write(&bat, format!("@echo off\r\n{command}\r\nexit /b %errorlevel%\r\n"))
-        .map_err(|e| format!("bisect: impossible d'écrire le checker: {e}"))?;
+    let bat = std::env::temp_dir().join(if cfg!(windows) {
+        format!("jarvis-bisect-check-{stamp}.bat")
+    } else {
+        format!("jarvis-bisect-check-{stamp}.sh")
+    });
+    #[cfg(windows)]
+    let body = format!("@echo off\r\n{command}\r\nexit /b %errorlevel%\r\n");
+    #[cfg(not(windows))]
+    let body = format!("#!/bin/sh\n{command}\nexit $?\n");
+    std::fs::write(&bat, body).map_err(|e| format!("bisect: impossible d'écrire le checker: {e}"))?;
     let wt = std::env::temp_dir().join(format!("jarvis-bisect-wt-{stamp}"));
     let wt_arg = wt.to_string_lossy().to_string();
 
@@ -2404,11 +2411,14 @@ pub fn bisect(state: &Arc<AppState>, good: &str, bad: &str, command: &str) -> Re
             }
             let hash = &commits[mid as usize];
             run_git(wt, &["checkout", "-q", hash]).map_err(|e| format!("bisect: checkout {hash}: {e}"))?;
-            let out = std::process::Command::new("cmd.exe")
+            #[cfg(windows)]
+            let launched = std::process::Command::new("cmd.exe")
                 .args(["/c", &bat.to_string_lossy()])
                 .current_dir(wt)
-                .output()
-                .map_err(|e| format!("bisect: lancement du checker: {e}"))?;
+                .output();
+            #[cfg(not(windows))]
+            let launched = std::process::Command::new("sh").arg(bat).current_dir(wt).output();
+            let out = launched.map_err(|e| format!("bisect: lancement du checker: {e}"))?;
             probes += 1;
             done.insert(mid);
             let code = out.status.code().unwrap_or(-1) as i64;
@@ -3293,7 +3303,11 @@ mod tests {
         std::fs::write(root.join("a.txt"), "bad\nencore\n").unwrap();
         git_ok(&root, &["add", "-A"]);
         git_ok(&root, &["commit", "-m", "encore mauvais"]);
-        let res = bisect(&state, &good, "HEAD", "python check.py").unwrap();
+        #[cfg(windows)]
+        let checker = "python check.py";
+        #[cfg(not(windows))]
+        let checker = "python3 check.py";
+        let res = bisect(&state, &good, "HEAD", checker).unwrap();
         assert_eq!(res["culprit"].as_str(), Some(culprit.as_str()), "bisect: {res}");
         assert_eq!(res["subject"].as_str(), Some("mauvais coupable"));
     }

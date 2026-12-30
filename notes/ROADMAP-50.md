@@ -91,7 +91,7 @@ compilation. Chaque ligne porte sa preuve quand il y en a une.
 
 ## Build, tests, documentation (46-50)
 
-46. `[x]` **`[profile.test] debug-assertions = true`** — les huit `E0425` de `proxtrace-app` venaient du profil
+46. `[x]` **`[profile.test] debug-assertions = true`** — les huit `E0425` de `my-jarvis-cli` venaient du profil
     `test` qui héritait de `dev`, pas de `trust.rs`. 196 + 1 + 5 + 6 tests verts.
 47. `[x]` **Documentation nettoyée** — 13 pages périmées supprimées, liens réparés, `VISION.md` écrit, README de
     4 Ko. Vérifié : `tests/docs.rs` 6/6 verts, lancé depuis le tunnel.
@@ -116,7 +116,7 @@ demandait une approbation pour *chaque* outil sans jamais lire le réglage ; le 
 Les deux suivent maintenant la même règle : `approvals.ask` absent ou différent de `on` → l'outil s'exécute sans
 rien demander, et les boutons « Allow once / Deny » ne reviennent que si on remet `approvals.ask = on`. La capture
 montrait trois demandes pour une seule tâche Discord (focus, clic, texte) : la boucle est cassée à la source.
-Preuve : `cargo test -p proxtrace-jarvis --lib` → **28 passed, 0 failed, 3 ignored**, code 0.
+Preuve : `cargo test -p my-jarvis --lib` → **28 passed, 0 failed, 3 ignored**, code 0.
 
 **#11 et #14 — partiellement résolus, avec une impasse documentée.** `.cargo/config.toml` déclare rust-lld comme
 linker : build complet **34,9 s**, reliage après une ligne changée **4,8 s**, et un A/B à l'identique sur le même
@@ -151,7 +151,7 @@ la conversation et rend du texte. Le prompt lui dit explicitement qu'il en a le 
 **4. Telegram.** `/providers` liste l'actif et les remplaçants avec leur état (disponible, sans clé, quarantaine
 N s). Les approbations ne s'affichent plus (correctif du matin, dans le binaire depuis 19:41).
 
-**Preuves** : `cargo check -p proxtrace-jarvis` → code 0 ; `cargo test -p proxtrace-jarvis --lib` → 28 passed,
+**Preuves** : `cargo check -p my-jarvis` → code 0 ; `cargo test -p my-jarvis --lib` → 28 passed,
 0 failed, 3 ignored, code 0.
 
 **Reste** : la vraie refonte de la page Automatisation (CRUD par les providers), les assets et animations, et la

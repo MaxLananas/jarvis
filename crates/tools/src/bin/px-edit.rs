@@ -18,10 +18,10 @@
 //! {"id":"1","command":"replace","args":{"path":"src/main.rs","find":"old","with":"new","expect":"<blake3>"}}
 //! ```
 
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::tool::Manifest;
-use proxtrace_tools::place::{flag, hash_of, number, optional_text, text, Place};
-use proxtrace_tools::protocol::{serve, Tool};
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::tool::Manifest;
+use my_jarvis_tools::place::{flag, hash_of, number, optional_text, text, Place};
+use my_jarvis_tools::protocol::{serve, Tool};
 use serde_json::{json, Map, Value};
 use std::io::BufReader;
 use std::path::Path;
@@ -149,7 +149,7 @@ impl Edit {
             let _ = std::fs::remove_file(&temp);
             ToolError::new("px1.edit.write_failed", format!("edit: {}: {}", path.display(), e))
         })?;
-        Ok(proxtrace_tools::place::proxtrace_tunnel_hash(bytes))
+        Ok(my_jarvis_tools::place::my_jarvis_tunnel_hash(bytes))
     }
 
     fn replace(&self, args: &Map<String, Value>) -> Result<Value, ToolError> {
@@ -356,10 +356,10 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proxtrace_core::tool::Access;
+    use my_jarvis_core::tool::Access;
 
     fn workspace(tag: &str) -> (Edit, std::path::PathBuf) {
-        let base = std::env::temp_dir().join(format!("proxtrace-edit-{}-{}", tag, std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-edit-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("src")).unwrap();
         std::fs::write(base.join("src/main.rs"), "fn main() {\n    old();\n}\n").unwrap();

@@ -105,7 +105,6 @@ fn lang_of(path: &Path) -> &'static str {
         "toml" => "toml",
         "json" => "json",
         "css" => "css",
-        "tsx" => "typescript",
         _ => "text",
     }
 }

@@ -7,23 +7,39 @@
 use std::path::{Path, PathBuf};
 
 /// The override exists so a test, or a second install, can point the app somewhere harmless.
-pub const APP_DIR_ENV: &str = "PROXTRACE_APP_DIR";
+pub const APP_DIR_ENV: &str = "MY_JARVIS_APP_DIR";
+/// The pre-rebrand override name. Still read so an existing shell keeps working after the rename.
+const LEGACY_APP_DIR_ENV: &str = "PROXTRACE_APP_DIR";
+
+/// Move the pre-rebrand data folder once. If the old build still holds a file open the rename fails and the old
+/// folder keeps being used, so the upgrade never loses or forks existing data.
+fn migrate_legacy_dir(new: PathBuf, legacy: PathBuf) -> PathBuf {
+    if !new.exists() && legacy.is_dir() {
+        if std::fs::rename(&legacy, &new).is_ok() {
+            return new;
+        }
+        return legacy;
+    }
+    new
+}
 
 pub fn app_dir() -> Result<PathBuf, String> {
-    if let Some(explicit) = std::env::var_os(APP_DIR_ENV) {
+    if let Some(explicit) = std::env::var_os(APP_DIR_ENV).or_else(|| std::env::var_os(LEGACY_APP_DIR_ENV)) {
         return Ok(PathBuf::from(explicit));
     }
     #[cfg(windows)]
     {
         if let Some(appdata) = std::env::var_os("APPDATA") {
-            return Ok(PathBuf::from(appdata).join("proxtrace"));
+            let base = PathBuf::from(&appdata);
+            return Ok(migrate_legacy_dir(base.join("my-jarvis"), base.join("proxtrace")));
         }
         Err("APPDATA is not set, so there is nowhere to keep the app's own files".to_string())
     }
     #[cfg(not(windows))]
     {
         if let Some(home) = std::env::var_os("HOME") {
-            return Ok(PathBuf::from(home).join(".proxtrace"));
+            let base = PathBuf::from(&home);
+            return Ok(migrate_legacy_dir(base.join(".my-jarvis"), base.join(".proxtrace")));
         }
         Err("HOME is not set, so there is nowhere to keep the app's own files".to_string())
     }
@@ -49,7 +65,7 @@ pub fn workspace_dir(app_dir: &Path, workspace: &str) -> PathBuf {
 
 /// The first sixteen characters of the hash, because a folder name that long is already unique and stays readable.
 pub fn workspace_key(workspace: &str) -> String {
-    let name = proxtrace_tunnel::verify::hash(workspace.as_bytes());
+    let name = my_jarvis_tunnel::verify::hash(workspace.as_bytes());
     name[..16].to_string()
 }
 
@@ -173,13 +189,13 @@ pub fn forget_paired(app_dir: &Path, workspace: Option<&str>) -> Result<usize, S
 /// Only for display. The path the policy is keyed by, and the path the jail is built from, stay exactly as
 /// `canonicalize` answered, because changing those would silently orphan every policy saved by an earlier version.
 pub fn shown(path: &Path) -> String {
-    proxtrace_platform::strip_verbatim(&path.to_string_lossy())
+    my_jarvis_platform::strip_verbatim(&path.to_string_lossy())
 }
 
 /// The same, for a path that is already text: the workspace string the session keeps, which is what the policy is
 /// keyed by and what the header shows.
 pub fn shown_text(path: &str) -> String {
-    proxtrace_platform::strip_verbatim(path)
+    my_jarvis_platform::strip_verbatim(path)
 }
 
 #[cfg(test)]
@@ -200,7 +216,7 @@ mod tests {
     /// 2.2.0. The name of the last agent in a folder is kept; the file an earlier build read as an admission is not.
     #[test]
     fn the_remembered_name_is_a_name_and_the_admission_shaped_file_is_gone() {
-        let base = std::env::temp_dir().join(format!("proxtrace-paths-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-paths-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let folder = workspace_dir(&base, "/home/owner/work");
         std::fs::create_dir_all(&folder).unwrap();

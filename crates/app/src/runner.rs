@@ -8,10 +8,10 @@
 //! A tool that stops is restarted by the next caller rather than silently reported as empty, because an empty
 //! answer and a dead tool look identical to an agent and only one of them is true.
 
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::tool::Manifest;
-use proxtrace_platform::limits::JobLimits;
-use proxtrace_platform::ChildGuard;
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::tool::Manifest;
+use my_jarvis_platform::limits::JobLimits;
+use my_jarvis_platform::ChildGuard;
 use serde_json::{Map, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
@@ -25,7 +25,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// How long a single call may take before the tool is treated as stuck, when nobody has said otherwise. This is the
 /// same ten seconds a manifest that says nothing gets, kept here because the handshake at startup uses it too.
-pub const DEFAULT_CALL_MS: u64 = proxtrace_core::tool::DEFAULT_TIMEOUT_MS;
+pub const DEFAULT_CALL_MS: u64 = my_jarvis_core::tool::DEFAULT_TIMEOUT_MS;
 /// How long the first handshake may take, which is slower because the process is starting.
 pub const START_MS: u64 = 10_000;
 
@@ -225,9 +225,9 @@ impl Drop for ToolRunner {
 /// because an agent must never be handed a code the app itself would not produce.
 fn known_code(code: Option<&str>) -> &'static str {
     match code {
-        Some(proxtrace_core::tool::MISSING_ARG) => proxtrace_core::tool::MISSING_ARG,
-        Some(proxtrace_core::tool::BAD_ARG) => proxtrace_core::tool::BAD_ARG,
-        Some(proxtrace_core::tool::UNKNOWN_ARG) => proxtrace_core::tool::UNKNOWN_ARG,
+        Some(my_jarvis_core::tool::MISSING_ARG) => my_jarvis_core::tool::MISSING_ARG,
+        Some(my_jarvis_core::tool::BAD_ARG) => my_jarvis_core::tool::BAD_ARG,
+        Some(my_jarvis_core::tool::UNKNOWN_ARG) => my_jarvis_core::tool::UNKNOWN_ARG,
         Some("px1.tool.unknown_command") => "px1.tool.unknown_command",
         Some("px1.tool.unknown_path") => "px1.tool.unknown_path",
         Some("px1.jail.rooted") => "px1.jail.rooted",

@@ -8,7 +8,7 @@ C'est exactement le socle technique que réclament EU AI Act art. 12/19/26 et
 DORA art. 17 (voir docs/research/CARTE.md).
 
 Exécution : .cache/venv/bin/python spikes/px1_attestation/spike.py
-Dépendances : blake3, cryptography (ou le RFC 8032 de clients/proxtrace_agent.py).
+Dépendances : blake3, cryptography (ou le RFC 8032 de clients/my_jarvis_agent.py).
 """
 import base64
 import hashlib
@@ -19,7 +19,7 @@ import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "clients"))
-import proxtrace_agent as px1  # noqa: E402  — le vrai code px1 du dépôt
+import my_jarvis_agent as px1  # noqa: E402  — le vrai code px1 du dépôt
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey  # noqa: E402
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat  # noqa: E402

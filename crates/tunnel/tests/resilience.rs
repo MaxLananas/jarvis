@@ -1,10 +1,10 @@
 //! Tranche D : tempête de redémarrages sur horloge factice, santé DNS avant annonce,
 //! transports multiples et auto-réparation.
 
-use proxtrace_core::time::{Clock, FakeClock};
-use proxtrace_tunnel::health::{Health, HealthGate, Resolver};
-use proxtrace_tunnel::supervisor::{Handle, Launcher, Supervisor, TunnelEvent, HEALTHY_RUN_MS};
-use proxtrace_tunnel::transport::{plan, webhook_body, TransportKind};
+use my_jarvis_core::time::{Clock, FakeClock};
+use my_jarvis_tunnel::health::{Health, HealthGate, Resolver};
+use my_jarvis_tunnel::supervisor::{Handle, Launcher, Supervisor, TunnelEvent, HEALTHY_RUN_MS};
+use my_jarvis_tunnel::transport::{plan, webhook_body, TransportKind};
 use std::collections::VecDeque;
 
 struct Child { lines: VecDeque<String>, dead: bool, exited: bool }

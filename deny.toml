@@ -1,11 +1,16 @@
 # Supply-chain policy enforced by `cargo deny check` in .github/workflows/security.yml.
 [advisories]
 version = 2
-ignore = []
+# Informational "unmaintained" notices (no vulnerability, no patched version). Migration to jiff is
+# tracked in docs/roadmap/TODO.md; vulnerabilities and yanked crates stay denied.
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained (informational); migration vers jiff planifiee" },
+    { id = "RUSTSEC-2026-0555", reason = "chrono-tz unmaintained (informational); migration vers jiff planifiee" },
+]
 
 [licenses]
 version = 2
-allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib", "CC0-1.0", "OpenSSL", "MPL-2.0"]
+allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unicode-3.0", "Zlib", "CC0-1.0", "OpenSSL", "MPL-2.0", "CDLA-Permissive-2.0"]
 confidence-threshold = 0.8
 # MPL-2.0 is allowed for vendored dependencies only; no MPL source is copied into crate sources.
 exceptions = []
@@ -13,6 +18,9 @@ exceptions = []
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# Internal workspace path dependencies carry no version requirement; they are never published and the
+# wildcard is the path itself. External crates still cannot use wildcard requirements.
+allow-wildcard-paths = true
 deny = [
     { name = "rand", version = "0.8" }, # prefer the pinned getrandom/ed25519-dalek stack
 ]

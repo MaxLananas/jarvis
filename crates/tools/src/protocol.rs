@@ -8,8 +8,8 @@
 //! it costs nothing the app cannot restart. What it does not have is a sandbox: a tool runs with the rights of the
 //! person who installed it, which is what the install prompt is for.
 
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::tool::{Manifest, MANIFEST_SCHEMA};
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::tool::{Manifest, MANIFEST_SCHEMA};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::io::{BufRead, Write};

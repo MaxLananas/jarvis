@@ -2,8 +2,8 @@
 //!
 //! Everything the harness does — a tool's input and output, a provider call,
 //! a skill invocation, a step being verified — is written here before it is
-//! acted on further, in the same spirit as the Proxtrace word record
-//! (`proxtrace-core::audit`) and the event stream of OpenHands (MIT/Apache:
+//! acted on further, in the same spirit as the My Jarvis word record
+//! (`my-jarvis-core::audit`) and the event stream of OpenHands (MIT/Apache:
 //! idea only, clean reimplementation). The journal is the replay source: a
 //! recorded session can be re-executed against the same tool registry and
 //! its outputs compared (`tools::replay`).
@@ -59,7 +59,7 @@ pub enum JournalEvent {
     BlackboardPost {
         run_id: String,
         worker: String,
-        kind: String,
+        note_kind: String,
         text: String,
         ts: i64,
     },

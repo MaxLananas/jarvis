@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 
 const READ_ONLY_PREFIXES: &[&str] = &[
     "git status", "git log", "git diff", "git branch", "git show",
-    "ls", "dir", "cat ", "type ", "rg ", "grep ", "echo ", "pwd", "whoami",
+    "ls", "dir", "cat", "type", "rg", "grep", "echo", "pwd", "whoami",
 ];
 
 fn is_read_only(command: &str) -> bool {
@@ -38,7 +38,7 @@ impl Tool for ShellExec {
                 "explain": {"type": "string", "description": "One sentence: what this command does and why. Required for anything beyond read-only inspection."},
                 "timeout_ms": {"type": "integer", "minimum": 100, "maximum": 600_000}
             }),
-            &["command", "explain"],
+            &["command"],
         )
     }
     fn risk(&self) -> Risk { Risk::High }

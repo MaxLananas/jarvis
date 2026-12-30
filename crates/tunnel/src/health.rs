@@ -8,7 +8,7 @@
 //! lift only if Cloudflare's propagation window changes measurably.
 
 use crate::address;
-use proxtrace_core::time::{Clock, SystemClock};
+use my_jarvis_core::time::{Clock, SystemClock};
 
 pub const CHECK_INTERVAL_MS: u64 = 3_000;
 pub const MAX_CHECKS: u32 = 100;

@@ -348,21 +348,21 @@ Sharing a working setup is how this spreads.
 **Test:** export, import into a clean install, export again, compare. Identical output means nothing was lost.
 **Status:** settled.
 
-### D-46 The name is Proxtrace
-Proxtrace. Prox, for the local proxy that stands in for the human on their own machine. Trace, for the record
+### D-46 The name is My Jarvis
+My Jarvis. Prox, for the local proxy that stands in for the human on their own machine. Trace, for the record
 written before every act. The second half names the one property no competing tool has, so it earns its place.
 
 **Availability, checked 10 December 2026.** Free on crates.io, npm, PyPI and as a GitHub organisation.
-`proxtrace.sh` and `proxtrace.io` are unregistered. `proxtrace.com`, `.dev` and `.org` are held by traceability
+`my-jarvis.sh` and `my-jarvis.io` are unregistered. `my-jarvis.com`, `.dev` and `.org` are held by traceability
 firms, none of them anywhere near developer tooling, so nobody will think this is something else. Canonical home
-should be `proxtrace.sh`.
+should be `my-jarvis.sh`.
 
 **Costs accepted.**
 - The `.com` belongs to a Dutch fleet tracking company, so search results mix for a while.
 - It reads as "pro trace" as well as "prox trace", and in developer tooling "trace" suggests observability. A few
   people will guess wrong until they read the subtitle.
 
-**Copy rule.** The name never travels without its sentence: proxtrace lends your machine to an agent, and writes
+**Copy rule.** The name never travels without its sentence: my-jarvis lends your machine to an agent, and writes
 down every act before it happens.
 
 **Rejected, with the reason each one died.**
@@ -391,17 +391,17 @@ governance model of this app, written down 2,400 years early.
 
 | Before | After |
 |---|---|
-| directory `harness/` | `proxtrace/` |
-| `spec/HARNESS-SPEC.md` | `spec/PROXTRACE-SPEC.md` |
-| crates `harness-core`, `harness-tui`, the rest | `proxtrace-core`, `proxtrace-tui`, the rest |
-| binary `harness`, `harness.exe` | `proxtrace`, `proxtrace.exe` |
+| directory `harness/` | `my-jarvis/` |
+| `spec/HARNESS-SPEC.md` | `spec/MY-JARVIS-SPEC.md` |
+| crates `harness-core`, `harness-tui`, the rest | `my-jarvis-core`, `my-jarvis-tui`, the rest |
+| binary `harness`, `harness.exe` | `my-jarvis`, `my-jarvis-cli.exe` |
 | agent side helper `hx` | `px` |
 | protocol id `hx1`, and `hx2` for the next bump | `px1`, `px2` |
 | signature scheme `hxsig-v1` | `pxsig-v1` |
 | HTTP headers `X-Hx-*` | `X-Px-*` |
-| environment prefix `HARNESS_` | `PROXTRACE_` |
-| `%APPDATA%\harness`, `%LOCALAPPDATA%\harness` | `%APPDATA%\proxtrace`, `%LOCALAPPDATA%\proxtrace` |
-| project override `./harness.yaml` | `./proxtrace.yaml` |
+| environment prefix `HARNESS_` | `MY_JARVIS_` |
+| `%APPDATA%\harness`, `%LOCALAPPDATA%\harness` | `%APPDATA%\my-jarvis`, `%LOCALAPPDATA%\my-jarvis` |
+| project override `./harness.yaml` | `./my-jarvis.yaml` |
 
 The ordinary English word survives in exactly two places, both meaning a test rig: "test harness" and "fault
 injection harness". Every other mention was the product and was changed.
@@ -642,7 +642,7 @@ A curated list of trusted tools. Sending changes to a hosted review. Running on 
 
 | # | Question | My recommendation |
 |---|---|---|
-| O-01 | The name | **Resolved, D-46.** Proxtrace |
+| O-01 | The name | **Resolved, D-46.** My Jarvis |
 | O-02 | Phase 0 detail | Write the four test programs first: tunnel address capture, signed request round trip, folder jail, process cleanup |
 | O-03 | Undo retention numbers | Cap by size, evict oldest, and never store ignored files |
 | O-04 | Session and budget numbers | Start with 8 hours, 30 minute idle pause, 5000 actions |
@@ -679,7 +679,7 @@ Do not build until told. Discuss, decide, record, and then build in phases.
 
 | File | Holds |
 |---|---|
-| `spec/PROXTRACE-SPEC.md` | The engineering specification, 17 sections |
+| `spec/MY-JARVIS-SPEC.md` | The engineering specification, 17 sections |
 | `crates/core/src/` | The foundation in code, nine modules, one per boundary |
 | `crates/core/tests/` | The done criteria as a program, plus the folder line torture cases |
 | `crates/platform/src/` | The only crate allowed unsafe. Final paths, job objects, hidden children |
@@ -845,7 +845,7 @@ definitions rather than guessed from memory. It caught three mistakes that would
 arrives without the verbatim prefix. Five spawned children own no visible window. A child dies when the job
 closes. A legal processor share is accepted by the system.
 
-**How to run them.** `cargo test -p proxtrace-platform` on a Windows machine. Each test cleans up after itself
+**How to run them.** `cargo test -p my-jarvis-platform` on a Windows machine. Each test cleans up after itself
 and the junction test skips itself politely if the machine's policy forbids creating one.
 
 **Environment notes for whoever comes next.** rustup and the Windows target live in `/var/tmp`, which is outside
@@ -858,7 +858,7 @@ workspace holds source and nothing else.
 
 ## Part 14. The first run on Windows
 
-10 December 2026. The owner ran `cargo test -p proxtrace-platform` on the real machine. All 23 tests passed,
+10 December 2026. The owner ran `cargo test -p my-jarvis-platform` on the real machine. All 23 tests passed,
 and one line of the output is the one that matters: `Junction created for ...\ws\escape <<===>> C:\Windows`.
 
 **What that settles.** The junction really was created, by the operating system, pointing at the Windows
@@ -961,7 +961,7 @@ anything useful is the parts that were deliberately excluded: the tunnel, the se
 10 December 2026. The foundation was finished and the owner said the design work had become a weight. So this
 turn spent nothing on design and wrote the first piece of the app instead.
 
-**What exists now.** A fourth crate, `proxtrace-server`, holding the local server that the tunnel will eventually
+**What exists now.** A fourth crate, `my-jarvis-server`, holding the local server that the tunnel will eventually
 point at. It has no clouds in it and no network dependencies: it owns a kernel, and it answers HTTP.
 
 **The order, which is the whole design.** Parse with hard bounds. Check the protocol header. Authenticate. Route.
@@ -1024,7 +1024,7 @@ with something usable. Phase 1 is the first candidate for that.
 
 ### The tunnel crate
 
-`proxtrace-tunnel`, 27 tests, three parts:
+`my-jarvis-tunnel`, 27 tests, three parts:
 
 - **Finding the address.** It looks for a host suffix, never a log format. The tests use the two lines the helper
   really prints, plus a trailing full stop, a path after the host, a foreign host, and a bare suffix. A helper
@@ -1041,11 +1041,11 @@ with something usable. Phase 1 is the first candidate for that.
 
 ### The app
 
-`crates/app`, one binary, `proxtrace`. Two commands.
+`crates/app`, one binary, `my-jarvis`. Two commands.
 
-`proxtrace key` prints the public half of the agent key, which is what a person would type into the agent side.
+`my-jarvis key` prints the public half of the agent key, which is what a person would type into the agent side.
 
-`proxtrace serve --workspace DIR [--helper PATH] [--port N]` opens one folder, answers on a loopback port, and
+`my-jarvis serve --workspace DIR [--helper PATH] [--port N]` opens one folder, answers on a loopback port, and
 keeps a public address alive in front of it when a helper is given. It prints one line per fact, writes audit
 records to a file it flushes every time, and runs until killed.
 
@@ -1125,8 +1125,8 @@ Windows, and this is another thing only the owner's run can confirm.
 ### What the app does now
 
 ```
-proxtrace serve --workspace DIR [--helper PATH] [--port N]
-proxtrace forget
+my-jarvis serve --workspace DIR [--helper PATH] [--port N]
+my-jarvis forget
 ```
 
 It starts closed and prints `pairing: waiting for an agent to ask`. When an agent asks, it prints the code and says
@@ -1197,21 +1197,21 @@ matches, hidden folders and build folders skipped, files over a megabyte ignored
 even though the app checks first, because a second check costs nothing and survives somebody calling the tool
 directly.
 
-`proxtrace tool PROGRAM --workspace DIR --describe` prints what a tool says about itself.
+`my-jarvis tool PROGRAM --workspace DIR --describe` prints what a tool says about itself.
 
-`proxtrace tool PROGRAM --workspace DIR --call grep text=TODO` runs it inside the same limits the app will use.
+`my-jarvis tool PROGRAM --workspace DIR --call grep text=TODO` runs it inside the same limits the app will use.
 
 Real output from this machine:
 
 ```
-$ proxtrace tool px-find --workspace /tmp/ws3 --call grep text=TODO
+$ my-jarvis tool px-find --workspace /tmp/ws3 --call grep text=TODO
 {
   "files_scanned": 1,
   "matches": [ { "file": "src/one.rs", "line": 2, "text": "// TODO: write this" } ],
   "truncated": false
 }
 
-$ proxtrace tool px-find --workspace /tmp/ws3 --call grep text=x path=..
+$ my-jarvis tool px-find --workspace /tmp/ws3 --call grep text=x path=..
 px1.jail.parent_escape: find: ..: that path leaves the workspace
 ```
 
@@ -1268,7 +1268,7 @@ agent gets `px1.tool.stuck` and the session carries on. A broken tool costs one 
 ### What it does now
 
 ```
-$ proxtrace serve --workspace /tmp/ws4 --tool px-find
+$ my-jarvis serve --workspace /tmp/ws4 --tool px-find
 workspace: /tmp/ws4
 session: ses_VQ9B3969ECBHE82ZXY7MEF2AHY
 listening: http://127.0.0.1:35255
@@ -1348,10 +1348,10 @@ written in the shim next to the code that trips over it.
 ### What it does
 
 ```
-$ proxtrace serve --workspace /tmp/ws5
+$ my-jarvis serve --workspace /tmp/ws5
 journal: /tmp/pt5/journal
 ...
-$ proxtrace undo --workspace /tmp/ws5
+$ my-jarvis undo --workspace /tmp/ws5
 there is nothing left to take back
 ```
 
@@ -1416,7 +1416,7 @@ is missing, not to borrow somebody else's.
 ### D-75 An update replaces the whole program, once, after one question
 The order is fixed and each step can end it: verify the signature on the manifest, compare versions as numbers,
 download the payload, hash it against the signed manifest, ask one question, then swap. The swap writes the new
-file beside the old one, renames the running program to `proxtrace.old`, renames the new one into place, and puts
+file beside the old one, renames the running program to `my-jarvis.old`, renames the new one into place, and puts
 the old one back if that second rename fails. The old file is deleted the next time the new one starts, because
 starting is the only proof that the update was worth keeping.
 
@@ -1431,7 +1431,7 @@ when the new one does not start.
 hand and was not checked against a pin.
 
 **Why:** the person naming a file on their own command line is making the decision themselves, the same reasoning
-as a custom tool. What must not happen is the app implying a check it did not do. `proxtrace helper add` is the
+as a custom tool. What must not happen is the app implying a check it did not do. `my-jarvis helper add` is the
 checked road; `--helper` is the road a person takes when they already know what they are pointing at.
 
 **Rejected:** making `--helper` verify too. It would lock a person out of their own test script, and a script that
@@ -1460,7 +1460,7 @@ with it.
 terminal wraps it, and there is no cell-based layout to hold a rule about wrapping.
 
 ### D-79 A development build can sign its own pin, and is compiled out of release builds
-`proxtrace helper pin --from PATH` prints a pin signed with the development key. The seed is in the source. A
+`my-jarvis helper pin --from PATH` prints a pin signed with the development key. The seed is in the source. A
 release build does not contain the command, and `trust::release_key` returns `None` there until a release key
 exists.
 
@@ -1469,7 +1469,7 @@ test this is the owner. With it, the whole road is walkable today: pin, install,
 own output says the check proves the machinery works and nothing about who made the file, and every command that
 reaches a pin prints the development warning first.
 
-**Risk accepted:** a development build cannot vouch for a download. It says so in `proxtrace helper`, in `helper
+**Risk accepted:** a development build cannot vouch for a download. It says so in `my-jarvis helper`, in `helper
 add`, and in `helper pin`, on three separate lines, because one line in one place is how that fact gets lost.
 
 ### The bug this found
@@ -1502,7 +1502,7 @@ unit test now covers the root case and the integration test reads a real update 
 230 tests, no warnings, seven crates, 11313 lines of Rust. Five consecutive green runs of the whole suite.
 
 The release profile type checks, which matters because the release-only branches of `trust::release_key` and
-`helper pin` are otherwise never compiled. That check is `cargo check --release -p proxtrace-app` and it is the
+`helper pin` are otherwise never compiled. That check is `cargo check --release -p my-jarvis-cli` and it is the
 only thing that has ever compiled those branches.
 
 ### What the tests prove, and what they cannot
@@ -1521,7 +1521,7 @@ only thing that has ever compiled those branches.
 *All four of the items below are closed in Part 24. This list is left as it was written, because a record that edits
 its own past is a record of the last edit rather than of the work.*
 
-- **O-11.** `spec/PROXTRACE-SPEC.md` still describes screens, approvals and a PowerShell tool, none of which were
+- **O-11.** `spec/MY-JARVIS-SPEC.md` still describes screens, approvals and a PowerShell tool, none of which were
   built and two of which were rejected. The README now says what exists. The spec has not been brought into line,
   and until it is, the spec is a record of intent rather than a description of the product.
 - **O-12.** There is no release key, so no release build can install a helper or an update. Everything on those
@@ -1540,7 +1540,7 @@ its own past is a record of the last edit rather than of the work.*
 
 ## Part 23. Shipped: the repository, the workflows, and the first release
 
-12 December 2026. The workspace became a public repository at `github.com/goldggs/Proxtrace`, with two workflows and
+12 December 2026. The workspace became a public repository at `github.com/MaxLananas/jarvis`, with two workflows and
 a first pre-release. Three things in this part are decisions rather than plumbing, and one of them is a bug that
 nothing in this machine could have found.
 
@@ -1590,7 +1590,7 @@ proof the file did not change in transit and not a signature, because there is n
 **Why:** the alternative was to publish nothing verifiable until the key exists, which teaches people to download
 whatever the page hands them. A hash that is honestly labelled is worth more than a ceremony that is not there yet.
 
-**What it prepares:** the pin format that `proxtrace helper add` already checks takes exactly a version, a hash and
+**What it prepares:** the pin format that `my-jarvis helper add` already checks takes exactly a version, a hash and
 a signature. When there is a key, the same workflow produces a pin instead of a hash line, and the install path
 that is already built and tested starts working against real releases with nothing else changed.
 
@@ -1615,13 +1615,13 @@ existing, made better than the job's own comment made it.
 
 ### Counting
 230 tests, no warnings, seven crates. CI green on Linux and Windows. `v0.0.1` published as a pre-release with
-`proxtrace.exe`, `px-find.exe`, both licences, the README, and a hash beside the zip.
+`my-jarvis-cli.exe`, `px-find.exe`, both licences, the README, and a hash beside the zip.
 
 ### What this proves, and what it does not
 - It proves the toolchain end to end: a tag becomes a release with a Windows binary in it, and the tag cannot
   disagree with the declared version without the workflow refusing.
 - It does not prove the binary runs. Nothing on this machine can run a Windows executable, and the first execution
-  of `proxtrace.exe` will be the owner's.
+  of `my-jarvis-cli.exe` will be the owner's.
 
 ---
 
@@ -1630,7 +1630,7 @@ existing, made better than the job's own comment made it.
 10 December 2026. The last two phases are built and the four things left open in Part 22 are closed — three of them by
 building something and one by deciding not to. This part is the last one before the tag.
 
-**O-11 is closed first.** `spec/PROXTRACE-SPEC.md` now opens with a table that says, section by section, what the
+**O-11 is closed first.** `spec/MY-JARVIS-SPEC.md` now opens with a table that says, section by section, what the
 document designed and what the program does instead, and why each difference is a cut rather than an omission. The
 sections themselves are unchanged: a specification edited to match the code after the fact is worth nothing, and the
 interesting part is where the intention moved.
@@ -1645,7 +1645,7 @@ Two things about it are decisions rather than layout:
 
 - **The window is the session.** `q` stops the tunnel, ends the kernel and prints that it did. An agent alone with a
   machine nobody is watching is the failure this app exists to prevent, so there is no way to close the window and
-  leave the session running. `proxtrace serve` is the way to run without a window, and it says so on its own first
+  leave the session running. `my-jarvis serve` is the way to run without a window, and it says so on its own first
   line.
 - **Quitting cannot leave a broken terminal.** Alternate screen and raw mode are restored by a guard, Control-C
   arrives as a key rather than as a signal, and the input side is switched with `TCSANOW` rather than `TCSAFLUSH` so a
@@ -1731,7 +1731,7 @@ the server; 29 in the screen; 29 in the tunnel; 20 in the platform; 14 in the to
 
 12 December 2026. `v1.0.0` was published, and the first thing done with it was the checking any release deserves: the
 zip was downloaded, the hash compared, the members listed, and the bytes searched for what should be in them.
-`proxtrace.exe` did not contain the string `1.0.0` anywhere.
+`my-jarvis-cli.exe` did not contain the string `1.0.0` anywhere.
 
 ### D-91. A release build answered every question except the one it could not ask
 The cause is a good property of the compiler doing its job on a good property of the design. In a release build
@@ -1744,7 +1744,7 @@ tell you which version it is.** Both halves of that are the same decision (D-89)
 refusal is right. The silence is not: if the file cannot replace itself, the version on the file is the only thing
 that tells you what you have.
 
-**Fixed** by `proxtrace --version`, printed from the one place `VERSION` now has a reachable use, with a test that
+**Fixed** by `my-jarvis --version`, printed from the one place `VERSION` now has a reachable use, with a test that
 compares the output against `CARGO_PKG_VERSION` rather than against a literal, so the test does not have to be edited
 every time the version moves.
 
@@ -1772,7 +1772,7 @@ was no key to check a pin with. So the tunnel was installed by hand or not at al
 side road.
 
 ### D-93. An install is a download unless you make it something else
-`proxtrace helper add` with no arguments now fetches Cloudflare's own release for this platform, prints the hash of
+`my-jarvis helper add` with no arguments now fetches Cloudflare's own release for this platform, prints the hash of
 what arrived, puts it in place and records it. The command that took four steps in a README is one command.
 
 What it proves, exactly, and the app says it at the moment it happens:
@@ -1885,10 +1885,10 @@ is an honest refusal pointing at a feature nobody has, which is worse than no fe
 
 The new road, and now the default one:
 
-1. ask `https://api.github.com/repos/goldggs/Proxtrace/releases/latest` what the newest release is
+1. ask `https://api.github.com/repos/MaxLananas/jarvis/releases/latest` what the newest release is
 2. compare its tag against the version in the binary; newer, or nothing to do, and say which
-3. download the `proxtrace.exe` attached to that release
-4. download the `proxtrace.exe.sha256` beside it and compare, refusing on a mismatch before anything is replaced
+3. download the `my-jarvis-cli.exe` attached to that release
+4. download the `my-jarvis-cli.exe.sha256` beside it and compare, refusing on a mismatch before anything is replaced
 5. one question, then `update::swap` — the same function the signed path uses, so the old program is renamed aside and
    removed by the new one on its next start
 6. two records on the install chain: what was about to happen, and what happened
@@ -1912,8 +1912,8 @@ which platform it is and that the road here is a build from source or a signed m
 `e455fcab723c9eafa92780c180ae456d750cf5db5fb708a83b8377689c67bdfa`, and said
 `checked: the file hashes to what release v1.1.0 publishes beside it`. Then `update --yes` from a copy of the binary
 replaced that copy with the release's program — the file on disk is 1,895,936 bytes and hashes to the same value, and
-the version it was running is beside it as `proxtrace.old`. The comparison was made against GitHub's own
-`proxtrace.exe.sha256` asset, which is the exact thing the command claims to check and nothing more.
+the version it was running is beside it as `my-jarvis.old`. The comparison was made against GitHub's own
+`my-jarvis-cli.exe.sha256` asset, which is the exact thing the command claims to check and nothing more.
 
 ### D-100. A report is a file the person sends, and the app has no channel
 "Anonymous" cannot mean "the app quietly tells us a little" — a little is a user name and a folder name, given enough
@@ -1930,14 +1930,14 @@ and nothing else. One test writes a record containing `C:\Users\someone\private-
 fails if any of it appears in the report. Another fails if any line of a report holds a path separator at all, apart
 from the one constant address the report is sent to.
 
-Where it goes: one URL, `https://github.com/goldggs/Proxtrace/issues/new`, chosen because it needs no server, no
+Where it goes: one URL, `https://github.com/MaxLananas/jarvis/issues/new`, chosen because it needs no server, no
 account on our side, and no code that runs anywhere. `--open` hands it to the browser; by default the address is
 printed and nothing else happens. The screen has the same thing behind `e` on the settings tab, writing into
 `reports/` under the app folder, because a person looking at a broken window should not have to find a terminal first.
 The `report` command also refuses to include the text of a failed settings read: that message contains the path.
 
 ### D-101. Uninstall deletes its own things and lists them first
-`proxtrace uninstall` prints every item with its measured size, says which folders it will not touch, and asks once.
+`my-jarvis uninstall` prints every item with its measured size, says which folders it will not touch, and asks once.
 `--yes` skips the question, which is what the installed-apps button needs. It deletes the app folder — settings,
 record, journal, helper, pins, approvals, per-folder policies — and then the program.
 
@@ -1953,7 +1953,7 @@ executable is moved out first — to the temp folder if it lives inside the app 
 and a detached `cmd /c timeout & del` finishes the job after the process exits. This has been read, not run: this
 machine cannot run a Windows binary, and D-88 still stands.
 
-`register` is separate and never automatic. It writes `HKCU\...\Uninstall\Proxtrace` through nine `reg.exe`
+`register` is separate and never automatic. It writes `HKCU\...\Uninstall\My Jarvis` through nine `reg.exe`
 invocations, each an argument list rather than a shell string, including `UninstallString` and
 `QuietUninstallString`. Nothing is written into the system until a person types the command, because a program that
 adds itself to the installed-apps list on first run is exactly the behaviour this project exists to be the opposite
@@ -2012,7 +2012,7 @@ from a typed name, `x` takes a folder off the list, `q` quits.
 Three things make that the main road rather than a nicety:
 
 - **It comes back.** When a session ends the list is drawn again, so changing folder is a keypress and not a restart.
-- **A folder on the command line joins the list**, so `proxtrace --workspace C:\x` typed once makes `C:\x` appear in
+- **A folder on the command line joins the list**, so `my-jarvis --workspace C:\x` typed once makes `C:\x` appear in
   the window next time. One file, one list, two roads that cannot disagree.
 - **The window ends in the same call the command line makes** — `open_command(&["--workspace", folder])`. It is not a
   second way to open a session; it is the part that knows which folder you meant.
@@ -2023,7 +2023,7 @@ discipline exist once and are shared by both screens. No behaviour changed for a
 the existing screen tests passed without an edit.
 
 ### D-104. A name box may never write outside the folder it shows
-`create a new folder` takes a name, and the folder is made inside `Documents/Proxtrace` — the destination is printed
+`create a new folder` takes a name, and the folder is made inside `Documents/My Jarvis` — the destination is printed
 above the box, so what is about to happen is on screen before it happens. A name containing `/`, `\\`, `.` or `..` is
 refused with a sentence rather than sanitised, because a box labelled "name" that quietly turns `..\windows` into
 somewhere else is a box that lies. A name that already exists asks instead of merging into it: enter then opens the
@@ -2059,7 +2059,7 @@ the list of folders appears.
 tools, and no hint that custom tools existed. All three were true, and each was a different kind of failure.
 
 ### D-106. The helper is fetched from the window, because without one there is no product
-The tunnel helper was reachable two ways: `proxtrace helper add`, and a yes/no prompt in the printed mode. Both are
+The tunnel helper was reachable two ways: `my-jarvis helper add`, and a yes/no prompt in the printed mode. Both are
 terminal roads, and 1.2.0 made the window the way in — so a person who double-clicked could pick a folder, open a
 session, and only then discover there was no tunnel and no way to get one without going back to a console.
 
@@ -2099,7 +2099,7 @@ pretended. A catalogue that lists a thing the server 404s is worse than a short 
 The brief wanted custom tools in any language, described by a manifest. The manifest exists and is what a running tool
 says about itself; what was missing was anywhere to put one.
 
-`%APPDATA%\Proxtrace\tools\` is that place. A program there is **found** — the window starts it once, briefly, reads
+`%APPDATA%\My Jarvis\tools\` is that place. A program there is **found** — the window starts it once, briefly, reads
 what it calls itself and what it does, and shows it. It is **not started for a session** until a person approves that
 exact file by its hash: `a` on the Tools tab, `x` to take the approval away, `r` to read the folder again.
 
@@ -2188,7 +2188,7 @@ from the workspace, and a file that can grant things is not. Granting is D-112.
 
 The notes wanted an allow-list. It is built, and the design is where the whole question is:
 
-- **the list is in the app's folder**, in the folder's own `policy.json`, and is edited by `proxtrace lend`/`unlend` and
+- **the list is in the app's folder**, in the folder's own `policy.json`, and is edited by `my-jarvis lend`/`unlend` and
   shown on the Policy tab. Nothing in the workspace can add an entry, ever.
 - **a lent folder has a name**, `@paperwork`, with the rest of the path after it. A leading `@` names a lent folder and
   nothing else; an `@` anywhere else is an ordinary character in an ordinary name. The alternative — absolute paths in
@@ -2224,8 +2224,8 @@ Key continuity, which the notes called the highest value forty lines in the upda
 - the fingerprint of the key that signed the last accepted update is pinned in the app's folder, not the workspace;
 - a manifest signed by any other key is refused **before the version is compared**, with both fingerprints in one
   sentence and one command to go on;
-- `proxtrace key` prints the release key, the root key, the pin, and every fingerprint this machine has ever accepted;
-- `proxtrace key trust FINGERPRINT --yes` is the only way through, it needs the fingerprint typed, and it writes a
+- `my-jarvis key` prints the release key, the root key, the pin, and every fingerprint this machine has ever accepted;
+- `my-jarvis key trust FINGERPRINT --yes` is the only way through, it needs the fingerprint typed, and it writes a
   `update.key.trusted` line to the record;
 - a pin file that was edited by hand reads as nothing rather than as a crash, because forgetting is a state the app can
   say out loud and a panic is not.
@@ -2423,7 +2423,7 @@ window still answers; thirty two processes for the same reason; thirty seconds b
 call any built-in tool makes. The last one is the app's rather than the system's, because a job object has no wall
 clock limit — there is no field for it, and pretending otherwise would be a limit that does not exist.
 
-Applied at all five spawn sites (describe, approve, session tools, `proxtrace tool`, the tunnel helper) and shown in
+Applied at all five spawn sites (describe, approve, session tools, `my-jarvis tool`, the tunnel helper) and shown in
 one line on the Tools tab. `Limits` lives in `settings`, converts in one function, and refuses a total below the per
 process ceiling at the moment the file is read rather than at the moment it matters. An import that would widen a
 limit is reported as less safe; a tightening is applied silently, because a tightening is never the surprising
@@ -2450,7 +2450,7 @@ not keep a hint alive by saying it again.
 Labels are read by people; identifiers are read by the wire, the audit record and the script somebody wrote. So
 capitalisation happens at the display boundary, in the screen crate's `capitalised()`, over policy row names and
 decisions, tool states, capability columns and the state chip. `Read`, `Allowed`, `Ready`, `Built in`, `Admitted`.
-What did not change: the strings the command line prints (`proxtrace tools` still says `built in`, because it is output
+What did not change: the strings the command line prints (`my-jarvis tools` still says `built in`, because it is output
 for a script as much as for a person), the capability names in the policy file, the state names on the wire, and the
 error codes. The folder list and its prompts are capitalised at the source, because that screen has no other consumer:
 `Create a new folder`, `Which folder should the agent work in?`, `Up Down choose   Enter open …`.
@@ -2473,7 +2473,7 @@ not have to rediscover it: **keys are exact, screens are readable.**
 Decision 10 of the twelve was "make it realistic", which was read as: `timeout_ms` in the manifest, ten seconds by
 default, sixty at most. Above sixty it is brought down rather than refused — a manifest asking for an hour is usually a
 guess about a slow machine, and a tool that would otherwise work should not be taken off the list — and zero is refused,
-because a call with no time at all is not a call. `proxtrace tool --call` takes the manifest's deadline and clamps
+because a call with no time at all is not a call. `my-jarvis tool --call` takes the manifest's deadline and clamps
 `--timeout` to the same sixty.
 
 ### D-126. One switch for the sound
@@ -2497,7 +2497,7 @@ is the right direction for a change a person asked for.
 
 The owner asked whether an agent outside this project could be let into a session. The only honest way to answer was to
 write one and try: `agent/px_agent.py` holds an Ed25519 key, signs `px1sig-v1` requests, and speaks nothing but the
-endpoints in the spec. Against a session started with `proxtrace serve`, it paired, was admitted, read, listed, wrote,
+endpoints in the spec. Against a session started with `my-jarvis serve`, it paired, was admitted, read, listed, wrote,
 took its own write back, and was refused `px1.jail.parent_escape` when it tried `../../etc/passwd`. The wire is the
 wire, which is what the test suite has been saying all along — from the inside.
 
@@ -2551,7 +2551,7 @@ act of admission into a clipboard. The code is twelve characters and single use;
 address in the same block. If the owner would rather have it in the note, it is one line in `handoff.rs` — but the
 admission gesture should be a person's, and this is what keeps it one.
 
-`proxtrace_platform::clipboard::set_text` is Windows only and reports `false` elsewhere. The window says which happened
+`my_jarvis_platform::clipboard::set_text` is Windows only and reports `false` elsewhere. The window says which happened
 rather than assuming. Writing the clipboard from the app is not the same thing as `clip.write` for an agent: the
 caller here is the person's own window, on one event, with one fixed string that is on the screen to be read first.
 
@@ -2593,7 +2593,7 @@ agent, which existed already.
 The footer now lists the keys that do something on the tab in front of you, because the previous guide listed the same
 four keys on all five tabs and was therefore read on none of them.
 
-What is deliberately *not* ported: `proxtrace serve` (it is the window, printed), `--call` for running a tool by hand
+What is deliberately *not* ported: `my-jarvis serve` (it is the window, printed), `--call` for running a tool by hand
 (the Tools tab already starts one to describe it, and a by-hand call is a developer's tool rather than a person's), and
 the helper pin check, which still speaks only on the command line. Each of those is named here so nobody assumes the
 port is complete in the sense of exhaustive.
@@ -2701,12 +2701,12 @@ agent on the far end. Neither was reachable by reading the code, which is the po
 
 ### D-139. The program is not in Windows' installed apps unless somebody asks it to be (owner, 1.8.0)
 
-Released as a portable zip, so nothing registers at all: Windows Settings → Apps shows no Proxtrace, and there is no
-uninstall button. `proxtrace register` and `r` on the Settings tab do it, which means the only people who can uninstall
+Released as a portable zip, so nothing registers at all: Windows Settings → Apps shows no My Jarvis, and there is no
+uninstall button. `my-jarvis register` and `r` on the Settings tab do it, which means the only people who can uninstall
 the way Windows users uninstall things are the people who already read the README.
 
 The fix for 1.8.1: register on first run, before the first frame is drawn, with no question. It is a per-user key
-(`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Proxtrace`), so it needs no elevation, and it is the entry
+(`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\My Jarvis`), so it needs no elevation, and it is the entry
 that makes the program removable — writing a key whose only purpose is to delete the program is not the kind of
 change to a machine that needs consent first. It must also be *kept honest*: the DisplayVersion and the UninstallString
 are written with the path the program is running from, so a program that has been moved or upgraded should rewrite them
@@ -2816,7 +2816,7 @@ The list lives in workspace settings and is edited from the Policy tab, where ev
 
 ### D-146. A path arrives from a dialog, or it does not arrive
 
-`proxtrace_platform::picker` runs PowerShell's `FolderBrowserDialog` and `OpenFileDialog` in single-threaded apartment
+`my_jarvis_platform::picker` runs PowerShell's `FolderBrowserDialog` and `OpenFileDialog` in single-threaded apartment
 mode and takes the answer relative to the folder; `relative_to` refuses an answer outside the folder, and the dialog's
 own cancel is told apart from "there is no dialog on this machine". Typing remains for platforms without a dialog and
 for machines where it will not open, because a feature that only works on Windows is not a fallback, it is a hole.
@@ -2830,7 +2830,7 @@ and an event the drawing loop polls — buys nothing: the person is answering a 
 it, this machine's rules for it and its place on the list. They are two keys because they are two acts, and the second
 one requires the word `delete` typed into the screen before anything is removed — not a `y`, which is reflexive.
 
-`proxtrace delete DIR` is the same act without a window: it says what it would do and stops unless `--yes` is given,
+`my-jarvis delete DIR` is the same act without a window: it says what it would do and stops unless `--yes` is given,
 and it refuses a folder within two components of the root even then. A guard that can be typed through by somebody who
 has learned to type it is not a guard, so the wire-level check is geometry rather than a word.
 
@@ -2927,7 +2927,7 @@ header, the "welcome back" note addressed to it, its key accepted without a code
 That is 1.8.2's admission default disabled for every folder after the first, by a file name.
 
 It is now `workspaces/<hash16>/paired.json`, the same folder the policy already lived in, named by the same hash of the
-same path. `proxtrace forget` grew `--workspace DIR`; with no folder it drops every folder's remembered agent, which is
+same path. `my-jarvis forget` grew `--workspace DIR`; with no folder it drops every folder's remembered agent, which is
 what the old flag-less command meant and no longer describes.
 
 **Why this shape and not a key inside one file.** A map in one `paired.json` would have been a smaller diff, and it
@@ -2947,7 +2947,7 @@ check is noise. It is now `audit/<hash16>/session.jsonl`, keyed the same way.
 `audit/installs.jsonl` stays machine-wide, on purpose: an install happens before any folder is opened and an update
 after the folder is closed, so it is about the machine and always was.
 
-`proxtrace report` sums every folder's record and names none of them. A report is a thing people paste.
+`my-jarvis report` sums every folder's record and names none of them. A report is a thing people paste.
 
 ### D-154. The journal is removed, not disabled
 
@@ -2965,7 +2965,7 @@ Three findings, in the order they arrived:
 
 Removed: the crate (465 lines), `POST /px1/undo`, the `undo` builtin (twelve tools now, not thirteen),
 `KernelError::Journal`, `KernelError::NothingToUndo`, `px1.journal.unavailable`, `px1.undo.nothing`, the `u` key, the
-Journal tab (four tabs now, `1`–`4`), `proxtrace undo`, the journal line in `serve`'s output and in `uninstall`'s list,
+Journal tab (four tabs now, `1`–`4`), `my-jarvis undo`, the journal line in `serve`'s output and in `uninstall`'s list,
 and the README sentence "every write can be taken back".
 
 **Why not B.** A feature that exists and is off is still audited, still documented, still one setting away from the
@@ -3052,7 +3052,7 @@ an identical pattern), and `--no-ignore` removes one without reciting the others
 
 ### D-161. The app knows what the newest release is
 
-`proxtrace update` has existed since 1.3.0 and nothing in the window mentioned it, so in practice nobody updated. The
+`my-jarvis update` has existed since 1.3.0 and nothing in the window mentioned it, so in practice nobody updated. The
 check now runs once at startup in a background thread and has three outcomes: newer (one hint line, one record line, an
 `Update` row on Settings, and `u` to install after a `y`), the same or older (a line on Settings and nothing else), and
 a failure (a line on Settings). Nothing is downloaded until the person presses the key, and the download and swap run on
@@ -3103,7 +3103,7 @@ and then withdrawn, which is recorded here so it is not built by accident later.
 The Session tab was one line per act, and pressing `Enter` on it did nothing. The obvious fix — widen the record's
 `detail` so a pane can show it — was rejected for the reason the record is a summary in the first place: a `write` body
 is the folder, so a record that kept it would be a second copy of the folder, and a secret pasted into a file would
-exist twice. `proxtrace report` hands the record to somebody; it must not hand them a folder.
+exist twice. `my-jarvis report` hands the record to somebody; it must not hand them a folder.
 
 So the parameters travel a different road: `Notice::Act { kind, facts }`, sent by the server the moment an act happens,
 held in the window's memory, and matched to the record's line by kind. Three properties fall out and all three are said
@@ -3151,7 +3151,7 @@ empty one, because it looks correct on screen and the agent it was meant for can
 
 ### D-167. The folder list says what it is a list of
 
-Two folders in `Documents\Proxtrace`, one on the list, and a report that the app could not see them. `opened.json` had
+Two folders in `Documents\My Jarvis`, one on the list, and a report that the app could not see them. `opened.json` had
 one entry with `times: 1` — the list is the folders this machine has *opened*, and the other two had never been opened
 through the window. Nothing was broken; `o` had opened any folder by picking since 1.6.0. The bug was that nothing on
 that screen said so, and a person who has made two folders and sees one does not conclude "I have not opened this one".
@@ -3333,7 +3333,7 @@ What follows from taking that seriously:
   fix and it would be undone by applying the rule without thinking about why it exists.
 - On the Tools tab the cursor had to become visible before `Enter` could stop opening rows: `a` and `x` act on a row, and
   two keys cannot name a row on a list where every row is the same colour. So the row under the cursor is lit and the
-  rest are `DIM`, and the hash — which the open row was the only place for — moved to `proxtrace tools`, where it is
+  rest are `DIM`, and the hash — which the open row was the only place for — moved to `my-jarvis tools`, where it is
   printed in full with the approved hash beside it. A hash is compared against a downloads page, not read in a window.
 
 ### D-176. Two panes become one list, and an empty section becomes a place
@@ -3387,7 +3387,7 @@ much a reader as a person:
 The import path does the same and puts it in `kept_mine`, since an export from another machine is the same situation with
 a different file name.
 
-**`--lend`, `proxtrace lend` and `proxtrace unlend` refuse out loud.** Not ignored, not a warning — a non-zero exit and
+**`--lend`, `my-jarvis lend` and `my-jarvis unlend` refuse out loud.** Not ignored, not a warning — a non-zero exit and
 a sentence. A person who typed one of those believes a folder was handed over, and a program that says nothing leaves
 them believing it. Silence is only safe when the thing that did not happen is invisible; this one would change what the
 agent can reach.
@@ -3644,7 +3644,7 @@ rail is the evidence. That distinction is what was missing from the version of t
 
 A release key on the build machine is a release key that signs whatever the build machine can be made to build. So the
 private half is not in this repository, not in a workflow secret, and not reachable from the workflow at all: GitHub
-produces `proxtrace.exe`, `proxtrace.zip` and two hashes; a person holding the key then signs a manifest and uploads it.
+produces `my-jarvis-cli.exe`, `my-jarvis.zip` and two hashes; a person holding the key then signs a manifest and uploads it.
 
 The cost is real and is paid every release: there is a window in which the release exists and 2.0.0+ machines will not
 install it, because the manifest is not there yet. It is the right way round — a release that is briefly unavailable is
@@ -3656,11 +3656,11 @@ into the source, the notes and the release body precisely so that losing custody
 ### D-194. Two statements, not one
 
 A helper pin and a program manifest are the same shape — a version and a hash — and were signed by the same code with
-the same first line (`proxtrace-tunnel-v1`). Same key, same statement shape, two meanings: an invitation for one to be
+the same first line (`my-jarvis-tunnel-v1`). Same key, same statement shape, two meanings: an invitation for one to be
 read as the other.
 
-So there are two domains now. `proxtrace-tunnel-v1` is a claim about a cloudflared release; `proxtrace-update-v1` is a
-claim about Proxtrace itself. The test that matters signs one and demands the other be refused, because a domain nobody
+So there are two domains now. `my-jarvis-tunnel-v1` is a claim about a cloudflared release; `my-jarvis-update-v1` is a
+claim about My Jarvis itself. The test that matters signs one and demands the other be refused, because a domain nobody
 tests is a domain that quietly regresses to "almost the same string".
 
 ### D-195. A signature names a version, and the version has to be the release's
@@ -3819,7 +3819,7 @@ Every request is signed. That sentence was true, was in the handoff note, and le
 string lived only in `auth::canonical`, in Rust, on the other machine. The agent's choices were to guess or to ask the
 person, and the person cannot answer either.
 
-`proxtrace guide` is the answer in prose and `clients/proxtrace_agent.py` is the answer as a program. Both, not one:
+`my-jarvis guide` is the answer in prose and `clients/my_jarvis_agent.py` is the answer as a program. Both, not one:
 a document with no implementation drifts from the code, and an implementation with no document is a thing the person
 looking over the agent's shoulder cannot check. The client is deliberately one file with one dependency — Ed25519 is
 the RFC 8032 reference in sixty lines rather than a second package — because the friction of installing things is
@@ -3869,7 +3869,7 @@ in a test for one generated note. There are now ten documents, so the lesson is 
 - every tool that is built is described in `docs/TOOLS.md`;
 - every `px1.` code any document names is a string literal in the source — with the source scanned at test time rather
   than a table copied into the test, because a table copied into a test drifts exactly like a table in a document;
-- the release-key fingerprint the documents quote is the one `proxtrace key` prints, read by running the binary.
+- the release-key fingerprint the documents quote is the one `my-jarvis key` prints, read by running the binary.
 
 That last one is the shape worth keeping: the documents and the program are checked against each other, not against a
 transcription of each other.
@@ -3892,7 +3892,7 @@ Three sentences were written into the set because leaving them out would have ma
 ### D-212. One name rule for forks, and the reason it is not vanity
 
 `TRADEMARK.md` asks a modified build distributed to others to carry its own name while saying it is derived from
-Proxtrace. The reason is not ownership of a word: the entire project is an argument about what its guarantees are worth,
+My Jarvis. The reason is not ownership of a word: the entire project is an argument about what its guarantees are worth,
 and a modified build keeping the name is a build whose behaviour will be held against guarantees it does not keep. That
 is also why the nominative uses are spelled out generously — saying, describing, teaching, criticising, forking, and
 naming a dependency after what it talks to are all allowed without asking.
@@ -3910,7 +3910,7 @@ because the ordinary text is insufficient for a program whose subject is other p
    design and the documentation from its own reach.
 2. **Overstating what the program defends is a conduct matter, not a style matter.** Every claim in this repository is
    load bearing: the trust page is a list of falsifiable claims and the security page publishes what is not defended.
-   One contributor writing "makes Proxtrace secure" in a README undoes work that took a month, in a sentence.
+   One contributor writing "makes My Jarvis secure" in a README undoes work that took a month, in a sentence.
 3. **Sending somebody an unread program to run is not acceptable here.** "Just run this and tell me if it works" is the
    exact failure this project exists to prevent, and it is not a thing a contributor gets to do in its name.
 
@@ -3925,7 +3925,7 @@ style. That ordering is deliberate: a contributor can adjust their formatting in
 the program's whole argument depends on after the fact.
 
 It also records the operational facts that have cost this project time, so they cost it once: a warning is a failure
-(`-D warnings`, and Linux green is not Windows green); `proxtrace-app` has no lib target so `cargo test -p` is not
+(`-D warnings`, and Linux green is not Windows green); `my-jarvis-cli` has no lib target so `cargo test -p` is not
 enough; `crates/app/tests/app.rs` cannot reach `paths`; nothing in `process::run` may pipe a child's output. And it says
 that CI does not gate clippy or rustfmt — that is a gap rather than a policy, and saying so is better than letting a
 contributor infer a standard the build does not hold them to.

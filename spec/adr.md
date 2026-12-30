@@ -11,7 +11,7 @@ Entries are immutable; superseding an ADR means adding a new one that references
 objects, DPAPI, reserved device names. Cross-platform abstractions would either leak these details anyway or
 hide the very edge cases the security model has to handle.
 
-**Decision.** Ship Windows 10 22H2+/11 only. Isolate all platform code in `proxtrace-platform` so a port is a
+**Decision.** Ship Windows 10 22H2+/11 only. Isolate all platform code in `my-jarvis-platform` so a port is a
 crate swap, not a rewrite.
 
 **Consequences.** One platform done thoroughly; POSIX users are unsupported until v2. `unsafe` is confined
@@ -107,7 +107,7 @@ actions exist only as TUI intents. The route table is asserted by a test; probin
 a uniform 404.
 
 **Consequences.** The human is structurally in the loop (I-3). Costs remote/convenience UX — deliberate.
-Headless automation of Proxtrace is impossible by construction, which is also why it isn't a C2 framework.
+Headless automation of My Jarvis is impossible by construction, which is also why it isn't a C2 framework.
 
 **Rejected.** Authenticated approval endpoint (turns the gate into another credential to steal);
 "trusted mode" flag that disables approvals globally (nobody can demonstrate it stays on).
@@ -172,7 +172,7 @@ that can't be satisfied).
 the log" is a weak claim for a tool whose whole point is accountability.
 
 **Decision.** Newline-delimited JSON records, each carrying `prev` and its own `blake3(prev ‖ record)`, with
-chain anchors across rotations, `fsync` per record in strict mode, and `proxtrace audit verify`.
+chain anchors across rotations, `fsync` per record in strict mode, and `my-jarvis audit verify`.
 
 **Consequences.** Local tampering is detectable (not impossible — a local root attacker can rewrite the whole
 chain; we say so plainly). Cost: a trivial hash per record and a slightly larger file.
@@ -206,7 +206,7 @@ channels per subsystem with shared state behind `Mutex` (best of neither).
 persisted state = deny-all-until-cleared.
 
 **Consequences.** A typo in `permissions.yaml` stops the app instead of silently granting defaults. That is
-the correct trade for a security boundary, and `proxtrace config validate` makes it cheap to discover.
+the correct trade for a security boundary, and `my-jarvis config validate` makes it cheap to discover.
 
 **Rejected.** Lenient parsing with warnings (the classic path from "warning in a log nobody reads" to
 "permissive in production"); last-known-good silently (hides a hostile edit — the audit log diff makes an

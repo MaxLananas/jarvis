@@ -1,6 +1,6 @@
 //! Authenticated desktop request validation. Pixel/text contents never enter the audit log.
-use proxtrace_core::access::Capability;
-use proxtrace_platform::desktop::Action;
+use my_jarvis_core::access::Capability;
+use my_jarvis_platform::desktop::Action;
 use serde_json::Value;
 #[derive(Clone, Debug)]
 pub struct Request { pub action: Action, pub capability: Capability, pub expected_window: Option<u64> }
@@ -103,12 +103,12 @@ mod tests {
 
 /// Computer Use API surface (perception, batched actions, journal, safety, trajectories, evals).
 pub mod computer_use_api {
-    use proxtrace_platform::computer_use::{
+    use my_jarvis_platform::computer_use::{
         run_eval_suite, ActionTarget, DesktopBackend, ExecutionContext,
         PerceptionOptions, PlannedAction,
     };
     #[cfg(not(windows))]
-    use proxtrace_platform::computer_use::MockDesktopBackend;
+    use my_jarvis_platform::computer_use::MockDesktopBackend;
     use serde_json::{json, Value};
     use std::sync::atomic::Ordering;
 
@@ -121,7 +121,7 @@ pub mod computer_use_api {
         fn default() -> Self {
             #[cfg(windows)]
             let backend: Box<dyn DesktopBackend> =
-                Box::new(proxtrace_platform::computer_use::WindowsDesktopBackend);
+                Box::new(my_jarvis_platform::computer_use::WindowsDesktopBackend);
             #[cfg(not(windows))]
             let backend: Box<dyn DesktopBackend> = Box::new(MockDesktopBackend::default());
             Self {

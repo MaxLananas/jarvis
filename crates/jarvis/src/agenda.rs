@@ -469,7 +469,7 @@ fn escape_ics(value: &str) -> String {
 /// calendrier, sans dependre d'un service.
 pub fn to_ics(occurrences: &[Occurrence]) -> String {
     let mut out = String::from(
-        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Proxtrace//JARVIS//FR\r\nCALSCALE:GREGORIAN\r\n",
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//My Jarvis//JARVIS//FR\r\nCALSCALE:GREGORIAN\r\n",
     );
     for item in occurrences {
         out.push_str("BEGIN:VEVENT\r\n");

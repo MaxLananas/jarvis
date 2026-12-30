@@ -924,7 +924,7 @@ pub fn system_info(state: State<'_, Arc<AppState>>) -> Value {
 #[tauri::command]
 pub fn list_processes(contains: Option<String>) -> Vec<Value> {
     let needle = contains.map(|s| s.to_lowercase());
-    proxtrace_platform::inspect::processes()
+    my_jarvis_platform::inspect::processes()
         .into_iter()
         .filter(|row| {
             needle
@@ -973,7 +973,7 @@ pub fn launch_app(name: String) -> Result<Value, String> {
 #[tauri::command]
 pub fn list_windows() -> Result<Vec<Value>, String> {
     let report =
-        proxtrace_platform::desktop::perform(&proxtrace_platform::desktop::Action::Windows)
+        my_jarvis_platform::desktop::perform(&my_jarvis_platform::desktop::Action::Windows)
             .map_err(|e| format!("cannot enumerate windows: {e}"))?;
     Ok(report
         .windows
@@ -985,7 +985,7 @@ pub fn list_windows() -> Result<Vec<Value>, String> {
 #[tauri::command]
 pub fn capture_screen(state: State<'_, Arc<AppState>>) -> Result<Value, String> {
     let report =
-        proxtrace_platform::desktop::perform(&proxtrace_platform::desktop::Action::Capture)
+        my_jarvis_platform::desktop::perform(&my_jarvis_platform::desktop::Action::Capture)
             .map_err(|e| format!("cannot capture the screen: {e}"))?;
     let capture = report
         .capture
@@ -1003,7 +1003,7 @@ pub fn capture_screen(state: State<'_, Arc<AppState>>) -> Result<Value, String> 
 
 #[tauri::command]
 pub fn copy_clipboard(text: String) -> bool {
-    proxtrace_platform::clipboard::set_text(&text)
+    my_jarvis_platform::clipboard::set_text(&text)
 }
 
 #[tauri::command]

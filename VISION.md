@@ -1,4 +1,4 @@
-# Proxtrace Jarvis — la vision
+# My Jarvis — la vision
 
 **Un assistant qui vit sur la machine, pas dans un onglet.**
 
@@ -22,7 +22,7 @@ fenêtre posée dessus ; le produit, c'est l'accès.
 |---|---|---|
 | dossier | lire, écrire, supprimer, chercher **dans un dossier** | ouvrir un dossier |
 | compte | + exécuter des programmes, le réseau, l'environnement, le bureau, la souris, le clavier | un tunnel avec le profil `full` |
-| administrateur | + tout ce que le compte administrateur peut | lancer Proxtrace en administrateur |
+| administrateur | + tout ce que le compte administrateur peut | lancer My Jarvis en administrateur |
 
 Le tunnel est la porte : un code à douze caractères, lu à voix haute, une fois. Il change à chaque démarrage, ne
 traverse jamais le réseau, et n'admet personne sans la signature de la clé qui a demandé.

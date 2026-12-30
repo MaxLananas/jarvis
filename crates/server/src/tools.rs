@@ -9,13 +9,16 @@
 //! argument leaves the workspace. That order is the whole reason this file exists rather than the host checking
 //! things itself: the host runs untrusted code, so it must never be the first to see a bad request.
 
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::policy::Cap;
-use proxtrace_core::tool::{Access, Manifest};
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::policy::Cap;
+use my_jarvis_core::tool::{Access, Manifest};
 use serde_json::{Map, Value};
 
 pub trait ToolHost: Send {
     fn list(&self) -> Vec<Manifest>;
+    // The error type is shared with the wire layer and deliberately kept by value: the host is not a hot path,
+    // and boxing it would change every caller just to satisfy a size lint.
+    #[allow(clippy::result_large_err)]
     fn call(&mut self, tool: &str, command: &str, args: &Map<String, Value>) -> Result<Value, ToolError>;
 }
 

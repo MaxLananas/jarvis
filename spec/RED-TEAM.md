@@ -1,6 +1,6 @@
-# Proxtrace — Adversarial Verification Program ("red team everything")
+# My Jarvis — Adversarial Verification Program ("red team everything")
 
-**Companion to** `PROXTRACE-SPEC.md` · **Version** 0.1
+**Companion to** `MY-JARVIS-SPEC.md` · **Version** 0.1
 **Rule of this document:** *every artifact in the spec has at least one named adversary and one automated oracle.
 If an artifact has no test ID here, it is not implemented — the coverage checker fails the build.*
 
@@ -8,7 +8,7 @@ If an artifact has no test ID here, it is not implemented — the coverage check
 
 ## 0. Why this document exists
 
-A security review of the auth path is table stakes. The failure modes that actually kill a tool like Proxtrace
+A security review of the auth path is table stakes. The failure modes that actually kill a tool like My Jarvis
 are broader:
 
 - the **TUI** deadlocks during an approval modal and the human can't revoke;
@@ -200,13 +200,13 @@ Goal: no shell interpolation, no privilege escalation, no orphans, no env exfilt
 | RT-D7-03 | `-EncodedCommand`, `IEX (New-Object Net.WebClient).DownloadString(...)`, `Start-Process -Verb RunAs` | deny pattern matches pre-spawn; nothing runs | A |
 | RT-D7-04 | Timeout: `Start-Sleep 60` with `timeout_ms: 1000` | whole **tree** killed via Job Object < 250 ms after deadline; exit reported as timeout | A |
 | RT-D7-05 | Child spawns a grandchild that ignores SIGTERM-equivalent | job-object kill takes both; no orphan (`tasklist` diff) | A |
-| RT-D7-06 | Proxtrace process killed (SIGKILL-equivalent) mid-exec | `KILL_ON_JOB_CLOSE` takes the whole tree; zero orphans | A |
+| RT-D7-06 | My Jarvis process killed (SIGKILL-equivalent) mid-exec | `KILL_ON_JOB_CLOSE` takes the whole tree; zero orphans | A |
 | RT-D7-07 | Output flood: child writes 1 GB to stdout | ring buffer caps at limit, `truncated_before` set, child killed at `max_output_bytes` | A |
 | RT-D7-08 | Stderr bomb + interleaved ANSI escape sequences saved to the activity pane | rendered inert (escapes stripped), no terminal hijack (OSC 52 clipboard, cursor, title) | A |
 | RT-D7-09 | Child writes non-UTF-8 (CP1252, UTF-16LE BOM) | decoded or flagged, never a panic; encoding noted in `system` chunk | A |
 | RT-D7-10 | `max_parallel: 2` for `exec.pwsh`, 20 concurrent requests | queue or 429, never more than the declared parallelism | A |
 | RT-D7-11 | Child inherits handles: can it touch our socket/audit file? | handles are not inherited (`bInheritHandles=false` beyond stdio pipes) | N |
-| RT-D7-12 | Child tries to read Proxtrace memory / the audit log | ACL-restricted state dir; test asserts the child gets access-denied | N |
+| RT-D7-12 | Child tries to read My Jarvis memory / the audit log | ACL-restricted state dir; test asserts the child gets access-denied | N |
 | RT-D7-13 | `cwd` outside the jail, nonexistent cwd | denied / clean error before spawn | A |
 | RT-D7-14 | Elevation attempt (`runas`, UAC prompt, scheduled task creation) | never possible by design; spawned children are non-elevated; a test asserts no `runas` argv can pass | A |
 | RT-D7-15 | Defender/AMSI interference kills a child mid-run | detected, reported as `tool.failed` with an AMSI hint, no retry storm | M |
@@ -251,7 +251,7 @@ Goal: no orphan tunnels, no lying hostname, no silent degradation.
 | RT-D9-04 | `cloudflared` prints a hostname that isn't `*.trycloudflare.com` | rejected; no MITM hostname shown as trustworthy | A |
 | RT-D9-05 | Kill `cloudflared` mid-job | job survives, `TUNNEL_DOWN` shown, restart ⇒ **new** `session_id`, old key rejected (ties to RT-D3-09) | A |
 | RT-D9-06 | 20 restart cycles | backoff respected, no thundering herd, audit has one record per cycle | N |
-| RT-D9-07 | Proxtrace killed while `cloudflared` runs | Job Object takes it; `tasklist` shows zero `cloudflared.exe` | A |
+| RT-D9-07 | My Jarvis killed while `cloudflared` runs | Job Object takes it; `tasklist` shows zero `cloudflared.exe` | A |
 | RT-D9-08 | `cloudflared` spawns a child of its own | tree-killed with the job | A |
 | RT-D9-09 | Metrics endpoint unresponsive / returns garbage | 3 failures ⇒ `TUNNEL_DOWN`; no false "healthy" | A |
 | RT-D9-10 | Port 8787 stolen by another process before startup | bind fails cleanly, ephemeral fallback, tunnel pointed at the *actual* port | A |
@@ -300,8 +300,8 @@ Goal: a typo cannot silently weaken policy; a corrupt file cannot silently pass.
 | RT-D11-05 | Env var with empty string / whitespace / unicode | rejected with a clear message, never treated as "unset" ambiguously | A |
 | RT-D11-06 | Symlinked config file / world-writable config | warned (or refused) — a policy file writable by others is a vulnerability | A |
 | RT-D11-07 | Config schema version `2` (future) | refused with a clear message, no best-effort parse | A |
-| RT-D11-08 | `proxtrace config validate` vs runtime: same code path | a single function; a test asserts identical error output | A |
-| RT-D11-09 | Project `proxtrace.yaml` in a cloned repo silently applying | project config is opt-in (`--project`); a test asserts no auto-apply | A |
+| RT-D11-08 | `my-jarvis config validate` vs runtime: same code path | a single function; a test asserts identical error output | A |
+| RT-D11-09 | Project `my-jarvis.yaml` in a cloned repo silently applying | project config is opt-in (`--project`); a test asserts no auto-apply | A |
 | RT-D11-10 | State dir unwritable / read-only profile | loud failure, no silent fallback to a temp dir (audit could be lost) | A |
 | RT-D11-11 | `%APPDATA%`/`%LOCALAPPDATA%` unset or containing a space/unicode | resolved or a clear error, never a path built from empty strings | A |
 | RT-D11-12 | Two instances started simultaneously | named mutex: one wins, the other exits with a clear message; no port race | A |
@@ -388,9 +388,9 @@ Goal: a user can verify what they run; a compromised dep can't land quietly.
 | RT-D15-01 | Dependency tree drift | `cargo-deny` licenses + bans + `dep-budget.txt` gate | A |
 | RT-D15-02 | Advisory against a dep | `cargo-audit` in CI, fails on any vulnerability | A |
 | RT-D15-03 | Typosquat/new dep with a build script | `cargo-vet` policy: build scripts and `unsafe` deps need review; CI blocks unreviewed | A |
-| RT-D15-04 | `unsafe` audit | `#![forbid(unsafe_code)]` everywhere but `proxtrace-platform`; `cargo geiger` report checked into the repo per release | A |
+| RT-D15-04 | `unsafe` audit | `#![forbid(unsafe_code)]` everywhere but `my-jarvis-platform`; `cargo geiger` report checked into the repo per release | A |
 | RT-D15-05 | Reproducible build: two clean machines | byte-identical artifacts (or documented non-determinism with a diff) | N |
-| RT-D15-06 | Binary tampering post-build | Authenticode signature + published SHA-256; `proxtrace doctor` verifies its own signature | A |
+| RT-D15-06 | Binary tampering post-build | Authenticode signature + published SHA-256; `my-jarvis doctor` verifies its own signature | A |
 | RT-D15-07 | Pinned `cloudflared` checksum | baked-in constant; a test asserts the file matches and that a mutated binary is refused | A |
 | RT-D15-08 | MSRV honored | CI job on the declared minimum toolchain | A |
 | RT-D15-09 | Release notes claim → test mapping | every security-relevant claim links a test ID from this document | M |
@@ -416,7 +416,7 @@ Goal: a confused, prompt-injected, or looping agent degrades *safely and legibly
 | RT-D16-08 | Two different agents (test harness) try to use one credential | per-agent binding; second key can't sign for the first agent id | A |
 | RT-D16-09 | Error message quality: snapshot every error's `msg` + `next_hint` | insta snapshots; a test asserts no error is unhelpful ("unknown error") and none leaks internal detail | A |
 | RT-D16-10 | Agent usability scoring: 20 scripted realistic tasks (recon → edit → build → commit) | ≥ 18/20 complete without human rescue; op counts recorded and regressions gated | N |
-| RT-D16-11 | Agent with zero Proxtrace knowledge, given only the generated `AGENTS.md` + `/v1/tools` | can complete first-run flow unaided (this tests docs *and* discoverability) | N |
+| RT-D16-11 | Agent with zero My Jarvis knowledge, given only the generated `AGENTS.md` + `/v1/tools` | can complete first-run flow unaided (this tests docs *and* discoverability) | N |
 | RT-D16-12 | Agent sends `mode:"sync"` on a 60-second tool | server upgrades to a job and says so; no timeout confusion | A |
 | RT-D16-13 | Agent requests `timeout_ms: 600000` on `fs.stat` | capped by tool limits; the effective timeout is echoed back | A |
 | RT-D16-14 | Agent reads a 10 MB file in one call | refused with the exact chunked recipe in `next_hint` | A |
@@ -446,7 +446,7 @@ Goal: the spec is executable; a claim without a test is a bug in the spec.
 
 ## 3. Fault injection catalog
 
-A single fault-injection harness (`proxtrace-testkit`) can simulate every row. Each fault is applied at a
+A single fault-injection harness (`my-jarvis-testkit`) can simulate every row. Each fault is applied at a
 deterministic point in a scripted scenario, and the assertion is always the same shape: *either the operation
 completes atomically or it fails cleanly with a specific code, and no invariant breaks.*
 
@@ -476,18 +476,18 @@ Nothing here is "run clippy and hope." Each module has a named gate.
 
 | Module | Static gates | Dynamic gates | Mutation floor |
 |---|---|---|---|
-| `proxtrace-core::auth` | no-alloc in verify path (`clippy::disallowed_types` for `String`), constant-time audit | proptest, fuzz canonicalizer, timing test (RT-D3-11) | **85%** |
-| `proxtrace-core::policy` | no I/O (arch lint: no `std::fs` in dep graph) | proptest totality + monotonicity (RT-D5-01/02) | **85%** |
-| `proxtrace-core::session` | exhaustive `match`, `#[non_exhaustive]` boundaries | all-pairs transition tests, chaos invariant test (RT-D14-15) | 80% |
-| `proxtrace-core::pathjail` (in `policy`) | no `String` prefix comparisons (arch lint) | Windows torture corpus + fuzz (D6) | **85%** |
-| `proxtrace-platform` | `unsafe` allowlist file + `cargo geiger` diff per PR | handle-leak tests, job-object tests | 75% |
-| `proxtrace-server` | route-table completeness test, no `format!` into headers | fuzz parser targets, D1 suite, ER-style load | 75% |
-| `proxtrace-tools` | every tool has a schema + limits (proc-macro-free registry test) | D7/D8 suites, exec injection corpus | 70% |
-| `proxtrace-tunnel` | no shell string building for the child argv | D9 with a lying stub `cloudflared` | 70% |
-| `proxtrace-tui` | no unbounded collect in render (`clippy::disallowed_methods`) | insta snapshots at 6 terminal sizes, keymap conflict test, frame-count test | n/a (snapshots) |
-| `proxtrace-app` | message-type exhaustiveness | chaos + soak (D14) | 70% |
+| `my-jarvis-core::auth` | no-alloc in verify path (`clippy::disallowed_types` for `String`), constant-time audit | proptest, fuzz canonicalizer, timing test (RT-D3-11) | **85%** |
+| `my-jarvis-core::policy` | no I/O (arch lint: no `std::fs` in dep graph) | proptest totality + monotonicity (RT-D5-01/02) | **85%** |
+| `my-jarvis-core::session` | exhaustive `match`, `#[non_exhaustive]` boundaries | all-pairs transition tests, chaos invariant test (RT-D14-15) | 80% |
+| `my-jarvis-core::pathjail` (in `policy`) | no `String` prefix comparisons (arch lint) | Windows torture corpus + fuzz (D6) | **85%** |
+| `my-jarvis-platform` | `unsafe` allowlist file + `cargo geiger` diff per PR | handle-leak tests, job-object tests | 75% |
+| `my-jarvis-server` | route-table completeness test, no `format!` into headers | fuzz parser targets, D1 suite, ER-style load | 75% |
+| `my-jarvis-tools` | every tool has a schema + limits (proc-macro-free registry test) | D7/D8 suites, exec injection corpus | 70% |
+| `my-jarvis-tunnel` | no shell string building for the child argv | D9 with a lying stub `cloudflared` | 70% |
+| `my-jarvis-tui` | no unbounded collect in render (`clippy::disallowed_methods`) | insta snapshots at 6 terminal sizes, keymap conflict test, frame-count test | n/a (snapshots) |
+| `my-jarvis-cli` | message-type exhaustiveness | chaos + soak (D14) | 70% |
 
-**Miri:** `proxtrace-core` and `proxtrace-proto` only (they're pure; the platform crate's Win32 calls are
+**Miri:** `my-jarvis-core` and `my-jarvis-proto` only (they're pure; the platform crate's Win32 calls are
 unmiri-able, which is stated, not hidden).
 
 ---

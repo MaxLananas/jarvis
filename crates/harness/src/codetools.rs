@@ -10,7 +10,7 @@
 use crate::context::{compress_output, repo_map_entries};
 use crate::tools::{enforce_write_scope, jailed_path, obj_schema, Risk, Tool, ToolCtx};
 use serde_json::{json, Value};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -476,6 +476,7 @@ mod tests {
     use crate::journal::Journal;
     use crate::tools::{builtin_registry, Registry};
     use std::sync::atomic::AtomicBool;
+    use std::path::PathBuf;
     use std::sync::Arc;
 
     fn setup(tag: &str) -> (PathBuf, Registry) {

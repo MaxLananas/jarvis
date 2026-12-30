@@ -11,13 +11,13 @@ invoices, a CSV somebody exported, a shared drive. From 1.4.0 there was a second
 session, read only, under a name the agent could type.
 
 ```
-proxtrace lend D:\paperwork --workspace C:\work\site       # lent as @paperwork
-proxtrace lend D:\paperwork paper --workspace C:\work\site # lent as @paper
-proxtrace unlend paper --workspace C:\work\site            # taken back, folder untouched
+my-jarvis lend D:\paperwork --workspace C:\work\site       # lent as @paperwork
+my-jarvis lend D:\paperwork paper --workspace C:\work\site # lent as @paper
+my-jarvis unlend paper --workspace C:\work\site            # taken back, folder untouched
 ```
 
 The agent then read `@paper/2024/march.pdf`, and `fs.write`, `fs.edit`, `fs.mkdir` and `fs.delete` into a lent path were
-refused whatever the policy said. The list lived in the folder's own `policy.json` inside `%APPDATA%\Proxtrace`, not in
+refused whatever the policy said. The list lived in the folder's own `policy.json` inside `%APPDATA%\My Jarvis`, not in
 the workspace, because a guard the agent can edit is not a guard.
 
 ## Why it went
@@ -29,7 +29,7 @@ exception that every one of them had to be reasoned about twice for.
 
 After 1.9.0:
 
-- there is no `--lend`, no `proxtrace lend`, no `proxtrace unlend`, and no `lend` row on the Policy tab;
+- there is no `--lend`, no `my-jarvis lend`, no `my-jarvis unlend`, and no `lend` row on the Policy tab;
 - a leading `@` in a path is an ordinary character again;
 - `/px1/self` has no `lent` key — an always-empty list would be a promise the jail no longer keeps;
 - a `policy.json` written before 1.9.0 still loads, is rewritten without the lend, and says so once, on the tab and on

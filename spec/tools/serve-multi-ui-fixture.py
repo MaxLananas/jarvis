@@ -6,7 +6,7 @@ import tempfile
 import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'clients'))
-from proxtrace_multi_ui import Application, AdminServer
+from my_jarvis_multi_ui import Application, AdminServer
 
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp) / 'work'

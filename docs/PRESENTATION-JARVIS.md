@@ -1,6 +1,6 @@
 # JARVIS — Présentation complète du projet
 
-**Proxtrace Jarvis · le poste de travail autonome**
+**My Jarvis · le poste de travail autonome**
 Document de présentation intégral — 28 décembre 2026 · version du produit : Jarvis-Nuit-v13
 
 ---
@@ -257,7 +257,7 @@ Jarvis peut être piloté à distance par un agent extérieur — c'est ainsi qu
 
 # Annexe technique — le projet en profondeur
 
-*Chiffres mesurés dans le dépôt au 28 décembre 2026 (workspace `Proxtrace`, version 2.2.9, licence MIT OR Apache-2.0).*
+*Chiffres mesurés dans le dépôt au 28 décembre 2026 (workspace `My Jarvis`, version 2.2.9, licence MIT OR Apache-2.0).*
 
 ## A. Stack logicielle et versions
 
@@ -282,22 +282,22 @@ Jarvis peut être piloté à distance par un agent extérieur — c'est ainsi qu
 
 | Crate | Rôle | Fichiers | Lignes |
 |---|---|---|---|
-| `proxtrace-jarvis` (`crates/jarvis`) | **Le produit** : application Tauri, chat agentique, mémoire, tâches, notes, forge, Telegram, voix, Night Engine, providers (§C). Dépend de core, platform, server, tunnel. | 37 | **21 330** |
-| `proxtrace-app` (`crates/app`) | Cadre applicatif historique : conversations, approbations, installation/mise à jour du programme, toolbox, confiance des outils, réglages. Dépend de core, platform, server, tunnel, screen + `sha2`, `serde_norway`. | 25 | **13 471** |
-| `proxtrace-core` (`crates/core`) | Le noyau de confiance : politique et capacités, journal d'audit, authentification, *jail* de chemins, sessions, pairing, RNG, noyau d'outils (`blake3`, `ed25519-dalek`, `getrandom`, `serde`). | 19 | 4 805 |
-| `proxtrace-tools` (`crates/tools`) | Les **programmes-outils externes** : protocole ligne-à-ligne, placement, processus, shell — admis par hash approuvé. | 12 | 3 161 |
-| `proxtrace-server` (`crates/server`) | Le serveur HTTP local des endpoints px1 : host/exec, fs, chat, bureau, mission, pairing (`ed25519-dalek`, `serde_json`). | 10 | 2 954 |
-| `proxtrace-platform` (`crates/platform`) | L'abstraction Windows : desktop, presse-papiers, inspection, limites de processus, sélecteur de dossier, terminal. | 13 | 2 859 |
-| `proxtrace-screen` (`crates/screen`) | Capture et lecture d'écran : cellules, images, rendu, indices visuels pour l'agent. | 10 | 2 848 |
-| `proxtrace-tunnel` (`crates/tunnel`) | Le tunnel Cloudflare : adresse, spawn, supervision, vérification (`blake3`, `ed25519-dalek`). | 5 | 1 076 |
+| `my-jarvis` (`crates/jarvis`) | **Le produit** : application Tauri, chat agentique, mémoire, tâches, notes, forge, Telegram, voix, Night Engine, providers (§C). Dépend de core, platform, server, tunnel. | 37 | **21 330** |
+| `my-jarvis-cli` (`crates/app`) | Cadre applicatif historique : conversations, approbations, installation/mise à jour du programme, toolbox, confiance des outils, réglages. Dépend de core, platform, server, tunnel, screen + `sha2`, `serde_norway`. | 25 | **13 471** |
+| `my-jarvis-core` (`crates/core`) | Le noyau de confiance : politique et capacités, journal d'audit, authentification, *jail* de chemins, sessions, pairing, RNG, noyau d'outils (`blake3`, `ed25519-dalek`, `getrandom`, `serde`). | 19 | 4 805 |
+| `my-jarvis-tools` (`crates/tools`) | Les **programmes-outils externes** : protocole ligne-à-ligne, placement, processus, shell — admis par hash approuvé. | 12 | 3 161 |
+| `my-jarvis-server` (`crates/server`) | Le serveur HTTP local des endpoints px1 : host/exec, fs, chat, bureau, mission, pairing (`ed25519-dalek`, `serde_json`). | 10 | 2 954 |
+| `my-jarvis-platform` (`crates/platform`) | L'abstraction Windows : desktop, presse-papiers, inspection, limites de processus, sélecteur de dossier, terminal. | 13 | 2 859 |
+| `my-jarvis-screen` (`crates/screen`) | Capture et lecture d'écran : cellules, images, rendu, indices visuels pour l'agent. | 10 | 2 848 |
+| `my-jarvis-tunnel` (`crates/tunnel`) | Le tunnel Cloudflare : adresse, spawn, supervision, vérification (`blake3`, `ed25519-dalek`). | 5 | 1 076 |
 
 **Total Rust : 131 fichiers, 52 504 lignes. Frontend (`desktop/src`) : 26 fichiers, 12 542 lignes. Total mesuré : ≈ 65 000 lignes.**
 
-### Modules internes de `proxtrace-core`
+### Modules internes de `my-jarvis-core`
 
 `access`, `audit` (journal), `auth`, `caps` (capacités), `env`, `errors`, `ids`, `iface`, `jail` (confinement), `kernel` (noyau d'opérations intégrées), `pairing`, `perm`, `policy`, `rng`, `session`, `time`, `tool`, `wire` (format px1).
 
-### Modules internes de `proxtrace-server`
+### Modules internes de `my-jarvis-server`
 
 `accessibility` (+ script PowerShell compagnon), `ask`, `chat`, `desktop`, `host` (exécution), `http1` (HTTP minimal), `mission`, `pairing`, `tools`.
 
@@ -307,7 +307,7 @@ Jarvis peut être piloté à distance par un agent extérieur — c'est ainsi qu
 |---|---|
 | `agenda.rs` | Échéances et agenda |
 | `agentloop.rs` | Boucle de décision de l'agent (cycles, historique) |
-| `atelier.rs` | L'atelier de triage : capture → notes/tâches, planning hebdomadaire, export ICS, graphe |
+| `atelier.rs` | L'atelier de triage : capture → notes et tâches, planning hebdomadaire, export ICS, graphe |
 | `automation.rs` / `autoplan.rs` | Workflows automatisés et planification automatique |
 | `capture.rs` | Capture rapide universelle (`todo …` → tâche) |
 | `commands.rs` | **115 commandes Tauri** exposées au frontend (§E) |
@@ -476,4 +476,4 @@ Les opérations du noyau, documentées dans `docs/TOOLS.md` (18 entrées) : `fs.
 
 ---
 
-*Annexe mesurée le 28 décembre 2026 sur le dépôt `Proxtrace` (branche `main`). Les contrats complets vivent dans `docs/` (`PROTOCOL.md`, `TOOLS.md`, `HOST-EXECUTION.md`, `JAIL.md`, `TRUST.md`, `PRIVACY.md`, `SECURITY.md`) et `PAVE_PX1.md`.*
+*Annexe mesurée le 28 décembre 2026 sur le dépôt `My Jarvis` (branche `main`). Les contrats complets vivent dans `docs/` (`PROTOCOL.md`, `TOOLS.md`, `HOST-EXECUTION.md`, `JAIL.md`, `TRUST.md`, `PRIVACY.md`, `SECURITY.md`) et `PAVE_PX1.md`.*

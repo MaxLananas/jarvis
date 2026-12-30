@@ -1,5 +1,5 @@
 [package]
-name = "proxtrace-tunnel"
+name = "my-jarvis-tunnel"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -8,7 +8,7 @@ version.workspace = true
 publish = false
 
 [dependencies]
-proxtrace-core = { path = "../core" }
-proxtrace-platform = { path = "../platform" }
+my-jarvis-core = { path = "../core" }
+my-jarvis-platform = { path = "../platform" }
 blake3 = "1"
 ed25519-dalek = "3"

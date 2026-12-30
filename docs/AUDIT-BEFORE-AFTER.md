@@ -1,6 +1,6 @@
 # Audit de sécurité : avant / après
 
-Baseline : commit `6c92588` (`main`), `cargo test -p proxtrace-core -p proxtrace-server -p proxtrace-tunnel -p proxtrace-jarvis` → **253 tests verts**. Les preuves ci-dessous ont été écrites **avant** toute correction dans `crates/core/tests/audit_findings.rs` : **0 passé / 5 échoué** sur la baseline (commit `b6d5f8e`). Elles sont aujourd'hui **5 passé / 0 échoué** et couvrent les menaces T2, T9, T10 du `docs/THREAT-MODEL.md`.
+Baseline : commit `6c92588` (`main`), `cargo test -p my-jarvis-core -p my-jarvis-server -p my-jarvis-tunnel -p my-jarvis` → **253 tests verts**. Les preuves ci-dessous ont été écrites **avant** toute correction dans `crates/core/tests/audit_findings.rs` : **0 passé / 5 échoué** sur la baseline (commit `b6d5f8e`). Elles sont aujourd'hui **5 passé / 0 échoué** et couvrent les menaces T2, T9, T10 du `docs/THREAT-MODEL.md`.
 
 | # | Menace | Faille réelle prouvée sur la baseline | Preuve avant correction | Parade | Après |
 |---|---|---|---|---|---|
@@ -18,7 +18,7 @@ Commande hors-ligne (Rust 1.99.0, vendor `/home/user/research/vendor`) :
 export PATH=/home/user/rust-local/bin:$PATH LD_LIBRARY_PATH=/home/user/rust-local/lib:$LD_LIBRARY_PATH
 cargo --config 'source.crates-io.replace-with="vendored-sources"' \
       --config 'source.vendored-sources.directory="/home/user/research/vendor"' \
-      test --offline -p proxtrace-core -p proxtrace-server -p proxtrace-tunnel -p proxtrace-fleet
+      test --offline -p my-jarvis-core -p my-jarvis-server -p my-jarvis-tunnel -p my-jarvis-fleet
 ```
 
 - `crates/core/tests/audit_findings.rs` : **5/5 verts**.

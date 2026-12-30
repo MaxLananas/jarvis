@@ -496,7 +496,7 @@ export default function Settings({ onThemeChange, onReducedChange, onToast }: Pr
             <div className="field">
               <span className="label">Cloudflare API token {settings?.cloudflare?.tokenSet ? '(stored — type to replace)' : ''}</span>
               <input className="input" type="password" value={cloudflareToken} onChange={(event) => setCloudflareToken(event.target.value)} placeholder="Cloudflare scoped token" autoComplete="off" />
-              <span className="hint">Encrypted with DPAPI. The tunnel helper is supervised by the Proxtrace tunnel component.</span>
+              <span className="hint">Encrypted with DPAPI. The tunnel helper is supervised by the My Jarvis tunnel component.</span>
             </div>
             <button className="btn" onClick={() => void saveSecret('cloudflare_token', cloudflareToken, () => setCloudflareToken(''))} disabled={busy}>
               <Save size={13} /> Store token

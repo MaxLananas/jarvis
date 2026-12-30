@@ -34,7 +34,7 @@ license notice here in the same change.
 ---
 # Third-party sources — research for the agent harness
 
-The harness (`crates/harness/`, crate `proxtrace-harness`) was built after a
+The harness (`crates/harness/`, crate `my-jarvis-harness`) was built after a
 hands-on reading of the reference harnesses below. Policy applied, per
 source: **MIT/Apache-2.0/BSD → port/adapt with attribution; otherwise →
 ideas only, clean reimplementation, noted here.** No code was copied blind:
@@ -55,12 +55,12 @@ Research clones were made outside the repository (not committed).
 | princeton-nlp/SWE-agent | MIT | Ideas: agent-computer interface discipline, cost/step budgets, structured-output repair turns | Ideas only. Implemented as budget fields in `planner::Budget` and `provider::complete_json` bounded repair. |
 | block/goose | Apache-2.0 | Ideas: extension/tool registry separation, recipes-as-data | Ideas only. Registry in `tools.rs`; plans as data in `planner.rs`. No Goose code ported (its provider/tool stack is async/Tokio-shaped; ours is deliberately sync). |
 | paul-gauthier/aider | Apache-2.0 | Ideas: edit-format discipline, repo-map awareness | Ideas only; nothing ported (fs tools cover the need for evals; desktop tools remain authoritative in the app). |
-| badlogic/pi-mono (pi coding agent) | MIT | Ideas: minimal core, provider-abstraction minimalism, runtime-behind-traits clock pattern | Ideas only; same pattern as `proxtrace-core::time`, already house style. |
+| badlogic/pi-mono (pi coding agent) | MIT | Ideas: minimal core, provider-abstraction minimalism, runtime-behind-traits clock pattern | Ideas only; same pattern as `my-jarvis-core::time`, already house style. |
 | rig (Rust LLM framework) | MIT/Apache-2.0 | Looked at for provider-trait shape | Not adopted: rig's async/graph machinery is heavier than the sync seam needed here (ponytail rung 2: the desktop `providers.rs` pattern already exists in-repo). |
 
 ## Code actually reused inside this repository
 
-- `proxtrace_core::jail::Jail::admit` — lexical folder-line enforcement for
+- `my_jarvis_core::jail::Jail::admit` — lexical folder-line enforcement for
   the harness filesystem tools (`tools.rs::jailed`), plus a canonical-path
   containment re-check. This is intra-repo reuse, not third-party code.
 - The desktop registry shape (`crates/jarvis/src/tools.rs`: name /

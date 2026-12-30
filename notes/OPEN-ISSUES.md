@@ -9,11 +9,11 @@ by design, and each entry says which questions have to be answered before a line
 **What was done (1.8.4):** all three machine-wide faces are keyed by workspace now, and the third one is gone.
 
 - `paired.json` → `workspaces/<hash16>/paired.json`, the same folder the policy already used. The second folder now
-  starts unpaired unless a person let that agent into *that* folder, and `proxtrace forget` takes `--workspace DIR`
+  starts unpaired unless a person let that agent into *that* folder, and `my-jarvis forget` takes `--workspace DIR`
   (without it, every folder's remembered agent is dropped). Tested end to end in `app/tests/app.rs`, test
   `one_folders_admission_is_not_anothers`: pair in one folder, open a second, the same key is refused with 401.
 - `audit/session.jsonl` → `audit/<hash16>/session.jsonl`, one chain per folder, so nothing interleaves and a chain
-  that verifies still means what it says. `proxtrace report` sums every folder's record and names none of them.
+  that verifies still means what it says. `my-jarvis report` sums every folder's record and names none of them.
 - the journal: **removed**, not keyed. It was one file for the machine and its entries held *relative* paths, so an
   undo in folder B re-admitted folder A's path through B's jail. Copying it per folder would have kept a second copy
   of every replaced file in a place the person has to remember to look; the record is the promise now, not the undo.
@@ -171,7 +171,7 @@ before a single key is bound.
 1. **Widen `detail`.** Cheapest to build, wrongest: every write body and every edit's two texts go into the chain, the
    chain becomes as large as the folder, and a secret pasted into a file is now in `%APPDATA%` twice — once where the
    person put it and once in a file they never open. Also breaks the property that the record is cheap to hand to
-   somebody (`proxtrace report` would print a folder).
+   somebody (`my-jarvis report` would print a folder).
 2. **A bounded echo kept in memory by the server, per session.** The last N calls (N small, 64) as they were sent, with
    text bodies replaced by their size and hash. Not the record, not evidence, gone when the app closes — and that has to
    be said on the screen, in the same breath as the detail, or people will treat it as the record. Costs nothing on
@@ -213,14 +213,14 @@ record"* above the parameters. Then the Enter key has something true to show.
 
 ## O-4. Two workspaces in Documents, and the app does not list them — **answered in 1.8.6: not a bug**
 
-**Reported by** the owner, 2026-12-13: *"i have 2 workspaces in Proxtrace in documents and the app doesnt show them."*
+**Reported by** the owner, 2026-12-13: *"i have 2 workspaces in My Jarvis in documents and the app doesnt show them."*
 No code until the cause is known, at the owner's instruction.
 
 **Two very different bugs share that sentence, and they need different answers:**
 
 1. **The list is right and it is not a list of folders.** A workspace appears on the open screen only after it has been
-   *opened* — being created in Documents is not being known to Proxtrace. If the two folders were made by hand (or by
-   `proxtrace init` from a terminal) and never opened through the window, their absence is the design working, and the
+   *opened* — being created in Documents is not being known to My Jarvis. If the two folders were made by hand (or by
+   `my-jarvis init` from a terminal) and never opened through the window, their absence is the design working, and the
    fix is the open screen needing a "this folder, by path" entry rather than a list.
 2. **The list is wrong.** They were opened from the window before and are missing now, which means the remembered list is
    not being written, or is being written per-workspace and read machine-wide, or is keyed by a hash that changed
@@ -228,23 +228,23 @@ No code until the cause is known, at the owner's instruction.
 
 **Answered 2026-12-13, so it is case 1 — the list is right and it is not a list of folders.**
 
-The folders in `Documents\Proxtrace` are `abc`, `test` and `yest`. The new one, `yest`, displays. `opened.json` reads:
+The folders in `Documents\My Jarvis` are `abc`, `test` and `yest`. The new one, `yest`, displays. `opened.json` reads:
 
 ```json
-{"last":"…\\Documents\\Proxtrace\\yest","opened":[{"at_ms":1797106518865,"path":"…\\Documents\\Proxtrace\\yest","times":1}],"schema":1}
+{"last":"…\\Documents\\My Jarvis\\yest","opened":[{"at_ms":1797106518865,"path":"…\\Documents\\My Jarvis\\yest","times":1}],"schema":1}
 ```
 
 One entry, one folder, `times: 1` — so `abc` and `test` have never been opened through the window, and the launcher is
 showing exactly what it remembers. Nothing is broken and nothing is being lost: **`o` on the launcher already opens any
 folder by path** (`Launcher::open_by_picking`), which is how `abc` and `test` get onto the list.
 
-**So the bug is discoverability, not memory.** A person who has made two folders by hand, or with `proxtrace init` in a
+**So the bug is discoverability, not memory.** A person who has made two folders by hand, or with `my-jarvis init` in a
 terminal, sees a list of one and concludes the app cannot see them. Two candidate fixes, neither built:
 
 1. **Say what the list is.** One line under the heading: *"folders this machine has opened. `o` opens any other by
    path."* Cheapest, and honest about what the list means.
 2. **Show the neighbours.** When the folder open last has a parent with other folders in it, list them greyed under a
-   heading *"also in Documents\Proxtrace, never opened here"*, and opening one adds it. More useful, and it puts the
+   heading *"also in Documents\My Jarvis, never opened here"*, and opening one adds it. More useful, and it puts the
    folders a person actually made in front of them instead of behind a key they have to know. Costs a directory read and
    a decision about what counts as a workspace — today there is no marker file, so any folder would qualify, which is
    probably wrong (an agent working in a random folder would see a list of everything next to it).
@@ -377,7 +377,7 @@ and "Deny" in one column is a word with nothing beside it saying what was just t
 Everything below fits in 100×30 at the Standard breakpoint, and the tab already owns that space.
 
 ```
- Policy                                                              this machine · Documents\Proxtrace\test
+ Policy                                                              this machine · Documents\My Jarvis\test
 
  This agent may read and write here, and nothing else.
  Nothing is deleted, nothing runs, nothing of yours is lent out.
@@ -627,8 +627,8 @@ everything from 1.8.6 stay as they are.
    **The consequence needs deciding:** the expanded detail is currently the only place the full hash of a program is
    written down. If `Enter` no longer opens it, the hash has nowhere to be seen. Options: put the hash on the row when
    the cursor is on it (it is 64 characters and will not fit beside a summary), put it in the detail line under the list
-   the way `Limits:` already sits there, or move it to `proxtrace tools` on the command line and say so on the tab.
-   Recommendation: the third, with the tab saying *"hashes are in proxtrace tools"* — a hash is something a person
+   the way `Limits:` already sits there, or move it to `my-jarvis tools` on the command line and say so on the tab.
+   Recommendation: the third, with the tab saying *"hashes are in my-jarvis tools"* — a hash is something a person
    compares against a download page, not something they read in a window.
 
 ### Settings tab
@@ -675,7 +675,7 @@ The original entry, kept as written before the work:
 
 | where | what goes |
 |---|---|
-| `Cap::Lend` in `proxtrace-core` | the capability itself |
+| `Cap::Lend` in `my-jarvis-core` | the capability itself |
 | `ENFORCED` in `settings.rs` | the `lend` row on the Policy tab |
 | `crates/app/src/lend.rs` | `--lend NAME=PATH`, its parsing and its refusals |
 | `Jail` | lent roots, `@name` addressing, `is_lent`, `LentReadOnly` |
@@ -747,9 +747,9 @@ before they are made.
 
 | file | what it is | becomes YAML? |
 |---|---|---|
-| `%APPDATA%\proxtrace\settings.json` | this machine's switches | yes |
-| `%APPDATA%\proxtrace\opened.json` | the folder list | yes |
-| `<workspace>/.proxtrace/policy.json` | this folder's policy | yes |
+| `%APPDATA%\my-jarvis\settings.json` | this machine's switches | yes |
+| `%APPDATA%\my-jarvis\opened.json` | the folder list | yes |
+| `<workspace>/.my-jarvis/policy.json` | this folder's policy | yes |
 | `workspaces/<hash16>/paired.json` | which agent was let in | yes |
 | `tools/*.json` | a program's manifest | yes — the rawnotes wanted this first (*"a .yaml that defines the tool"*) |
 | `--export` / `--import` files | settings and policy, moved between machines | **only if** old exports still import |
@@ -782,7 +782,7 @@ themselves allow.
   list of bug fixes.
 - The docs say "json" in a dozen places, and the README shows a settings file as JSON. Those become lies the day it
   changes, and a program that lies about its own files is worse than one with the wrong file format.
-- `proxtrace export` writes something a person may paste into a chat. YAML's comments survive a round trip and JSON's do
+- `my-jarvis export` writes something a person may paste into a chat. YAML's comments survive a round trip and JSON's do
   not, which is a real gain here: an export could say at the top what it is.
 
 ### Why it is not in 1.8.8
@@ -855,7 +855,7 @@ four pages re-open it. Three answers:
   rail rather than in the body — smallest change, and the rail already carries `(empty)`;
 - the capabilities page keeps a one-line summary under its rows (*"read, write and delete here; env is off"*) — the
   verdict by another name, which 1.8.9 deleted on purpose, so this needs the owner's word;
-- nothing: the tab is opened to change something, not to audit, and `proxtrace policy` prints the whole picture in one
+- nothing: the tab is opened to change something, not to audit, and `my-jarvis policy` prints the whole picture in one
   screen for the times it is not.
 
 **Recommendation: the first** — the count in the rail — because it answers the question without putting back a line the
@@ -1041,8 +1041,8 @@ is there.
    did not.
 2. Delete `r open the folder this program is in` from the Settings guide, leaving
    `k type a key   x export   i import   U uninstall`.
-3. **Keep `proxtrace register` on the command line.** It is not the same thing: `ensure_registered` is for the person who
-   double-clicked, and the subcommand is for somebody who runs Proxtrace headless or wants to re-point an entry at the
+3. **Keep `my-jarvis register` on the command line.** It is not the same thing: `ensure_registered` is for the person who
+   double-clicked, and the subcommand is for somebody who runs My Jarvis headless or wants to re-point an entry at the
    binary they just replaced. Nothing in the window calls it any more.
 4. Nothing else moves. `removal::register` and `ensure_registered` stay; the startup call in `main.rs` stays.
 
@@ -1124,7 +1124,7 @@ untouched per O-13 item 6, and about eight tests. Window only.
 **Asked for** by the owner, 2026-12-13: *"and by the way please. use the native windows file/folder picker everywhere
 rather than making the user type the path."*
 
-`proxtrace_platform::picker` already asked Windows for a folder (grants) and for a file (kept-out patterns), so this was
+`my_jarvis_platform::picker` already asked Windows for a folder (grants) and for a file (kept-out patterns), so this was
 an audit rather than a build: **three** places in the window could take a path, and one of them still wanted it typed.
 `i` (import a settings or policy file) now opens the file dialog, and falls back to the keyboard where there is no dialog
 — not Windows, or no PowerShell — because a key that opens nothing would be worse than the typing it replaced.
@@ -1355,7 +1355,7 @@ build*, and that is accurate: `trust::release_key()` answers `None` in every bui
 
 What that means today, in order of how much it costs:
 
-1. **Updates are checked by hash, not by signature.** `proxtrace update` fetches the newest release, compares the file
+1. **Updates are checked by hash, not by signature.** `my-jarvis update` fetches the newest release, compares the file
    against the `.sha256` published beside it, and says so plainly when there is none: *"nothing signed this. the address
    and the transfer were checked and the file was not."* That is the honest state of it.
 2. **`--from` with a signed manifest is refused**, because checking a signature needs a key and this build carries
@@ -1390,7 +1390,7 @@ All three pieces exist now, and one of them was decided differently from the ske
    the decision: **the build machine cannot sign.** CI produces bytes; a person holding the key signs them afterwards.
    The cost is that the moment between "release is published" and "manifest is uploaded" is a window in which the
    release exists and is not installable, which is the right way round for it to be broken.
-2. **A signed manifest per release.** `latest.json` names the version and the blake3 of `proxtrace.exe` and carries a
+2. **A signed manifest per release.** `latest.json` names the version and the blake3 of `my-jarvis-cli.exe` and carries a
    signature over that sentence. The updater reads it first, before the program, so an unsigned or misdirected release
    costs no bandwidth.
 3. **Continuity pinning.** `keys::compare` now runs on the update road as well as on `--from`, and `keys::remember`
@@ -1404,14 +1404,14 @@ What this does *not* have, and why it is its own entry rather than a footnote: *
 ## O-26. The root key, and what a rotation would cost — **not built**
 
 The release key exists. The key that would sign a *successor* release key does not, and 2.0.0 says so on the Settings
-tab and in `proxtrace key`: *root key: none in this build, so a key change is accepted by hand only*.
+tab and in `my-jarvis key`: *root key: none in this build, so a key change is accepted by hand only*.
 
 Without a root key, rotating the release key is:
 
 1. build a new app with a new `RELEASE_KEY`;
 2. publish it, signed by the **old** key, which this machine has pinned and will accept;
 3. that version carries the new key, so every subsequent release is signed by the new one — and the first such update
-   looks like a key change and is refused until a person types `proxtrace key trust <new> --yes`.
+   looks like a key change and is refused until a person types `my-jarvis key trust <new> --yes`.
 
 That works, and it is slow in exactly the way that matters: every machine has to reach step 2 before the old key is
 gone, so the old key cannot be retired until it has been used to hand over. Which means a leaked release key stays
@@ -1454,7 +1454,7 @@ and the one row that is a reversal, is in spec §8.2zs; this entry is the list o
    `command`, then `path`, then `from`, `text`, `content` — the ones that change what the call *is*.
 2. **Tool codes stopped being flattened.** Every refusal from a tool used to reach an agent as `px1.tool.refused`, which
    made "no project here" and "that file changed since you read it" the same answer. The codes this build's tools use
-   are now passed through by name, and `proxtrace tool --call` prints the hint as well as the message.
+   are now passed through by name, and `my-jarvis tool --call` prints the hint as well as the message.
 
 **Still open**
 
@@ -1476,7 +1476,7 @@ nobody reads until they need it, which is why this took a documentation pass to 
 
 **What is wrong.** Three things, in order of how much they matter.
 
-1. `spec/tools/coverage_check.py` cannot run. It parses `PROXTRACE-SPEC.md` looking for markers the spec no longer has
+1. `spec/tools/coverage_check.py` cannot run. It parses `MY-JARVIS-SPEC.md` looking for markers the spec no longer has
    and stops at `section end not found: '**Universal limits'`. It has no inventory, so it checks nothing.
 2. It is not in `.github/workflows/ci.yml`, which is why (1) was never noticed. It now refuses to report a pass over
    an empty inventory (`return 2`, with a line naming O-31), because a green run over nothing is the output this file
@@ -1590,10 +1590,10 @@ a protocol neither party could recite.
 
 **What was done.** Both halves, because either alone is a half.
 
-- `clients/proxtrace_agent.py` — keygen, pair, hello, read, list, call, tool. One file, Python 3.8, `blake3` only;
+- `clients/my_jarvis_agent.py` — keygen, pair, hello, read, list, call, tool. One file, Python 3.8, `blake3` only;
   Ed25519 is the RFC 8032 reference included inline. It keeps the session id beside the key so it is typed once per
   session, and it asks the person for the code on stdin rather than taking it as an argument by default.
-- `proxtrace guide [--address URL] [--write] [--into DIR]` — the same thing in prose, with every endpoint and every
+- `my-jarvis guide [--address URL] [--write] [--into DIR]` — the same thing in prose, with every endpoint and every
   refusal code, and `--write` leaves it in the folder as `AGENTS.md`.
 - The handoff note now points at both instead of half-describing signing.
 - `clients/` travels in the release archive.
@@ -1658,7 +1658,7 @@ is one of the promises, and a tag whose check is red is a tag that gets explaine
 ## O-34. The archive was a set of documents with links that went nowhere — **fixed in 2.2.3**
 
 **Found** 2026-12-13, by extracting the 2.2.2 archive and running the same link rule the broken-link test runs on the
-repository. Fifteen relative links in the archive pointed at files that are not shipped: `spec/PROXTRACE-SPEC.md`,
+repository. Fifteen relative links in the archive pointed at files that are not shipped: `spec/MY-JARVIS-SPEC.md`,
 `notes/DECISION-RECORD.md`, the schemas, the ledger. The README had been doing that since the first release, and nobody
 noticed because the repository is where links are checked and the repository has everything.
 
@@ -1761,7 +1761,7 @@ which exists so that an unused import in that file is a compile error rather tha
 
 ## O-38. The program had no icon — **fixed in 2.2.7**
 
-**Found** 2026-12-13, when the mark was finally drawn: `proxtrace.exe` had **no resource section at all**. Every release
+**Found** 2026-12-13, when the mark was finally drawn: `my-jarvis-cli.exe` had **no resource section at all**. Every release
 from 1.0.0 onwards shipped the default Windows program icon in Explorer, in the taskbar, in shortcuts and on the Start
 menu — which is exactly what a program that was dropped on a machine looks like, from a program whose whole argument is
 that it is not that.
@@ -1770,7 +1770,7 @@ that it is not that.
 
 1. **The mark** — `assets/build_icon.py` sets "PT" in Liberation Sans Bold (outlines extracted with fontTools and baked
    into the path, so no font is needed at render time), squeezes it 12% horizontally, and stands an isometric cube on the
-   bottom right of the T. It writes `logo.svg`, `logo-small.svg`, `logo-256.png` and a `proxtrace.ico` with eight frames:
+   bottom right of the T. It writes `logo.svg`, `logo-small.svg`, `logo-256.png` and a `my-jarvis.ico` with eight frames:
    16, 20, 24, 32, 48, 64, 128, 256. The three smallest use a frame with no cube and a slightly larger cap height,
    because at 16 px the cube is a smudge in the corner that also eats the T's foot.
 2. **The resource** — `crates/app/build.rs`, Windows only, asks the resource compiler for the icon and four strings, so
@@ -1833,9 +1833,9 @@ decides whether an update is signed by us has changed shape underneath it.
 
 **What a bump actually has to survive.** Not "it compiles" — that it still answers *yes* to the manifests already
 published. `ed25519-dalek` 3 moves to `digest` 0.9 and `block-buffer` 0.12, and `sha2` 0.11 moves with it; the statement
-that is signed is assembled in `proxtrace_tunnel::verify`, so the acceptance test for any upgrade is a real one:
+that is signed is assembled in `my_jarvis_tunnel::verify`, so the acceptance test for any upgrade is a real one:
 
-1. Take the published **2.2.9** `latest.json` and its `proxtrace.exe`.
+1. Take the published **2.2.9** `latest.json` and its `my-jarvis-cli.exe`.
 2. Build the new tree and check that `verify_update_claim` still accepts that manifest against key `04A9 0356`.
 3. Check that it still *rejects* a manifest whose `version` or `blake3` was edited, and one signed by another key.
 4. Only then re-run the 616 tests, and bump `windows-sys` separately, because the Windows-only failures are a

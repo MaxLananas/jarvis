@@ -83,8 +83,8 @@ fn bytes_said(megabytes: u64) -> String {
 }
 
 impl Limits {
-    pub fn to_job_limits(&self) -> proxtrace_platform::limits::JobLimits {
-        proxtrace_platform::limits::JobLimits {
+    pub fn to_job_limits(&self) -> my_jarvis_platform::limits::JobLimits {
+        my_jarvis_platform::limits::JobLimits {
             memory_bytes: Some(self.memory_mb.saturating_mul(1 << 20)),
             job_memory_bytes: Some(self.job_memory_mb.saturating_mul(1 << 20)),
             cpu_percent: Some(self.cpu_percent),
@@ -174,7 +174,7 @@ pub struct Settings {
     /// What a tool may use on this machine.
     pub limits: Limits,
     /// Whether a correct pairing code is the whole door or only the first half of it.
-    pub pairing: proxtrace_core::perm::Admission,
+    pub pairing: my_jarvis_core::perm::Admission,
 }
 
 impl Default for Settings {
@@ -187,7 +187,7 @@ impl Default for Settings {
             sound: true,
             tools: Vec::new(),
             limits: Limits::default(),
-            pairing: proxtrace_core::perm::Admission::default(),
+            pairing: my_jarvis_core::perm::Admission::default(),
         }
     }
 }
@@ -228,7 +228,7 @@ pub struct WorkspacePolicy {
     pub grants: Vec<PathGrant>,
     /// What each tool does without being asked: `auto`, `ask` or `deny`. Only the tools somebody has a different
     /// opinion about are stored, so a folder nobody edited carries no rows and gets the built-in defaults.
-    pub tools: std::collections::BTreeMap<String, proxtrace_core::perm::Mode>,
+    pub tools: std::collections::BTreeMap<String, my_jarvis_core::perm::Mode>,
     /// One line for the window, when loading the file had to change it. Not saved and not part of the file's shape:
     /// it exists so a migration can say what it did once, on the tab and on the command line, instead of happening in
     /// silence. `None` is every ordinary load.
@@ -265,8 +265,8 @@ impl WorkspacePolicy {
     /// The policy the kernel runs on. Only the capabilities this build actually enforces are mapped, and anything
     /// the app does not enforce is not offered, because a policy entry that does nothing is a promise with nothing
     /// behind it.
-    pub fn to_kernel(&self) -> proxtrace_core::policy::Policy {
-        let mut policy = proxtrace_core::policy::Policy::deny_all();
+    pub fn to_kernel(&self) -> my_jarvis_core::policy::Policy {
+        let mut policy = my_jarvis_core::policy::Policy::deny_all();
         for (name, cap) in ENFORCED {
             if self.allows(name) {
                 policy = policy.allowing(cap);
@@ -277,7 +277,7 @@ impl WorkspacePolicy {
         policy.grants = self
             .grants
             .iter()
-            .map(|grant| proxtrace_core::policy::Grant {
+            .map(|grant| my_jarvis_core::policy::Grant {
                 path: grant.path.trim().trim_matches(['/', '\\']).to_string(),
                 read: grant.read,
                 write: grant.write,
@@ -288,13 +288,13 @@ impl WorkspacePolicy {
 }
 
 /// The capabilities this build can actually refuse or allow. A person editing a policy sees exactly these.
-pub const ENFORCED: [(&str, proxtrace_core::policy::Cap); 4] = [
-    ("read", proxtrace_core::policy::Cap::Read),
-    ("write", proxtrace_core::policy::Cap::Write),
+pub const ENFORCED: [(&str, my_jarvis_core::policy::Cap); 4] = [
+    ("read", my_jarvis_core::policy::Cap::Read),
+    ("write", my_jarvis_core::policy::Cap::Write),
     // One row covers a file and a folder since 1.10.0 (O-14): the `expect` count is what makes a folder delete a
     // bigger act, rather than a second row that could be allowed while this one was denied.
-    ("delete", proxtrace_core::policy::Cap::Delete),
-    ("env", proxtrace_core::policy::Cap::Env),
+    ("delete", my_jarvis_core::policy::Cap::Delete),
+    ("env", my_jarvis_core::policy::Cap::Env),
 ];
 
 /// Whether this machine has been set up before. Used for one thing: the first run says what the app is.
@@ -346,7 +346,7 @@ pub fn load_settings(app_dir: &Path) -> Result<Settings, String> {
         settings.motion = motion;
     }
     if let Some(word) = value.get("pairing").and_then(|v| v.as_str()) {
-        settings.pairing = proxtrace_core::perm::Admission::from_str(word)
+        settings.pairing = my_jarvis_core::perm::Admission::from_str(word)
             .ok_or_else(|| format!("pairing is {}, which is neither auto nor manual", word))?;
     }
     if let Some(sound) = value.get("sound").and_then(|v| v.as_bool()) {
@@ -484,7 +484,7 @@ fn policy_from_value(value: &serde_json::Value) -> Result<WorkspacePolicy, Strin
                 let text = word
                     .as_str()
                     .ok_or_else(|| format!("tools: {} should be auto, ask or deny", tool))?;
-                let mode = proxtrace_core::perm::Mode::from_str(text)
+                let mode = my_jarvis_core::perm::Mode::from_str(text)
                     .ok_or_else(|| format!("tools: {} is set to {}, which is not a mode", tool, text))?;
                 out.insert(tool.trim().to_string(), mode);
             }
@@ -669,7 +669,7 @@ pub fn import(
         // A tool that stops asking is the widest thing a policy file can do, so it is said separately from a path
         // grant that widened: it is not about one folder, it is about everything the tool can reach.
         for (tool, mode) in &imported.tools {
-            if *mode == proxtrace_core::perm::Mode::Auto && before.tools.get(tool) != Some(&proxtrace_core::perm::Mode::Auto) {
+            if *mode == my_jarvis_core::perm::Mode::Auto && before.tools.get(tool) != Some(&my_jarvis_core::perm::Mode::Auto) {
                 report.less_safe.push(format!("tools: {} would run without asking where it used to ask", tool));
             }
         }
@@ -693,7 +693,7 @@ mod tests {
     use super::*;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("proxtrace-settings-{}-{}", name, std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-settings-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -709,7 +709,7 @@ mod tests {
             let kernel = policy.to_kernel();
             assert_eq!(
                 kernel.decide(cap),
-                proxtrace_core::policy::Decision::Allow,
+                my_jarvis_core::policy::Decision::Allow,
                 "{} is enforced by the kernel but never reaches it",
                 name
             );
@@ -719,7 +719,7 @@ mod tests {
         }
         // Every enforced name is also a capability the window lists, so a row cannot exist in only one of the two.
         for (name, cap) in ENFORCED {
-            assert!(proxtrace_core::policy::Cap::all().contains(&cap), "{} is not a row on the Policy tab", name);
+            assert!(my_jarvis_core::policy::Cap::all().contains(&cap), "{} is not a row on the Policy tab", name);
             assert_eq!(name, cap.as_str());
         }
     }
@@ -773,7 +773,7 @@ mod tests {
         assert_eq!(kernel.grants[0].path, "docs");
         assert_eq!(kernel.grants[1].path, "src");
         // And it is enforced, not just remembered.
-        use proxtrace_core::policy::{Cap, Decision};
+        use my_jarvis_core::policy::{Cap, Decision};
         assert_eq!(kernel.decide_path(Cap::Write, "docs/readme.md"), Decision::Deny("the policy turns this off for that path"));
         assert!(kernel.decide_path(Cap::Write, "src/main.rs").is_allow());
     }
@@ -885,7 +885,7 @@ mod tests {
         let settings = Settings::default();
         let text = export(&settings, None);
         // O-12: an export is YAML and says what it is at the top, and a person may still paste it somewhere.
-        assert!(text.starts_with("# proxtrace."), "{}", text);
+        assert!(text.starts_with("# my-jarvis."), "{}", text);
         assert!(text.contains("limits:"), "{}", text);
         let parsed: serde_json::Value = serde_norway::from_str(&text).unwrap();
         assert_eq!(parsed["settings"]["limits"]["memory_mb"], 1_024);
@@ -900,7 +900,7 @@ mod tests {
             privacy: Privacy::Full,
             motion: false,
             sound: false,
-            pairing: proxtrace_core::perm::Admission::Manual,
+            pairing: my_jarvis_core::perm::Admission::Manual,
             tools: vec!["px-find".to_string()],
             limits: Limits { memory_mb: 256, job_memory_mb: 512, cpu_percent: 25, processes: 8, seconds: 10 },
         };
@@ -941,7 +941,7 @@ mod tests {
         assert_eq!(loaded, policy);
 
         let kernel = loaded.to_kernel();
-        use proxtrace_core::policy::Cap;
+        use my_jarvis_core::policy::Cap;
         assert!(kernel.decide(Cap::Read).is_allow());
         assert!(kernel.decide(Cap::Write).is_allow());
         assert!(kernel.decide(Cap::Delete).is_allow());
@@ -969,7 +969,7 @@ mod tests {
             sound: true,
             tools: vec![],
             limits: Limits::default(),
-            pairing: proxtrace_core::perm::Admission::Manual,
+            pairing: my_jarvis_core::perm::Admission::Manual,
         };
         let policy = WorkspacePolicy::first_session();
         let first = export(&settings, Some(&policy));
@@ -1026,7 +1026,7 @@ mod tests {
     /// would leave a file saying something untrue.
     #[test]
     fn a_policy_file_from_before_1_9_0_loads_and_is_rewritten_without_the_lend() {
-        let dir = std::env::temp_dir().join(format!("proxtrace-policy-lend-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-policy-lend-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let file = policy_path(&dir, "/ws");

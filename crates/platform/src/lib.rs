@@ -104,7 +104,7 @@ impl Drop for ChildGuard {
 pub struct ThisMachine;
 
 #[cfg(windows)]
-impl proxtrace_core::kernel::Platform for ThisMachine {
+impl my_jarvis_core::kernel::Platform for ThisMachine {
     fn canonical(&self, absolute: &str) -> Result<String, String> {
         sys::final_path(absolute).map_err(|e| format!("{:?}", e))
     }
@@ -137,7 +137,7 @@ impl proxtrace_core::kernel::Platform for ThisMachine {
         &self,
         absolute: &str,
         contained: &dyn Fn(&str) -> bool,
-    ) -> Result<Vec<u8>, proxtrace_core::kernel::GuardedError> {
+    ) -> Result<Vec<u8>, my_jarvis_core::kernel::GuardedError> {
         sys::read_guarded(absolute, contained)
     }
 
@@ -147,7 +147,7 @@ impl proxtrace_core::kernel::Platform for ThisMachine {
         absolute: &str,
         bytes: &[u8],
         contained: &dyn Fn(&str) -> bool,
-    ) -> Result<(), proxtrace_core::kernel::GuardedError> {
+    ) -> Result<(), my_jarvis_core::kernel::GuardedError> {
         sys::write_guarded(absolute, bytes, contained)
     }
 }
@@ -156,7 +156,7 @@ impl proxtrace_core::kernel::Platform for ThisMachine {
 /// symbolic links so the second half of the folder line is still tested. It is not a port and must never ship
 /// in a Windows build.
 #[cfg(not(windows))]
-impl proxtrace_core::kernel::Platform for ThisMachine {
+impl my_jarvis_core::kernel::Platform for ThisMachine {
     fn canonical(&self, absolute: &str) -> Result<String, String> {
         std::fs::canonicalize(absolute.replace('\\', "/"))
             .map(|p| p.to_string_lossy().to_string())
@@ -192,10 +192,10 @@ impl proxtrace_core::kernel::Platform for ThisMachine {
     /// translate them. Forgetting one is invisible until it matters: a missing file looks absent, and a file that
     /// exists looks absent too, which is how a record ends up saying "there was nothing here" about a file
     /// that was there.
-    fn metadata(&self, absolute: &str) -> Result<proxtrace_core::kernel::Info, String> {
+    fn metadata(&self, absolute: &str) -> Result<my_jarvis_core::kernel::Info, String> {
         let meta =
             std::fs::metadata(absolute.replace('\\', "/")).map_err(|e| e.kind().to_string())?;
-        Ok(proxtrace_core::kernel::Info {
+        Ok(my_jarvis_core::kernel::Info {
             size: meta.len(),
             is_dir: meta.is_dir(),
         })

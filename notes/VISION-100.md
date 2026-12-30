@@ -14,7 +14,7 @@ passer JARVIS de « assistant qu'on relance » à « système qu'on ne peut plus
 1. **Le démon persistant.** Un service Windows qui élève JARVIS au rang de système : il démarre avant la
    session, redémarre le processus après un crash, un gel ou une fermeture accidentelle, et rend compte de
    chaque mort. *Débloque* : plus jamais de « l'app est fermée, tout s'arrête ». *Premier pas* : un
-   superviseur Rust qui lance `proxtrace-jarvis.exe`, surveille le handle, relance au plus 3 fois par heure.
+   superviseur Rust qui lance `my-jarvis.exe`, surveille le handle, relance au plus 3 fois par heure.
 
 2. **Ré-appariement automatique.** Il écrit son URL de tunnel et son code d'appariement dans un fichier local
    chiffré, avec un endpoint signé qui permet à un agent connu de revenir seul. *Débloque* : fin du « recolle-moi

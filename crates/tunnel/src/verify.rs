@@ -50,14 +50,14 @@ impl VerifyError {
 /// that happen to be shaped the same way are a signature that can be replayed as the other kind. This one is about a
 /// tunnel helper; [`update_statement`] is about the program itself.
 pub fn statement(version: &str, blake3_hex: &str) -> String {
-    format!("proxtrace-tunnel-v1\n{}\n{}", version, blake3_hex)
+    format!("my-jarvis-tunnel-v1\n{}\n{}", version, blake3_hex)
 }
 
 /// The bytes a release manifest signs: the program's version and the hash of the program. Separate domain from
-/// [`statement`], so a signature over a cloudflared release can never be read as an update to Proxtrace, or the
+/// [`statement`], so a signature over a cloudflared release can never be read as an update to My Jarvis, or the
 /// reverse, however similar the two sentences look.
 pub fn update_statement(version: &str, blake3_hex: &str) -> String {
-    format!("proxtrace-update-v1\n{}\n{}", version, blake3_hex)
+    format!("my-jarvis-update-v1\n{}\n{}", version, blake3_hex)
 }
 
 pub fn hash(bytes: &[u8]) -> String {
@@ -86,7 +86,7 @@ pub fn verify_update_claim(
 
 fn check(signed: &[u8], signature_b64: &str, public: &[u8; 32]) -> Result<(), VerifyError> {
     let key = VerifyingKey::from_bytes(public).map_err(|_| VerifyError::Unreadable)?;
-    let raw = proxtrace_core::auth::b64_decode(signature_b64).ok_or(VerifyError::Unreadable)?;
+    let raw = my_jarvis_core::auth::b64_decode(signature_b64).ok_or(VerifyError::Unreadable)?;
     if raw.len() != 64 {
         return Err(VerifyError::Unreadable);
     }
@@ -110,7 +110,7 @@ pub fn verify(bytes: &[u8], pin: &Pin) -> Result<(), VerifyError> {
 mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
-    use proxtrace_core::auth::b64_encode;
+    use my_jarvis_core::auth::b64_encode;
 
     /// The reason the two statements have different first lines. A signature over a helper's release and one over
     /// the program's are both `version` and `hash` in a sentence; without a domain one would be the other.
@@ -189,7 +189,7 @@ mod tests {
     #[test]
     fn the_statement_names_both_the_version_and_the_hash() {
         let text = statement("1.2.3", "abc");
-        assert!(text.contains("1.2.3") && text.contains("abc") && text.starts_with("proxtrace-tunnel-v1"));
+        assert!(text.contains("1.2.3") && text.contains("abc") && text.starts_with("my-jarvis-tunnel-v1"));
         let _ = b64_encode(b"unused, keeps the import honest in this module");
     }
 

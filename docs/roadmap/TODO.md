@@ -15,7 +15,7 @@
 | A01 | Retirer `argument-hint` du frontmatter de `ponytail` avant import | Champ hors spec AAIF → échec du validateur strict ([alekseialeinikov](https://www.alekseialeinikov.com/en/blog/topics/ai/agent-skills-explained-skill-md-vs-mcp), 2026-12-24) | — | 0,25 h | `skills-ref validate skills/ponytail` passe sans erreur ; `license: MIT` présent |
 | A02 | Importer `skills/ponytail/SKILL.md` dans le catalogue de JARVIS | −84 % coût / −52 % LOC et 98 % logique risquée testée ([ponytail](https://github.com/DietrichGebert/ponytail), 2026-12-15) | A01 | 0,5 h | `GET /px1/self` ou l'UI Skills liste `ponytail` ; `ponytail-help` documenté |
 | A03 | Ajouter `entry_sha256` chaîné au word record JSONL | EU AI Act art. 12/19/26 exigent un journal automatique fiable ([gravity.fast](https://gravity.fast/blog/ai-agent-audit-trails/), 2026-10-26) | — | 1 h | `audit verify` passe sur 500 entrées ; modifier 1 octet casse la chaîne au bon index |
-| A04 | Signer chaque entrée du word record en Ed25519 (clé hors de portée de l'agent) | `auditmcp` / `akmon` / `claude-code-slack-channel` montrent la signature par entrée ([JOURNAL](JOURNAL.md) G04/W18) | A03 | 1,5 h | Test : réécrire la chaîne sans la clé → `audit verify` échoue (`spikes/px1_attestation`) |
+| A04 | Signer chaque entrée du word record en Ed25519 (clé hors de portée de l'agent) | `auditmcp` / `akmon` / `claude-code-slack-channel` montrent la signature par entrée ([JOURNAL](../research/JOURNAL.md) G04/W18) | A03 | 1,5 h | Test : réécrire la chaîne sans la clé → `audit verify` échoue (`spikes/px1_attestation`) |
 | A05 | Séparer physiquement la clé de scellé du processus agent | Une clé accessible à l'agent ne prouve rien contre un agent compromis ([gravity.fast](https://gravity.fast/blog/ai-agent-audit-trails/), 2026-10-26) | A04 | 1 h | Le processus agent ne peut lire que la publique ; test d'accès refusé documenté |
 | A06 | Calculer une racine Merkle RFC 6962 quotidienne du word record | Ancre compacte vérifiable hors ligne ([`agent-audit-anchor`](https://github.com/aamacmillan/agent-audit-anchor), 2026-12-10) | A03 | 1,5 h | `audit anchor --date` produit une racine hexadécimale stable ; 1,02 ms / 500 entrées |
 | A07 | Signer l'ancre quotidienne avec la clé de scellé | Détecte la réécriture complète de la chaîne (prouvée dans `spikes/px1_attestation`) | A05, A06 | 0,5 h | Altérer 1 entrée puis recalculer toute la chaîne → vérification de l'ancre échoue |
@@ -98,7 +98,7 @@
 | F09 | Enregistrer JARVIS comme connecteur MCP dans l'ODR si disponible | Ne pas se faire absorber par MXC/Agent 365 ; rester portable | F08 | 3 h | Agent ID distinct visible dans les événements Windows + audit JARVIS inchangé |
 | F10 | Exposer JARVIS en serveur ACP (Zed / JetBrains, 19 IDE) | Inversion du levier : être l'agent gouverné par les IDE | F01 | 3 h | `agent_servers` Zed lance JARVIS et exécute 1 tâche sous px1 |
 | F11 | Évaluer `zavora-ai/computer-use-mcp` (Rust NAPI, MIT, in-process) | Alternative prête à lire au `px-shot`/input maison ([GitHub](https://github.com/zavora-ai/computer-use-mcp), 2026-12-30) | — | 2 h | Note d'architecture avec mesures locales ; **0 copie AGPL** |
-| F12 | Évaluer `mrpulor-gh/nuphus-mcp` / `fursonek/wingmode` comme source d'inspiration UIA | 338 ★ et 87 ★ Apache-2.0/MIT, semantic UIA Windows ([JOURNAL](JOURNAL.md) G03) | — | 1 h | Liste des capacités manquantes à JARVIS, chiffrée, sans copie de code |
+| F12 | Évaluer `mrpulor-gh/nuphus-mcp` / `fursonek/wingmode` comme source d'inspiration UIA | 338 ★ et 87 ★ Apache-2.0/MIT, semantic UIA Windows ([JOURNAL](../research/JOURNAL.md) G03) | — | 1 h | Liste des capacités manquantes à JARVIS, chiffrée, sans copie de code |
 
 ## G. Tunnel, relais & sécurité réseau (H12–H24)
 
@@ -133,6 +133,12 @@
 | I02 | Abonner le moteur nocturne à `mcp-hn` + `AISafetyHot` + `firecrawl-developer-index` | Ne jamais rater un patch enterré ni un nouveau fournisseur gratuit | D10, D11 | 1,5 h | 1 digest quotidien horodaté, sources classées par pertinence |
 | I03 | Suivre les évolutions ACP v2 (Preview 2026-11-20) et MXC GA | Protocoles encore en mouvement ([classicdba](https://classicdba.com/generative-ai/agent-client-protocol-in-october-2026-what-acp-stabilized-what-v2-draft-adds-and-how-it-differs-from-mcp), 2026-10-21 ; [IT-Connect](https://www.it-connect.tech/microsoft-ignite-2026-ai-agents-are-coming-to-windows-pcs/), 2026-12-08) | — | 0,5 h/sem | Note de veille datée à chaque changement de spec ou de GA |
 | I04 | Vérifier chaque semaine les 61 `free_apis` et retirer les morts | Débits et anonymat changent sans préavis ([`awesome-free-llm-apis`](https://github.com/amardeeplakshkar/awesome-free-llm-apis), 2026-12-26) | C01, C07 | 0,5 h/sem | `last_verified` mis à jour ; 0 entrée >7 jours sans probe |
+
+## J. Dettes techniques (sécurité & dépendances)
+
+| ID | Titre | Pourquoi | Dépendances | Taille | Critère de fini vérifiable |
+|---|---|---|---|---|---|
+| J01 | Migrer `chrono` et `chrono-tz` vers `jiff` | RUSTSEC-2026-0543 et RUSTSEC-2026-0555 (informations « unmaintained », 2026-11-17, aucune version corrigée) ; ignorés explicitement dans `.cargo/audit.toml` et `deny.toml` en attendant | — | 3 h | `cargo tree -i chrono` vide, entrées d'ignore retirées, tests de fuseaux/notes/tâches verts |
 
 ---
 

@@ -1,18 +1,18 @@
 [package]
-name = "proxtrace-jarvis"
+name = "my-jarvis"
 version = "3.0.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Proxtrace Jarvis: the desktop operating environment. Rust backend, Tauri shell, local-first data."
+description = "My Jarvis: the desktop operating environment. Rust backend, Tauri shell, local-first data."
 publish = false
 
 [lib]
-name = "proxtrace_jarvis_lib"
+name = "my_jarvis_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [[bin]]
-name = "proxtrace-jarvis"
+name = "my-jarvis"
 path = "src/main.rs"
 
 [features]
@@ -40,13 +40,13 @@ uuid = { version = "1", features = ["v4"] }
 base64 = "0.23"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-proxtrace-core = { path = "../core" }
-proxtrace-platform = { path = "../platform" }
-proxtrace-server = { path = "../server" }
-proxtrace-tunnel = { path = "../tunnel" }
+my-jarvis-core = { path = "../core" }
+my-jarvis-platform = { path = "../platform" }
+my-jarvis-server = { path = "../server" }
+my-jarvis-tunnel = { path = "../tunnel" }
 # The autonomous-agent harness core (pure sync, no platform code): tools,
 # providers, planner, skills, team, evals. Desktop wiring plugs into it.
-proxtrace-harness = { path = "../harness" }
+my-jarvis-harness = { path = "../harness" }
 
 [dev-dependencies]
 ed25519-dalek = "3"

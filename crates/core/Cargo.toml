@@ -1,5 +1,5 @@
 [package]
-name = "proxtrace-core"
+name = "my-jarvis-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

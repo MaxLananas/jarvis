@@ -112,7 +112,7 @@ impl Manifest {
                 BAD_MANIFEST,
                 format!("this manifest is version {}, and this app reads version {}", self.schema, MANIFEST_SCHEMA),
             )
-            .hint("the tool needs to be rebuilt against this version of proxtrace"));
+            .hint("the tool needs to be rebuilt against this version of my-jarvis"));
         }
         check_name("name", &self.name)?;
         if self.version.trim().is_empty() {

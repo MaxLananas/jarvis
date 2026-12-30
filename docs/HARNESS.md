@@ -1,9 +1,9 @@
-# The agent harness (`proxtrace-harness`)
+# The agent harness (`my-jarvis-harness`)
 
 A pure-sync Rust crate (`crates/harness/`) implementing the runtime an
 autonomous JARVIS agent loop needs: unified tools, multi-LLM providers,
 planner-executor, skills, parallel sub-agents, offline evals. No platform
-code, no new dependencies — serde/serde_json and the `proxtrace-core` jail
+code, no new dependencies — serde/serde_json and the `my-jarvis-core` jail
 are reused. The desktop stack (`crates/jarvis/src/tools.rs`,
 `providers.rs`, `subagents.rs`, `teamlab.rs`, `skills.rs`) remains the
 production path; this crate is its testable core and the seam future
@@ -26,9 +26,9 @@ desktop wiring plugs into.
 ## Quick tour
 
 ```rust
-use proxtrace_harness::tools::builtin_registry;
-use proxtrace_harness::planner::{decompose, Executor, Budget};
-use proxtrace_harness::provider::{ModelRouter};
+use my_jarvis_harness::tools::builtin_registry;
+use my_jarvis_harness::planner::{decompose, Executor, Budget};
+use my_jarvis_harness::provider::{ModelRouter};
 // 1. decompose a goal into verified steps (model at the Plan tier,
 //    structured output with bounded repair) — or build a Plan by hand.
 // 2. executor.run(&plan, run_id, &Budget::default(), &cancel, None, &root)
@@ -40,8 +40,8 @@ use proxtrace_harness::provider::{ModelRouter};
 ## Try the numbers
 
 ```
-cargo run -p proxtrace-harness --example eval_demo
-cargo test -p proxtrace-harness
+cargo run -p my-jarvis-harness --example eval_demo
+cargo test -p my-jarvis-harness
 ```
 
 The demo runs the same suite fragile (1 attempt) vs harness-default

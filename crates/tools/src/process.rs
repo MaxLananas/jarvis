@@ -74,8 +74,8 @@ pub fn run(program: &str, argv: &[String], cwd: &Path, env: Env, deadline: Durat
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos() as u64)
             .unwrap_or(0);
-    let out_path: PathBuf = std::env::temp_dir().join(format!("proxtrace-out-{:x}", stamp));
-    let err_path: PathBuf = std::env::temp_dir().join(format!("proxtrace-err-{:x}", stamp));
+    let out_path: PathBuf = std::env::temp_dir().join(format!("my-jarvis-out-{:x}", stamp));
+    let err_path: PathBuf = std::env::temp_dir().join(format!("my-jarvis-err-{:x}", stamp));
     let out_file = std::fs::File::create(&out_path).map_err(|e| format!("cannot make a place for output: {}", e))?;
     let err_file = std::fs::File::create(&err_path).map_err(|e| format!("cannot make a place for output: {}", e))?;
 
@@ -198,10 +198,10 @@ mod tests {
     #[test]
     fn a_whitelisted_child_keeps_a_path_and_loses_a_secret() {
         let dir = std::env::temp_dir();
-        std::env::set_var("PROXTRACE_TEST_SECRET", "should-not-survive");
+        std::env::set_var("MY_JARVIS_TEST_SECRET", "should-not-survive");
         let outcome = run(
             "/bin/sh",
-            &["-c".to_string(), "echo \"[$PROXTRACE_TEST_SECRET]\"".to_string()],
+            &["-c".to_string(), "echo \"[$MY_JARVIS_TEST_SECRET]\"".to_string()],
             &dir,
             Env::Whitelist,
             Duration::from_secs(5),
@@ -216,7 +216,7 @@ mod tests {
         let dir = std::env::temp_dir();
         let outcome = run(
             "/bin/sh",
-            &["-c".to_string(), "yes proxtrace | head -n 200000".to_string()],
+            &["-c".to_string(), "yes my-jarvis | head -n 200000".to_string()],
             &dir,
             Env::Inherit,
             Duration::from_secs(20),

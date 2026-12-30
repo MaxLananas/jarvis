@@ -20,7 +20,7 @@ Ligne par ligne. Statut : **CORRIGÉ** (la sonde R2 contredit ou précise) · **
 | 14 | « Règlement (UE) 2026/1744 → Annexe III 2027-12-02 » (10-TROUVAILLES) | **NON VÉRIFIÉ** | Source secondaire (astltd.net). Pas de lecture du JOUE dans cette session. |
 | 15 | « Amende ≤ 15 M€ / 3 % du CA » (AI Act art. 99) | **NON VÉRIFIÉ** | Source secondaire (datapace.ai). Chiffre plausible, non lu à la source. |
 | 16 | « sqlite-vec 50k×384 p50 47,44 ms / rappel 1,0 » (spike R1) | **CONFIRMÉ** (mesure locale R1) | Spike réel (pas un mock) ; **non re-exécuté en R2**. Source externe `nihardaily` (54,69 ms) non lue à la source. |
-| 17 | « px1_attestation : 500 entrées Ed25519, 139,8 µs/vérif » (spike R1) | **CONFIRMÉ** (R1, cryptography réelle) | Non re-exécuté en R2. Lié à `clients/proxtrace_agent.py`, pas à une ressource externe. |
+| 17 | « px1_attestation : 500 entrées Ed25519, 139,8 µs/vérif » (spike R1) | **CONFIRMÉ** (R1, cryptography réelle) | Non re-exécuté en R2. Lié à `clients/my_jarvis_agent.py`, pas à une ressource externe. |
 | 18 | « 403 GitHub = R1 » (user ID 113060593) | **CONFIRMÉ** | Documenté dans le journal R1. R2 n'a pas atteint de 403 (espacement des requêtes). |
 | 19 | « Codeberg, SourceHut, GitLab accessibles » (R1 implicite) | **CORRIGÉ** | Codeberg : échec ×2. SourceHut : lecture OK. GitLab : OK via fetch_page (pas curl). |
 | 20 | « Gist/ repos à étudier pour JARVIS » (CARTE) | **CONFIRMÉ** partiellement | 3 gists retenus sur 1 000 bruts ; gist wake-to-pull (2026-12-30) = proposition, pas code. |

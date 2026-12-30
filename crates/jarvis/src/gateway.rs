@@ -1,6 +1,6 @@
 //! Tunnel Cloudflare + passerelle d'agents IA externes (protocole /px1).
 //!
-//! The Jarvis app embeds the legacy Proxtrace server and tunnel supervisor so an external AI agent
+//! The Jarvis app embeds the legacy My Jarvis server and tunnel supervisor so an external AI agent
 //! (arena.ai, or any agent that can sign HTTP requests) can read, create, edit and delete files in
 //! the Jarvis workspace. Every request is Ed25519-signed and checked by the existing Rust kernel
 //! (jail + policy + audit chain); the tunnel is only transport.
@@ -11,20 +11,20 @@
 
 use crate::store::log_activity;
 use crate::AppState;
-use proxtrace_core::access::Grant;
-use proxtrace_core::audit::{Chain, Sink};
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::jail::Jail;
-use proxtrace_core::kernel::Kernel;
-use proxtrace_core::perm::{Admission, Mode, ToolPerms};
-use proxtrace_core::policy::{Cap, Policy};
-use proxtrace_core::rng::Rng;
-use proxtrace_core::tool::Manifest;
-use proxtrace_server::ask::{Answer, AskDesk};
-use proxtrace_server::pairing::Notice;
-use proxtrace_server::tools::ToolHost;
-use proxtrace_server::Server;
-use proxtrace_tunnel::{ProcessLauncher, Supervisor, TunnelEvent};
+use my_jarvis_core::access::Grant;
+use my_jarvis_core::audit::{Chain, Sink};
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::kernel::Kernel;
+use my_jarvis_core::perm::{Admission, Mode, ToolPerms};
+use my_jarvis_core::policy::{Cap, Policy};
+use my_jarvis_core::rng::Rng;
+use my_jarvis_core::tool::Manifest;
+use my_jarvis_server::ask::{Answer, AskDesk};
+use my_jarvis_server::pairing::Notice;
+use my_jarvis_server::tools::ToolHost;
+use my_jarvis_server::Server;
+use my_jarvis_tunnel::{ProcessLauncher, Supervisor, TunnelEvent};
 use serde_json::{json, Map, Value};
 use std::io::Write;
 use std::net::TcpListener;
@@ -97,7 +97,7 @@ fn announce_topic(state: &Arc<AppState>) -> String {
         }
     }
     let mut raw = [0u8; 16];
-    proxtrace_core::rng::OsRng.fill(&mut raw);
+    my_jarvis_core::rng::OsRng.fill(&mut raw);
     let suffix: String = raw.iter().map(|b| format!("{b:02x}")).collect();
     let topic = format!("jarvis-{suffix}");
     let _ = state.set_setting("gateway.announce_topic", &topic);
@@ -272,7 +272,7 @@ impl Gateway {
             Some(path) => path,
             None => {
                 return Err(
-                    "cloudflared helper not found. Install it in %APPDATA%/proxtrace/helper (legacy Proxtrace installer) or set the PROXTRACE_CLOUDFLARED environment variable.".to_string(),
+                    "cloudflared helper not found. Put cloudflared.exe in %APPDATA%/my-jarvis/helper or set the MY_JARVIS_CLOUDFLARED environment variable.".to_string(),
                 )
             }
         };
@@ -305,11 +305,11 @@ impl Gateway {
             Jail::new(&root_text, cfg!(windows)),
             policy,
             chain,
-            Box::new(proxtrace_platform::ThisMachine),
+            Box::new(my_jarvis_platform::ThisMachine),
             500,
         );
         let _ = kernel.note(
-            proxtrace_server::now_ms(),
+            my_jarvis_server::now_ms(),
             "gateway.session",
             "Jarvis gateway started",
         );
@@ -327,18 +327,18 @@ impl Gateway {
         let admission = Arc::new(Mutex::new(Admission::Auto));
 
         let mut boot_nonce = [0u8; 32];
-        proxtrace_core::rng::OsRng.fill(&mut boot_nonce);
+        my_jarvis_core::rng::OsRng.fill(&mut boot_nonce);
         let hostname = std::env::var("COMPUTERNAME")
             .or_else(|_| std::env::var("HOSTNAME"))
             .unwrap_or_else(|_| "unknown".to_string());
-        let session_id = proxtrace_core::ids::session_id(&boot_nonce, &hostname, proxtrace_server::now_ms() / 1000);
+        let session_id = my_jarvis_core::ids::session_id(&boot_nonce, &hostname, my_jarvis_server::now_ms() / 1000);
 
         let code = new_code();
         let (notices, inbox) = channel();
         let server = Arc::new(Mutex::new(
             Server::new_shared(
                 Arc::new(Mutex::new(kernel)),
-                proxtrace_server::pairing::PairingRoom::new(),
+                my_jarvis_server::pairing::PairingRoom::new(),
                 &session_id,
                 notices,
                 Box::new(NoTools),
@@ -396,7 +396,7 @@ impl Gateway {
         let launcher = ProcessLauncher::new(&helper)
             .with_args(["tunnel", "--url", &local, "--no-autoupdate"])
             .with_log(Path::new(&root_text).join("notes").join("cloudflared.log"))
-            .with_limits(proxtrace_platform::JobLimits {
+            .with_limits(my_jarvis_platform::JobLimits {
                 memory_bytes: Some(256 << 20),
                 job_memory_bytes: Some(1 << 30),
                 cpu_percent: Some(50),
@@ -529,13 +529,14 @@ impl Gateway {
 fn new_code() -> String {
     const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let mut bytes = [0u8; 12];
-    proxtrace_core::rng::OsRng.fill(&mut bytes);
+    my_jarvis_core::rng::OsRng.fill(&mut bytes);
     bytes.iter().map(|b| ALPHABET[(b & 31) as usize] as char).collect()
 }
 
 fn find_helper(state: &AppState) -> Option<PathBuf> {
     let name = if cfg!(windows) { "cloudflared.exe" } else { "cloudflared" };
-    if let Some(path) = std::env::var_os("PROXTRACE_CLOUDFLARED") {
+    // Legacy environment variable name, read only when the new one is unset.
+    if let Some(path) = std::env::var_os("MY_JARVIS_CLOUDFLARED").or_else(|| std::env::var_os("PROXTRACE_CLOUDFLARED")) {
         let path = PathBuf::from(path);
         if path.is_file() {
             return Some(path);
@@ -549,7 +550,10 @@ fn find_helper(state: &AppState) -> Option<PathBuf> {
     }
     let mut candidates = vec![state.home.join("helper").join(name)];
     if let Some(appdata) = std::env::var_os("APPDATA") {
-        candidates.push(PathBuf::from(appdata).join("proxtrace").join("helper").join(name));
+        let base = PathBuf::from(appdata);
+        candidates.push(base.join("my-jarvis").join("helper").join(name));
+        // Helper installed before the rebrand, still owned by the user.
+        candidates.push(base.join("proxtrace").join("helper").join(name));
     }
     if let Some(path_var) = std::env::var_os("PATH") {
         candidates.extend(std::env::split_paths(&path_var).map(|dir| dir.join(name)));
@@ -601,7 +605,7 @@ fn spawn_supervisor_loop(
     std::thread::spawn(move || {
         // The supervisor owns a non-Send process handle, so it lives and dies in this thread.
         let mut supervisor = Supervisor::new(launcher);
-        if let Err(reason) = supervisor.start(proxtrace_server::now_ms()) {
+        if let Err(reason) = supervisor.start(my_jarvis_server::now_ms()) {
             let mut inner = state.gateway.lock();
             inner.error = Some(format!("Le helper du tunnel n'a pas pu démarrer : {reason}"));
             inner.state = "gave_up".to_string();
@@ -618,7 +622,7 @@ fn spawn_supervisor_loop(
         }
         let mut changed = false;
         let mut notices: Vec<Notice> = Vec::new();
-        let events: Vec<TunnelEvent> = supervisor.poll(proxtrace_server::now_ms());
+        let events: Vec<TunnelEvent> = supervisor.poll(my_jarvis_server::now_ms());
         let supervisor_state = supervisor.state().as_str().to_string();
         let supervisor_finished = supervisor.is_finished();
         {
@@ -706,7 +710,7 @@ fn spawn_supervisor_loop(
                         changed = true;
                     }
                     Notice::Paired { name, public } => {
-                        let public = proxtrace_core::auth::b64_encode(&public);
+                        let public = my_jarvis_core::auth::b64_encode(&public);
                         if !inner.agents.iter().any(|a| a.public == public) {
                             inner.agents.push(PairedView { name: name.clone(), public });
                         }
@@ -730,7 +734,7 @@ fn spawn_supervisor_loop(
                             .map(|(label, value)| format!("{label}: {value}"))
                             .collect::<Vec<_>>()
                             .join(" · ");
-                        inner.acts.push(json!({"kind": kind, "detail": detail, "at": proxtrace_server::now_ms()}));
+                        inner.acts.push(json!({"kind": kind, "detail": detail, "at": my_jarvis_server::now_ms()}));
                         if inner.acts.len() > 25 {
                             inner.acts.remove(0);
                         }
@@ -805,14 +809,14 @@ fn serve_gateway(listener: TcpListener, server: Arc<Mutex<Server>>, stop: Arc<At
                 let _ = stream.set_nonblocking(false);
                 let holder = server.clone();
                 std::thread::spawn(move || {
-                    let at = proxtrace_server::now_ms();
-                    let raw = match proxtrace_server::read_request(&mut stream) {
+                    let at = my_jarvis_server::now_ms();
+                    let raw = match my_jarvis_server::read_request(&mut stream) {
                         Ok(raw) => raw,
-                        Err(proxtrace_server::http1::ParseError::TooLarge) => {
+                        Err(my_jarvis_server::http1::ParseError::TooLarge) => {
                             let _ = stream.write_all(&plain_response(413, "Payload Too Large", "px1.request.too_large", at));
                             return;
                         }
-                        Err(proxtrace_server::http1::ParseError::Malformed) => {
+                        Err(my_jarvis_server::http1::ParseError::Malformed) => {
                             let _ = stream.write_all(&plain_response(400, "Bad Request", "px1.request.bad_request", at));
                             return;
                         }
@@ -828,7 +832,7 @@ fn serve_gateway(listener: TcpListener, server: Arc<Mutex<Server>>, stop: Arc<At
                             }
                         }
                     };
-                    let response = if let Some(refusal) = proxtrace_server::gate(&checked, &modes, &desk, at) {
+                    let response = if let Some(refusal) = my_jarvis_server::gate(&checked, &modes, &desk, at) {
                         refusal
                     } else {
                         holder.lock().unwrap_or_else(|p| p.into_inner()).answer(checked, at)
@@ -846,9 +850,9 @@ fn serve_gateway(listener: TcpListener, server: Arc<Mutex<Server>>, stop: Arc<At
 }
 
 fn plain_response(status: u16, reason: &'static str, code: &str, at: u64) -> Vec<u8> {
-    let body = proxtrace_core::wire::err("-", at, json!({"code": code}));
+    let body = my_jarvis_core::wire::err("-", at, json!({"code": code}));
     let bytes = serde_json::to_vec(&body).unwrap_or_default();
-    proxtrace_server::http1::Response::json(status, reason, bytes).encode()
+    my_jarvis_server::http1::Response::json(status, reason, bytes).encode()
 }
 
 /// The copy-paste block shown in the Agents view. It carries the tunnel URL, the one-time code and
@@ -856,7 +860,7 @@ fn plain_response(status: u16, reason: &'static str, code: &str, at: u64) -> Vec
 pub fn instructions_text(url: Option<&str>, code: &str, workspace: &str) -> String {
     let url = url.unwrap_or("<tunnel en cours de démarrage — réessaie dans quelques secondes>");
     format!(
-        r#"Tu es un agent IA autorisé à travailler sur le PC de l'utilisateur via Proxtrace (protocole /px1, requêtes signées Ed25519).
+        r#"Tu es un agent IA autorisé à travailler sur le PC de l'utilisateur via My Jarvis (protocole /px1, requêtes signées Ed25519).
 
 URL du tunnel : {url}
 Code d'appariement : {code}
@@ -930,7 +934,7 @@ TRAVAILLE DE FAÇON UTILE
 - "timeout_ms" va de 100 à 1 800 000 ms (trente minutes) ; le job reste aussi borné par le bail restant. Une compilation de plusieurs minutes est donc normale : attends-la plutôt que de la tuer.
 - Sur Windows : cmd.exe /c, aucun commentaire "::" en fin de ligne, et taskkill /IM <exe> /F avant de remplacer un exécutable verrouillé.
 - Compiler du Rust sur cette machine demande l'environnement MSVC, que le processus lancé n'a pas : sans lui, l'édition de liens échoue sur `linker link.exe not found` ou `LNK1181: impossible d'ouvrir bcrypt.lib`. Préfixe donc par vcvars64 :
-  call "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat" >nul 2>&1 && cargo test -p proxtrace-app
+  call "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat" >nul 2>&1 && cargo test -p my-jarvis-cli
   Vérifié : c'est ce qui fait passer une compilation complète depuis le tunnel.
 - Une commande peut contenir des chemins entre guillemets : ils sont transmis tels quels au shell.
 - Ouvrir une application qui doit RESTER ouverte : ne la lance pas directement. cmd attend la fin d'un programme graphique, et le job tue ses enfants quand la commande se termine, donc une fenêtre lancée en direct disparaît avec elle. Crée le processus hors du job, en n'employant que des guillemets simples :
@@ -977,13 +981,13 @@ mod tests {
     async fn signed_call(
         client: &reqwest::Client,
         base: &str,
-        key: &proxtrace_core::auth::AgentKey,
+        key: &my_jarvis_core::auth::AgentKey,
         session: &str,
         method: &str,
         path: &str,
         body: Option<Value>,
     ) -> (u16, Value) {
-        use proxtrace_core::auth::{b64_encode, SignedRequest};
+        use my_jarvis_core::auth::{b64_encode, SignedRequest};
         use std::sync::atomic::AtomicU64;
         static COUNTER: AtomicU64 = AtomicU64::new(1);
         let bytes = match &body {
@@ -999,7 +1003,7 @@ mod tests {
             method,
             path,
             &bytes,
-            proxtrace_server::now_ms(),
+            my_jarvis_server::now_ms(),
             &nonce,
             session,
         );
@@ -1060,7 +1064,7 @@ mod tests {
             .timeout(Duration::from_secs(30))
             .build()
             .unwrap();
-        let key = proxtrace_core::auth::AgentKey::from_seed(&[7u8; 32]);
+        let key = my_jarvis_core::auth::AgentKey::from_seed(&[7u8; 32]);
 
         // Unsigned request through the tunnel reaches the Rust server and is refused as unsigned.
         // DNS for a brand new quick-tunnel name can take a few seconds to propagate.
@@ -1190,7 +1194,7 @@ mod tests {
         assert_eq!(escape_body["ok"], false);
 
         // A second key without the code cannot pair, and a wrong code does not admit it.
-        let stranger = proxtrace_core::auth::AgentKey::from_seed(&[9u8; 32]);
+        let stranger = my_jarvis_core::auth::AgentKey::from_seed(&[9u8; 32]);
         let (wrong_status, wrong_body) = signed_call(
             &client,
             &url,

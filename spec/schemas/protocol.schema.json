@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://proxtrace.dev/spec/px1/envelope.json",
+  "$id": "https://my-jarvis.dev/spec/px1/envelope.json",
   "title": "px1 wire envelope",
-  "description": "Every response body from a Proxtrace endpoint. Requests use the tool-specific argument object; see /v1/call.",
+  "description": "Every response body from a My Jarvis endpoint. Requests use the tool-specific argument object; see /v1/call.",
   "type": "object",
   "required": ["v", "ok", "id", "ts"],
   "additionalProperties": false,

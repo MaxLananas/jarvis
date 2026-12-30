@@ -46,16 +46,16 @@ try {
     $env:RUSTFLAGS = (($previousFlags, '-D warnings') | Where-Object { $_ }) -join ' '
     Invoke-Checked -Program 'cargo' -Arguments @('build', '--workspace', '--all-targets', '--locked')
     Invoke-Checked -Program 'cargo' -Arguments @('test', '--workspace', '--no-run', '--locked')
-    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'proxtrace-core', '-p', 'proxtrace-screen', '--locked')
-    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'proxtrace-server', '--locked', '--test', 'server', 'chat_signed_roundtrip_replay_tampering_and_pause', '--', '--exact')
-    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'proxtrace-server', '--locked', '--lib', 'chat::tests::')
-    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'proxtrace-app', '--locked', 'conversation_', '--', '--test-threads=1')
+    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'my-jarvis-core', '-p', 'my-jarvis-screen', '--locked')
+    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'my-jarvis-server', '--locked', '--test', 'server', 'chat_signed_roundtrip_replay_tampering_and_pause', '--', '--exact')
+    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'my-jarvis-server', '--locked', '--lib', 'chat::tests::')
+    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'my-jarvis-cli', '--locked', 'conversation_', '--', '--test-threads=1')
 
-    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'proxtrace-platform', '--locked', '--lib', 'controlled::tests::')
-    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'proxtrace-server', '--locked', 'host_')
-    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'proxtrace-server', '--locked', '--lib', 'desktop::tests::')
-    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'proxtrace-server', '--locked', '--lib', 'mission::tests::')
-    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'proxtrace-server', '--locked', '--lib', 'accessibility::tests::')
+    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'my-jarvis-platform', '--locked', '--lib', 'controlled::tests::')
+    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'my-jarvis-server', '--locked', 'host_')
+    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'my-jarvis-server', '--locked', '--lib', 'desktop::tests::')
+    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'my-jarvis-server', '--locked', '--lib', 'mission::tests::')
+    Invoke-Checked -Program 'cargo' -Arguments @('test', '-p', 'my-jarvis-server', '--locked', '--lib', 'accessibility::tests::')
     foreach ($script in @('try-windows.ps1','test-uia-windows.ps1','validate-user-session.ps1')) {
         $syntaxTokens = $null; $syntaxErrors = $null
         [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root "spec/tools/$script"), [ref]$syntaxTokens, [ref]$syntaxErrors) | Out-Null

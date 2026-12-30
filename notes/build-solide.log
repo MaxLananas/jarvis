@@ -259,7 +259,7 @@
    Compiling hyper v1.13.1
    Compiling libsqlite3-sys v0.30.1
    Compiling tauri-codegen v2.8.1
-   Compiling proxtrace-core v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\core)
+   Compiling my-jarvis-core v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\core)
    Compiling tauri-winres v0.3.7
    Compiling dirs v7.0.0
    Compiling futures-channel v0.3.34
@@ -278,7 +278,7 @@
    Compiling hashbrown v0.14.5
    Compiling tauri-macros v2.8.1
    Compiling tokio-rustls v0.26.6
-   Compiling proxtrace-platform v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\platform)
+   Compiling my-jarvis-platform v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\platform)
    Compiling keyboard-types v0.7.0
    Compiling window-vibrancy v0.8.1
    Compiling webpki-roots v1.0.12
@@ -291,7 +291,7 @@
    Compiling sharded-slab v0.1.7
    Compiling serde_urlencoded v0.7.1
    Compiling tokio-util v0.7.20
-   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+   Compiling my-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\jarvis)
    Compiling phf v0.12.1
    Compiling global-hotkey v0.8.0
    Compiling hyper-rustls v0.27.11
@@ -308,8 +308,8 @@
    Compiling fallible-iterator v0.3.0
    Compiling reqwest v0.12.28
    Compiling tracing-subscriber v0.3.24
-   Compiling proxtrace-server v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\server)
-   Compiling proxtrace-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\tunnel)
+   Compiling my-jarvis-server v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\server)
+   Compiling my-jarvis-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\tunnel)
    Compiling tao v0.38.0
    Compiling rusqlite v0.32.1
    Compiling webview2-com v0.39.1

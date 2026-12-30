@@ -8,20 +8,20 @@
 //! scales badly. `assets/build_icon.py` regenerates it from the mark.
 
 fn main() {
-    println!("cargo:rerun-if-changed=../../assets/proxtrace.ico");
+    println!("cargo:rerun-if-changed=../../assets/my-jarvis.ico");
 
     #[cfg(windows)]
     {
         let mut resource = winresource::WindowsResource::new();
-        resource.set_icon(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/proxtrace.ico"));
+        resource.set_icon(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/my-jarvis.ico"));
         // What the file says about itself when somebody right-clicks it. A binary that says nothing looks like something
         // that was dropped on the machine rather than installed on it, and this program asks to be trusted with a folder.
-        resource.set("ProductName", "Proxtrace");
-        resource.set("FileDescription", "Proxtrace - lends one folder to one agent, and records what it does");
-        resource.set("OriginalFilename", "proxtrace.exe");
+        resource.set("ProductName", "My Jarvis");
+        resource.set("FileDescription", "My Jarvis - lends one folder to one agent, and records what it does");
+        resource.set("OriginalFilename", "my-jarvis-cli.exe");
         resource.set("LegalCopyright", "MIT OR Apache-2.0");
         resource
             .compile()
-            .expect("the Windows resource (icon and version strings) should compile; assets/proxtrace.ico is committed");
+            .expect("the Windows resource (icon and version strings) should compile; assets/my-jarvis.ico is committed");
     }
 }

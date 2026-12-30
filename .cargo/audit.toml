@@ -1,0 +1,13 @@
+# cargo audit policy.
+#
+# The two ignored advisories are informational "unmaintained" notices published by RustSec on
+# 2026-11-17, not vulnerabilities, and no patched release exists:
+#   RUSTSEC-2026-0543  chrono is unmaintained   (recommended replacement: jiff or time)
+#   RUSTSEC-2026-0555  chrono-tz is unmaintained (recommended replacement: jiff)
+# Migration to jiff is tracked in docs/roadmap/TODO.md; until then the project pins chrono 0.4.46
+# and chrono-tz 0.10.4, and keeps every other warning (vulnerabilities, yanked crates) fatal.
+[advisories]
+ignore = [
+    "RUSTSEC-2026-0543",
+    "RUSTSEC-2026-0555",
+]

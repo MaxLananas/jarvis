@@ -141,6 +141,9 @@ impl Controlled {
         let cwd = normal_command_path(cwd)?;
         // Borrowed, not moved: the shell check below needs the program's file name to decide whether the
         // arguments must be appended verbatim, and a PathBuf that has already been given away cannot say it.
+        // Windows shadows `program` with an owned PathBuf that is still used below to sniff the shell; Linux keeps
+        // the &Path parameter. Borrowing both keeps the borrow checker happy, so silence the Linux-only lint.
+        #[allow(clippy::needless_borrows_for_generic_args)]
         let mut command = Command::new(&program);
         command
             .current_dir(cwd)
@@ -289,7 +292,7 @@ impl Controlled {
         self.guard.kill();
         #[cfg(target_os = "linux")]
         unsafe {
-            // The group was created by Command::process_group, never inherited from Proxtrace.
+            // The group was created by Command::process_group, never inherited from My Jarvis.
             libc::kill(-(self.child.id() as i32), libc::SIGKILL);
         }
         let _ = self.child.kill();

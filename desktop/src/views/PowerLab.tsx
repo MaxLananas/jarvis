@@ -46,7 +46,7 @@ export default function PowerLab({ onToast }: { onToast: (title: string, body?: 
   const [mcpTransport, setMcpTransport] = useState('stdio');
   const [mcpEndpoint, setMcpEndpoint] = useState('');
   const [suggestions, setSuggestions] = useState<Json[]>([]);
-  const [repoDir, setRepoDir] = useState('C:\Users\MAXENCE\Documents\Proxtrace\Mods');
+  const [repoDir, setRepoDir] = useState('C:\Users\MAXENCE\Documents\My Jarvis\Mods');
   const [worktrees, setWorktrees] = useState<Json[]>([]);
   // ── Équipe d'agents (PowerLab v2) ──
   const [teamPresets, setTeamPresets] = useState<Json>({});

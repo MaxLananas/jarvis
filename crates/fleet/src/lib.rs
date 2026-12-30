@@ -3,7 +3,7 @@
 //!
 //! Modules are deliberately small and composable: enrollment, LAN discovery, presence, routing,
 //! offline store-and-forward, a CRDT for task pointers (never secrets in clear text), and a
-//! leader lease. Everything signed uses `proxtrace_core::auth::b64` + ed25519-dalek; no homegrown
+//! leader lease. Everything signed uses `my_jarvis_core::auth::b64` + ed25519-dalek; no homegrown
 //! cryptography.
 
 pub mod crdt;

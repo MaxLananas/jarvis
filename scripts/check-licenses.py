@@ -30,9 +30,11 @@ def main():
     ok = 0
     for row in rows:
         cells = [c.strip() for c in row.strip("|").split("|")]
-        if len(cells) < 3 or cells[0].startswith("---") or cells[0] == "Source":
+        if len(cells) < 3 or cells[0].startswith("---") or cells[0] in {"Source", "Project"}:
             continue
-        lic = cells[1].strip("`").split("(")[0].split(" OR ")[0].split(",")[0].strip()
+        # Two table shapes exist: `Project | License | ...` and `Project | Repository | License | ...`.
+        licence_cell = cells[2] if cells[1].strip("`").startswith("http") else cells[1]
+        lic = licence_cell.strip("`").split("(")[0].split(" OR ")[0].split(",")[0].split("/")[0].strip()
         if lic not in ALLOWED:
             print(f"LICENSE POLICY FAILED: {cells[0]} has unlisted licence {lic}")
             sys.exit(1)

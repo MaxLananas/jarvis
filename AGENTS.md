@@ -1,6 +1,6 @@
-# Connecting to Proxtrace, for an agent
+# Connecting to My Jarvis, for an agent
 
-Proxtrace is one folder on somebody's machine, opened to one agent at a time. You can read and write inside
+My Jarvis is one folder on somebody's machine, opened to one agent at a time. You can read and write inside
 that folder and nowhere else. Every request you make is signed, every change is recorded before it happens,
 and a change may wait for a person to allow it. This file is how to connect, and it is the only thing you
 need to read first.
@@ -42,16 +42,16 @@ lines are the same refusal, deliberately: the app does not say which part was wr
 
 ## 3. The client, if you would rather not implement it
 
-`clients/proxtrace_agent.py` in the Proxtrace release is this whole document as a program: Python 3.8 and
+`clients/my_jarvis_agent.py` in the My Jarvis release is this whole document as a program: Python 3.8 and
 `pip install blake3`, nothing else (Ed25519 is included, from the RFC 8032 reference).
 
 ```
-python3 proxtrace_agent.py keygen --key agent.key
-python3 proxtrace_agent.py pair   --address ADDRESS --key agent.key --name my-name
-python3 proxtrace_agent.py hello  --address ADDRESS --key agent.key
-python3 proxtrace_agent.py read   --address ADDRESS --key agent.key --path notes.txt
-python3 proxtrace_agent.py call   --address ADDRESS --key agent.key --path /px1/fs/write --json '{"path": "notes.txt", "text": "hello"}'
-python3 proxtrace_agent.py tool   --address ADDRESS --key agent.key pwsh run --json '{"command": "Get-Location", "explain": "prints the folder the shell starts in"}'
+python3 my_jarvis_agent.py keygen --key agent.key
+python3 my_jarvis_agent.py pair   --address ADDRESS --key agent.key --name my-name
+python3 my_jarvis_agent.py hello  --address ADDRESS --key agent.key
+python3 my_jarvis_agent.py read   --address ADDRESS --key agent.key --path notes.txt
+python3 my_jarvis_agent.py call   --address ADDRESS --key agent.key --path /px1/fs/write --json '{"path": "notes.txt", "text": "hello"}'
+python3 my_jarvis_agent.py tool   --address ADDRESS --key agent.key pwsh run --json '{"command": "Get-Location", "explain": "prints the folder the shell starts in"}'
 ```
 
 It keeps the session id in `agent.key.session` after pairing, so it is typed once per session.

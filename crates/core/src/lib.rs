@@ -1,4 +1,4 @@
-//! The kernel of Proxtrace, with no platform code and no I/O of its own.
+//! The kernel of My Jarvis, with no platform code and no I/O of its own.
 //!
 //! Nine boundaries live here, in dependency order:
 //! 1. `jail`     the folder line: an agent given name becomes a real path, or a refusal

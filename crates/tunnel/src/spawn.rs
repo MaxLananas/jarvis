@@ -8,8 +8,8 @@
 //! this app is allowed to have is the terminal it was started from.
 
 use crate::supervisor::{Handle, Launcher};
-use proxtrace_platform::limits::JobLimits;
-use proxtrace_platform::ChildGuard;
+use my_jarvis_platform::limits::JobLimits;
+use my_jarvis_platform::ChildGuard;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};

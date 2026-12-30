@@ -1,8 +1,8 @@
 //! Chaos : horloge qui saute, rafales de pairing, redémarrages ; aucune panique et invariants préservés.
 
-use proxtrace_core::pairing::{PairError, PairingDesk};
-use proxtrace_core::rng::SeededRng;
-use proxtrace_core::time::FakeClock;
+use my_jarvis_core::pairing::{PairError, PairingDesk};
+use my_jarvis_core::rng::SeededRng;
+use my_jarvis_core::time::FakeClock;
 
 fn xorshift(x: &mut u64) -> u64 {
     *x ^= *x >> 12; *x ^= *x << 25; *x ^= *x >> 27;

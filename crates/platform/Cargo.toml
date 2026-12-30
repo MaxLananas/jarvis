@@ -1,5 +1,5 @@
 [package]
-name = "proxtrace-platform"
+name = "my-jarvis-platform"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ description = "The only crate allowed unsafe. Final paths from handles, job obje
 publish = false
 
 [dependencies]
-proxtrace-core = { path = "../core" }
+my-jarvis-core = { path = "../core" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

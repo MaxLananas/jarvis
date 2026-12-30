@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A client for the agent's side of Proxtrace, so connecting is a command rather than an essay.
+"""A client for the agent's side of My Jarvis, so connecting is a command rather than an essay.
 
 The app never tells you how to sign; it only tells you when you signed wrong. This is the other half: it makes a key,
 asks a person for the code, keeps the session it is given, and then makes signed requests. It is a reference as much
@@ -9,14 +9,14 @@ What it needs: Python 3.8 or newer, and `blake3` (`pip install blake3`). Nothing
 from RFC 8032 in sixty lines rather than taking a dependency, because an agent that has to install two packages to
 connect will read the document instead of connecting.
 
-    python3 proxtrace_agent.py keygen --key agent.key
-    python3 proxtrace_agent.py pair   --address http://127.0.0.1:41000 --key agent.key --name laptop
-    python3 proxtrace_agent.py hello  --address http://127.0.0.1:41000 --key agent.key
-    python3 proxtrace_agent.py read   --address http://127.0.0.1:41000 --key agent.key --path notes.txt
-    python3 proxtrace_agent.py search --address http://127.0.0.1:41000 --key agent.key --needle pairing --path crates
-    python3 proxtrace_agent.py doctor --address http://127.0.0.1:41000 --key agent.key
-    python3 proxtrace_agent.py ps     --address http://127.0.0.1:41000 --key agent.key --cwd C:\\work --command "cargo test" --explain "compile and test" --wait
-    python3 proxtrace_agent.py call   --address http://127.0.0.1:41000 --key agent.key \
+    python3 my_jarvis_agent.py keygen --key agent.key
+    python3 my_jarvis_agent.py pair   --address http://127.0.0.1:41000 --key agent.key --name laptop
+    python3 my_jarvis_agent.py hello  --address http://127.0.0.1:41000 --key agent.key
+    python3 my_jarvis_agent.py read   --address http://127.0.0.1:41000 --key agent.key --path notes.txt
+    python3 my_jarvis_agent.py search --address http://127.0.0.1:41000 --key agent.key --needle pairing --path crates
+    python3 my_jarvis_agent.py doctor --address http://127.0.0.1:41000 --key agent.key
+    python3 my_jarvis_agent.py ps     --address http://127.0.0.1:41000 --key agent.key --cwd C:\\work --command "cargo test" --explain "compile and test" --wait
+    python3 my_jarvis_agent.py call   --address http://127.0.0.1:41000 --key agent.key \
         --path /px1/fs/write --json '{"path": "notes.txt", "text": "hello"}'
 
 The session id is kept beside the key (`agent.key.session`), so it is typed once per session rather than once per
@@ -222,7 +222,7 @@ def show(status, text):
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description="the agent's side of Proxtrace")
+    parser = argparse.ArgumentParser(description="the agent's side of My Jarvis")
     verbs = parser.add_subparsers(dest="verb", required=True)
 
     keygen = verbs.add_parser("keygen", help="make a key, and say what its public half is")

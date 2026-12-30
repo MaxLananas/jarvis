@@ -7,7 +7,7 @@
 //! The shape of a frame:
 //!
 //! ```text
-//! proxtrace  <workspace>                    <address>            <state>
+//! my-jarvis  <workspace>                    <address>            <state>
 //! ------------------------------------------------ hairline
 //! Session  Policy  Tools  Settings
 //! ------------------------------------------------ hairline

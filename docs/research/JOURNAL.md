@@ -63,7 +63,7 @@
 
 | # | Requête (`q=`) | Brut | Retenu | Exclusions et causes |
 |---|---|---|---|---|
-| G01 | `px1 OR proxtrace OR "jarvis windows agent"` | 23 125 | `miteshpant/trickDrill` (1 ★, 2026-12-30 : plante de faux secrets pour voir quel agent les exfiltre), `l0ng-ai/openidea` (17 928 ★, Rust+Tauri, agents parallèles), `trycua/cua` (37 397 ★, drivers computer-use) | 23 120 résultats bruts = bruit (`jarvis` générique) ; filtre par pertinence architecturale |
+| G01 | `px1 OR my-jarvis OR "jarvis windows agent"` | 23 125 | `miteshpant/trickDrill` (1 ★, 2026-12-30 : plante de faux secrets pour voir quel agent les exfiltre), `l0ng-ai/openidea` (17 928 ★, Rust+Tauri, agents parallèles), `trycua/cua` (37 397 ★, drivers computer-use) | 23 120 résultats bruts = bruit (`jarvis` générique) ; filtre par pertinence architecturale |
 | G02 | `"sqlite" "hash chain" audit log` | 61 | **`aulite-ai/aulite`** (251 ★, Apache-2.0, proxy LLM local, journal chaîné, **146 règles EU AI Act/GDPR sur 8 domaines Annexe III**, PDF/JSON), `dvecy/trailkit` (MIT, AsyncLocalStorage + SHA-256), `AuditKitDev/auditkit`, `arpitahaque/phi-guard` (MIT, HIPAA/SQLite) | `Navarre-AI/clio` (FileMaker), `medistore-intelligence-backend` (pharmatie verticale) hors cible |
 | G03 | `windows "computer use" mcp rust` | 71 | `agent-sh/computer-use-linux` (1 181 ★, MIT, AT-SPI — référence d'implémentation sémantique), `mrpulor-gh/nuphus-mcp` (338 ★ MIT), **`zavora-ai/computer-use-mcp`** (102 ★ MIT, Rust NAPI Windows/macOS in-process), `fursonek/wingmode` (87 ★ Apache-2.0, voix+vision Windows), `loomhand/shuttle` (72 ★ **AGPL-3.0**), `munimtechnologies/munim-computer-use` (58 ★ Apache-2.0) | `loomhand/shuttle` = **AGPL-3.0**, incompatible avec la licence MIT/Apache-2.0 du projet → inspiration uniquement, **aucune copie** |
 | G04 | `"agent" "audit" "ed25519"` | 198 | **`MetapriseAI/OrgKernel`** (2 601 ★ Apache-2.0, identité Ed25519 + tokens + hash-chain + SSO/SCIM), `dengyier/OpenWorkProof` (217 ★ Apache-2.0, contrats de travail vérifiables), **`jeremylongshore/claude-code-slack-channel`** (48 ★, journal **chaîné + signé Ed25519 vérifiable hors ligne**), **`radotsvetkov/akmon`** (37 ★, vérification hors ligne avec `openssl` seul) | `sujalmallick/pqc-migration-skill` (scan PQC), `opena2a-org` (IAM générique) : périphériques |
@@ -97,7 +97,7 @@
 
 - **Aucun gist perdu ni forum abandonné contenant une implémentation px1 ou un
   équivalent signé Ed25519 pour desktop Windows n'a été mis en évidence** : les
-  requêtes `px1 OR proxtrace` sur GitHub renvoient 23 125 résultats mais aucun
+  requêtes `px1 OR my-jarvis` sur GitHub renvoient 23 125 résultats mais aucun
   ne correspond au protocole de JARVIS (attendu : repo privé). Les équivalents
   publics les plus proches sont `auditmcp`, `OrgKernel`, `akmon`, `aulite`.
 - **Aucun test live** des 61 fournisseurs gratuits ni de `aichat.fyi` PoW :

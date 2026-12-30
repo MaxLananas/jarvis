@@ -68,7 +68,7 @@ mod tests {
     #[test]
     fn a_program_that_is_on_the_path_is_found_and_one_that_is_not_is_not() {
         // `sh` is on every unix; a name invented here is on none of them.
-        assert!(find_on_path(&["proxtrace-nothing-called-this"]).is_none());
+        assert!(find_on_path(&["my-jarvis-nothing-called-this"]).is_none());
         assert!(find_on_path(&["sh"]).is_some());
     }
 }

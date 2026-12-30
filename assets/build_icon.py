@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the Proxtrace mark: the SVG, the PNGs, and the .ico the program carries.
+"""Builds the My Jarvis mark: the SVG, the PNGs, and the .ico the program carries.
 
 The letters are not drawn here — they are extracted from a real typeface once (Liberation Sans Bold) and baked into the
 path data, so the shipped files depend on no font at all. The cube is added afterwards, in the same vector pass, because
@@ -204,9 +204,9 @@ def main():
         frames.append((size, rasterise(source, size)))
         print(f"  frame {size:>3}x{size}")
 
-    (HERE / "proxtrace.ico").write_bytes(icon_bytes(frames))
+    (HERE / "my-jarvis.ico").write_bytes(icon_bytes(frames))
     frames[-1][1].save(HERE / "logo-256.png")
-    print(f"wrote assets/proxtrace.ico ({len(FRAMES)} frames, {(HERE / 'proxtrace.ico').stat().st_size} bytes)")
+    print(f"wrote assets/my-jarvis.ico ({len(FRAMES)} frames, {(HERE / 'my-jarvis.ico').stat().st_size} bytes)")
     print("wrote assets/logo-256.png")
 
 

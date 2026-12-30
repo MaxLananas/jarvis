@@ -11,6 +11,7 @@ Tout le reste de cette carte découle de cette phrase.
 
 - → Page finale obligatoire : **[Les 10 trouvailles qui changent tout](10-TROUVAILLES.md)**
 - → Plan : **[docs/roadmap/PLAN-72H.md](../roadmap/PLAN-72H.md)**
+- → Écosystème des agents (synthèse sourcée du 2026-12-30) : **[ECOSYSTEM-2026-12.md](ECOSYSTEM-2026-12.md)**
 - → Argent : **[ARGENT.md](ARGENT.md)**
 - → Skills adoptés : **[SKILLS.md](SKILLS.md)**
 - → Journal daté des requêtes / filtres / exclusions : **[JOURNAL.md](JOURNAL.md)**

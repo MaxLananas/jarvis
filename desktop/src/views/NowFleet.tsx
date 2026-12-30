@@ -11,7 +11,7 @@ interface FleetJob {
 }
 
 const INITIAL_JOBS: FleetJob[] = [
-  { id: "run-101", agent: "Harness-1", title: "Fix clippy lints in proxtrace-platform", status: "done", costUsd: 0.007, tokensSaved: 14200, elapsed: "42s" },
+  { id: "run-101", agent: "Harness-1", title: "Fix clippy lints in my-jarvis-platform", status: "done", costUsd: 0.007, tokensSaved: 14200, elapsed: "42s" },
   { id: "run-102", agent: "Night-2", title: "Generate regression tests for CDP framing", status: "needs_approval", costUsd: 0.011, tokensSaved: 21500, elapsed: "1m 18s" },
   { id: "run-103", agent: "ComputerUse-1", title: "Verify Explorer UIA ValuePattern", status: "running", costUsd: 0.002, tokensSaved: 8900, elapsed: "12s" },
 ];

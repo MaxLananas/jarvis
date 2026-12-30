@@ -1,8 +1,8 @@
-# Proxtrace coverage ledger
+# My Jarvis coverage ledger
 #
 # Every artifact the spec defines is mapped to at least one named adversary in
 # spec/RED-TEAM.md. `spec/tools/coverage_check.py` derives the inventory by
-# parsing PROXTRACE-SPEC.md and the schemas, then fails the build on:
+# parsing MY-JARVIS-SPEC.md and the schemas, then fails the build on:
 #   - an artifact with no entry here            (untested field)
 #   - an entry pointing at a test that doesn't exist (dead reference)
 #   - an invariant without an enforcing test

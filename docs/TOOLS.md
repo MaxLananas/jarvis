@@ -4,7 +4,7 @@ A tool is **a separate program** that the app starts with the workspace as its a
 then talks to one line at a time. Nothing a tool claims is believed without a check, and nothing in the tools folder
 runs for a session until a person approves **that exact file, by hash**.
 
-This is the part of Proxtrace with the most authority, so it is the part that gets the least benefit of the doubt. Read
+This is the part of My Jarvis with the most authority, so it is the part that gets the least benefit of the doubt. Read
 [§`pwsh`](#px-pwsh-the-honest-exception) even if you read nothing else.
 
 ## What the app does by itself
@@ -88,7 +88,7 @@ alternative is a program that looks like `px-edit` and is not.
   a process that never ends.
 
 The folder line is not decoration for the app's own operations and never was. A shell is the one operation that opts
-out of it, and the app says so in one sentence rather than pretending otherwise. `spec/PROXTRACE-SPEC.md` §8.1 records
+out of it, and the app says so in one sentence rather than pretending otherwise. `spec/MY-JARVIS-SPEC.md` §8.1 records
 the reversal: shell execution was refused for four releases and then built, deliberately, with the original objection
 kept in the table rather than edited away.
 
@@ -105,7 +105,7 @@ something an agent will otherwise describe confidently to somebody who cannot se
    The app starts each one briefly to ask what it calls itself. A file that will not describe itself is shown as
    *not a tool* rather than offered for approval.
 2. **Not started.** Nothing in that folder runs for a session until a person approves that exact file: `a` on the Tools
-   tab, or `proxtrace tool PATH --trust`.
+   tab, or `my-jarvis tool PATH --trust`.
 3. **Changed means unapproved.** A rebuilt program has different bytes, so it is a different program and it goes back
    to *changed since approval*. `tools.json` holds the hash beside the path for exactly this reason.
 4. **Approved programs start with every session**, so a session opened by double-clicking has tools and no flags.
@@ -171,7 +171,7 @@ Approved tool programs are started under a **Win32 job object** carrying the mac
 
 | limit | default | setting |
 | --- | --- | --- |
-| memory, one process | 1 GiB | `proxtrace settings --memory-mb` |
+| memory, one process | 1 GiB | `my-jarvis settings --memory-mb` |
 | memory, the whole session | 2 GiB | `--total-mb`, never below the first |
 | processor | 50% of one core | `--cpu` |
 | processes | 32 | `--processes` |
@@ -179,7 +179,7 @@ Approved tool programs are started under a **Win32 job object** carrying the mac
 
 **The job's wall clock is the machine's ceiling and it beats the tool's own deadline.** A `px-run test` that legitimately
 needs four minutes is stopped at thirty seconds unless the person raises it:
-`proxtrace settings --seconds 300`. That is a real sharp edge, it is the person's number rather than the tool's for a
+`my-jarvis settings --seconds 300`. That is a real sharp edge, it is the person's number rather than the tool's for a
 reason (a tool asking for an hour is describing a process that outlives the call), and it is worth knowing before
 concluding that `px-run` is broken.
 
@@ -199,7 +199,7 @@ tunnel cannot either.
 - **No tool has been through the red team.** `crates/tools` has its own tests including the escapes, but `pwsh` and
   `shot` are the first tools whose authority is *outside* the folder, and they deserve a pass in `spec/RED-TEAM.md`
   ([`spec/RED-TEAM.md`](../spec/RED-TEAM.md) says what that pass would be).
-- **No declarative YAML tools.** `spec/PROXTRACE-SPEC.md` §8.3 and `spec/schemas/tool-manifest.schema.yaml` describe an
+- **No declarative YAML tools.** `spec/MY-JARVIS-SPEC.md` §8.3 and `spec/schemas/tool-manifest.schema.yaml` describe an
   earlier plan — manifests mapping onto built-in executors, hot-reloaded from `tools/*.yaml` — which was never shipped.
   The shipped model is §8.2a: a program that describes itself. The schema is kept because the reasoning is still worth
   reading, not because anything reads it.

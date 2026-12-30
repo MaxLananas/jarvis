@@ -131,7 +131,7 @@ fn claim_scopes(specs: &[WorkerSpec]) -> (Vec<bool>, Vec<String>) {
 }
 
 /// Shared team budget with reservation semantics (see module docs).
-struct SharedBudget {
+pub(crate) struct SharedBudget {
     max_tokens: u64,
     max_cost: Option<i64>,
     reserved_tokens: AtomicU64,
@@ -141,7 +141,7 @@ struct SharedBudget {
 }
 
 impl SharedBudget {
-    fn new(budget: &TeamBudget) -> SharedBudget {
+    pub(crate) fn new(budget: &TeamBudget) -> SharedBudget {
         SharedBudget {
             max_tokens: budget.max_tokens,
             max_cost: budget.max_cost_millicents,
@@ -154,7 +154,7 @@ impl SharedBudget {
 
     /// Reserve `est_tokens` (and an estimated cost). On success the caller
     /// MUST settle with the real usage. On failure the budget is flagged.
-    fn reserve(&self, est_tokens: u64, est_cost: i64) -> bool {
+    pub(crate) fn reserve(&self, est_tokens: u64, est_cost: i64) -> bool {
         let mut current = self.reserved_tokens.load(Ordering::SeqCst);
         loop {
             let committed = self.spent_tokens.load(Ordering::SeqCst) + current;
@@ -175,7 +175,7 @@ impl SharedBudget {
         }
     }
 
-    fn settle(&self, reserved: u64, real_tokens: u64, real_cost: i64) {
+    pub(crate) fn settle(&self, reserved: u64, real_tokens: u64, real_cost: i64) {
         self.reserved_tokens.fetch_sub(reserved, Ordering::SeqCst);
         self.reserved_tokens.fetch_add(real_tokens, Ordering::SeqCst);
         self.spent_tokens.fetch_add(real_tokens, Ordering::SeqCst);

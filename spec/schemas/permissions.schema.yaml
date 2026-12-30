@@ -1,6 +1,6 @@
-# Proxtrace permissions.schema.yaml — annotated schema + example for `permissions.yaml`
+# My Jarvis permissions.schema.yaml — annotated schema + example for `permissions.yaml`
 #
-# Location: %APPDATA%\proxtrace\permissions.yaml  (user)  |  ./permissions.yaml (project)
+# Location: %APPDATA%\my-jarvis\permissions.yaml  (user)  |  ./permissions.yaml (project)
 # This file is the security boundary. Consequences of editing it are:
 #   - parsed strictly; ANY error = app refuses to start (T-8, ADR-012)
 #   - watched at runtime; a change is diffed into the audit log and badged in the TUI

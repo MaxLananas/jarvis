@@ -1,4 +1,4 @@
-# Proxtrace tool-manifest.schema.yaml — annotated schema + example for `tools/*.yaml`
+# My Jarvis tool-manifest.schema.yaml — annotated schema + example for `tools/*.yaml`
 #
 # Tools are DECLARATIVE. A manifest maps onto built-in executors; it is not code and cannot
 # introduce new privileges (ADR-007). `requires` is enforced by the policy engine, not advisory:

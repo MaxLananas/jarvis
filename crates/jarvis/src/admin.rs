@@ -147,7 +147,7 @@ pub fn perf_report(state: tauri::State<'_, Arc<AppState>>) -> Result<Value, Stri
         0
     };
     let frontend_bytes: Option<u64> = state
-        .setting("proxtrace.repo")
+        .repo_setting()
         .map(|repo| dir_bytes(&std::path::Path::new(&repo).join("desktop").join("dist")));
     drop(conn);
     let schema_version = {

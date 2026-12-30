@@ -7,7 +7,7 @@
 //! what happened and the file's job is to write it down. A privacy level is a property of the place a record ends
 //! up, not of the act it describes: the same writes are audited either way, and only the values differ.
 
-use proxtrace_core::audit::Sink;
+use my_jarvis_core::audit::Sink;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -202,8 +202,8 @@ mod tests {
     fn a_path_keeps_its_shape_and_loses_the_persons_name() {
         // The line the notes asked for, in the form it appears on Windows and on the machine this was built on.
         assert_eq!(
-            redact("C:\\Users\\owner\\proxtrace-workspace\\src\\main.rs"),
-            "C:\\Users\\<user>\\proxtrace-workspace\\src\\main.rs"
+            redact("C:\\Users\\owner\\my-jarvis-workspace\\src\\main.rs"),
+            "C:\\Users\\<user>\\my-jarvis-workspace\\src\\main.rs"
         );
         assert_eq!(redact("/home/owner/src/main.rs"), "/home/<user>/src/main.rs");
         assert_eq!(redact("/Users/owner/Library/thing"), "/Users/<user>/Library/thing");
@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn a_redacted_record_still_verifies_as_a_chain() {
-        use proxtrace_core::audit::{verify, Chain};
+        use my_jarvis_core::audit::{verify, Chain};
         use std::sync::{Arc, Mutex};
 
         #[derive(Clone, Default)]
@@ -249,7 +249,7 @@ mod tests {
         chain.begin(2, "fs.write", "src/main.rs 18 bytes").unwrap();
 
         let lines: Vec<String> = seen.lock().unwrap().clone();
-        let records: Vec<proxtrace_core::audit::Record> =
+        let records: Vec<my_jarvis_core::audit::Record> =
             lines.iter().map(|line| serde_json::from_str(line).unwrap()).collect();
         assert_eq!(records.len(), 2);
         assert!(!records[0].detail.contains("abc123456789012345678901234"), "{}", records[0].detail);

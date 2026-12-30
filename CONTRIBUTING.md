@@ -26,7 +26,7 @@ Read [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) too — it is short, and it is n
 rustup show                     # rust-toolchain.toml pins 1.85.1; CI installs from the same file
 cargo build --workspace --all-targets
 cargo test --workspace
-cargo run -p proxtrace-app -- --help
+cargo run -p my-jarvis-cli -- --help
 ```
 
 **A warning is a failure.** CI builds with `RUSTFLAGS=-D warnings`, and the work is done under the same flag:
@@ -48,13 +48,13 @@ The shape of the workspace is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 | crate | if your change is about |
 | --- | --- |
-| `proxtrace-core` | the folder line, policy, the record, session states, the wire, signing — no I/O, no platform code |
-| `proxtrace-platform` | Win32: final paths from handles, job objects, the screen capture, the clipboard — **the only crate allowed `unsafe`** |
-| `proxtrace-server` | HTTP on loopback, the auth gate, routes, the ask, the host that runs tool programs |
-| `proxtrace-app` | the command line, the session in the middle, settings, approvals, updates, `guide`, the report |
-| `proxtrace-screen` | the window: one pure function per frame, cells in and cells out |
-| `proxtrace-tools` | the `pxtool1` protocol and the seven `px-*` programs |
-| `proxtrace-tunnel` | cloudflared supervision and the address in its output |
+| `my-jarvis-core` | the folder line, policy, the record, session states, the wire, signing — no I/O, no platform code |
+| `my-jarvis-platform` | Win32: final paths from handles, job objects, the screen capture, the clipboard — **the only crate allowed `unsafe`** |
+| `my-jarvis-server` | HTTP on loopback, the auth gate, routes, the ask, the host that runs tool programs |
+| `my-jarvis-cli` | the command line, the session in the middle, settings, approvals, updates, `guide`, the report |
+| `my-jarvis-screen` | the window: one pure function per frame, cells in and cells out |
+| `my-jarvis-tools` | the `pxtool1` protocol and the seven `px-*` programs |
+| `my-jarvis-tunnel` | cloudflared supervision and the address in its output |
 
 ## The shape of a patch
 
@@ -66,7 +66,7 @@ The shape of the workspace is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
   627 of them and they are named this way because the name is what a reader greps.
 - **No new dependency without a reason in the pull request.** `Cargo.lock` has 71 packages; that number is a feature. A
   crate that saves fifteen lines and adds a transitive tree is usually a no.
-- **`unsafe` stays in `proxtrace-platform`.** `proxtrace-core` is `#![forbid(unsafe_code)]` and that is load-bearing.
+- **`unsafe` stays in `my-jarvis-platform`.** `my-jarvis-core` is `#![forbid(unsafe_code)]` and that is load-bearing.
 - **Comments say why.** The code already says what. A comment that restates the line is noise; a comment that records
   the case that broke an earlier version is the reason somebody will not break it again.
 
@@ -74,10 +74,10 @@ The shape of the workspace is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 | kind | where | how to run |
 | --- | --- | --- |
-| anything in the kernel | `#[cfg(test)] mod tests` in the file | `cargo test -p proxtrace-core` |
-| the app's internals | in the module | `cargo test -p proxtrace-app --bin proxtrace` — **the app has no lib target**, so `-p` alone will not do it |
-| the app end to end | `crates/app/tests/app.rs` | `cargo test -p proxtrace-app --test app` |
-| the server over a socket | `crates/server/tests/server.rs` | `cargo test -p proxtrace-server` |
+| anything in the kernel | `#[cfg(test)] mod tests` in the file | `cargo test -p my-jarvis-core` |
+| the app's internals | in the module | `cargo test -p my-jarvis-cli --bin my-jarvis` — **the app has no lib target**, so `-p` alone will not do it |
+| the app end to end | `crates/app/tests/app.rs` | `cargo test -p my-jarvis-cli --test app` |
+| the server over a socket | `crates/server/tests/server.rs` | `cargo test -p my-jarvis-server` |
 | the shipped Python client | `crates/app/tests/agent_client.rs` | same suite; it skips if `python3` is missing |
 | the documents | `crates/app/tests/docs.rs` | same suite |
 

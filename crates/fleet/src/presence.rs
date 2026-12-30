@@ -40,7 +40,7 @@ impl Heartbeat {
 
     pub fn verify(&self, now_ms: u64, ttl_ms: u64) -> bool {
         if self.at_ms > now_ms + 60_000 || now_ms.saturating_sub(self.at_ms) > ttl_ms { return false; }
-        let Some(public) = proxtrace_core::auth::b64_decode(&self.public) else { return false };
+        let Some(public) = my_jarvis_core::auth::b64_decode(&self.public) else { return false };
         let Ok(arr): Result<[u8; 32], _> = public.as_slice().try_into() else { return false };
         let id = NodeId::from_public(&arr);
         if id.as_str() != self.node { return false; }
@@ -56,7 +56,7 @@ pub struct PresenceTable {
 impl PresenceTable {
     pub fn record(&mut self, hb: Heartbeat, now_ms: u64) -> bool {
         if !hb.verify(now_ms, HEARTBEAT_TTL_MS) { return false; }
-        let Some(public) = proxtrace_core::auth::b64_decode(&hb.public) else { return false };
+        let Some(public) = my_jarvis_core::auth::b64_decode(&hb.public) else { return false };
         let Ok(arr): Result<[u8; 32], _> = public.as_slice().try_into() else { return false };
         let id = NodeId::from_public(&arr);
         self.expire(now_ms);

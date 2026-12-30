@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local multi-agent scheduler. No model, shell execution, elevation or desktop bridge.
 
-Run `python clients/proxtrace_multi.py --help`. Uses the reference client's px1
+Run `python clients/my_jarvis_multi.py --help`. Uses the reference client's px1
 canonical signatures on the separate /pxm1 namespace; never reuses px1 sessions.
 """
 import argparse
@@ -19,8 +19,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.exceptions import InvalidSignature
-import proxtrace_agent as wire
-from proxtrace_harness import HarnessMixin
+import my_jarvis_agent as wire
+from my_jarvis_harness import HarnessMixin
 
 PREFIX = "/pxm1/"
 CAPS = {"read", "write", "coordinate"}
@@ -743,7 +743,7 @@ def main():
         server = HttpServer(('0.0.0.0', args.port), board)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
-        print('Proxtrace multi-agent /pxm1: port=%d workspace=%s' % (server.server_port, root))
+        print('My Jarvis multi-agent /pxm1: port=%d workspace=%s' % (server.server_port, root))
         print('Private state=%s; grants OFF. No shell/browser/desktop. Expose only via trusted HTTPS tunnel.' % state)
         print(HELP)
         while True:

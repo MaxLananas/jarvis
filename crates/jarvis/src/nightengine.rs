@@ -1307,7 +1307,7 @@ impl Verifier for RealVerifier {
                     log: "rejected: proposed change touches a protected file or secret path".into(),
                 });
             }
-            match st.setting("proxtrace.repo") {
+            match st.repo_setting() {
                 Some(repo) => {
                     // Verifier Lab (default on): apply the proposed patch in an isolated
                     // worktree and run the real proof ladder. `verifier_lab=off` falls
@@ -1345,16 +1345,16 @@ impl Verifier for RealVerifier {
                                 let vcvars = "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat";
                                 if std::path::Path::new(vcvars).exists() {
                                     let mut c = std::process::Command::new("cmd");
-                                    c.args(["/c", &format!("call \"{vcvars}\" >nul 2>&1 && cargo check -p proxtrace-jarvis")]);
+                                    c.args(["/c", &format!("call \"{vcvars}\" >nul 2>&1 && cargo check -p my-jarvis")]);
                                     c
                                 } else {
                                     let mut c = std::process::Command::new("cargo");
-                                    c.args(["check", "-p", "proxtrace-jarvis"]);
+                                    c.args(["check", "-p", "my-jarvis"]);
                                     c
                                 }
                             } else {
                                 let mut c = std::process::Command::new("cargo");
-                                c.args(["check", "-p", "proxtrace-jarvis"]);
+                                c.args(["check", "-p", "my-jarvis"]);
                                 c
                             };
                             let status = cmd
@@ -1663,6 +1663,7 @@ pub fn enqueue(
     })
 }
 
+#[allow(dead_code)] // legacy queue reader kept while claim_next_job is the only claim path
 fn next_job(conn: &Connection) -> Result<Option<Job>, String> {
     ensure_schema(conn)?;
     let mut stmt = conn
@@ -2276,6 +2277,7 @@ fn load_relations(conn: &Connection) -> Result<Vec<Rel>, String> {
 /// Could `b` plausibly *replace* `a`? Same two entities (any direction), or one shared entity with
 /// the same relation (a rename/port). Mirrors Graphiti but fixes issue #1728 (no collateral
 /// retirement of unrelated facts).
+#[allow(dead_code)] // used by the dream-proposal design notes; not wired into the current proposer
 fn could_replace(a: &Rel, b: &Rel) -> bool {
     let unordered_same = (a.from_id == b.from_id && a.to_id == b.to_id)
         || (a.from_id == b.to_id && a.to_id == b.from_id);

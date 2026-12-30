@@ -4,7 +4,7 @@
 //! (`docs/THREAT-MODEL.md`). Les correctifs sont apportés par tranches ; ces tests sont alors
 //! réécrits pour exercer la parade (voir `docs/AUDIT-BEFORE-AFTER.md`).
 
-use proxtrace_core::audit::{verify, Chain, Sink};
+use my_jarvis_core::audit::{verify, Chain, Sink};
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Default)]
@@ -19,10 +19,10 @@ impl Sink for Collect {
         Ok(())
     }
 }
-use proxtrace_core::auth::{b64_decode, canonical, verify as verify_sig, AgentKey, NonceCache, SignedRequest, DEFAULT_SKEW_MS};
-use proxtrace_core::pairing::PairingDesk;
-use proxtrace_core::rng::SeededRng;
-use proxtrace_core::time::FakeClock;
+use my_jarvis_core::auth::{b64_decode, canonical, verify as verify_sig, AgentKey, NonceCache, SignedRequest, DEFAULT_SKEW_MS};
+use my_jarvis_core::pairing::PairingDesk;
+use my_jarvis_core::rng::SeededRng;
+use my_jarvis_core::time::FakeClock;
 
 /// T2 : l'injection de `\n` dans un champ rend deux requêtes distinctes identiques sur la chaîne
 /// canonique ; une signature pour l'une authentifie l'autre.
@@ -61,7 +61,7 @@ fn t2_base64_decoder_rejects_misplaced_padding() {
 #[test]
 fn t10_audit_verify_detects_suffix_truncation() {
     use ed25519_dalek::SigningKey;
-    use proxtrace_core::audit::{anchor_batch, verify_with_anchors};
+    use my_jarvis_core::audit::{anchor_batch, verify_with_anchors};
     let seed = [11u8; 32];
     let public = SigningKey::from_bytes(&seed).verifying_key().to_bytes();
     let sink = Collect::default();

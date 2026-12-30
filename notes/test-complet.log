@@ -1,7 +1,7 @@
 === JARVIS === 
-   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+   Compiling my-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\jarvis)
     Finished `test` profile [unoptimized] target(s) in 13.90s
-     Running unittests src\lib.rs (target\debug\deps\proxtrace_jarvis_lib-23e3e8f5289ad4b9.exe)
+     Running unittests src\lib.rs (target\debug\deps\my_jarvis_lib-23e3e8f5289ad4b9.exe)
 
 running 46 tests
 test gateway::tests::live_gateway_tunnel_probe ... ignored
@@ -53,7 +53,7 @@ test robust::tests::a_failing_operation_is_retried ... ok
 
 test result: ok. 43 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.77s
 
-     Running unittests src\main.rs (target\debug\deps\proxtrace_jarvis-fe7403c471e50492.exe)
+     Running unittests src\main.rs (target\debug\deps\my_jarvis_jarvis-fe7403c471e50492.exe)
 
 running 0 tests
 
@@ -68,7 +68,7 @@ test a_healthy_database_is_never_touched ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-   Doc-tests proxtrace_jarvis_lib
+   Doc-tests my_jarvis_lib
 
 running 0 tests
 
@@ -96,14 +96,14 @@ CODE-JARVIS=0
    Compiling serde_derive v1.0.230
    Compiling winresource v0.1.34
    Compiling curve25519-dalek-derive v0.1.1
-   Compiling proxtrace-app v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\app)
+   Compiling my-jarvis-cli v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\app)
    Compiling ed25519-dalek v2.2.0
-   Compiling proxtrace-core v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\core)
+   Compiling my-jarvis-core v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\core)
    Compiling serde_norway v0.9.42
-   Compiling proxtrace-platform v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\platform)
-   Compiling proxtrace-server v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\server)
-   Compiling proxtrace-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\tunnel)
-   Compiling proxtrace-screen v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\screen)
+   Compiling my-jarvis-platform v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\platform)
+   Compiling my-jarvis-server v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\server)
+   Compiling my-jarvis-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\tunnel)
+   Compiling my-jarvis-screen v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\screen)
     Finished `test` profile [unoptimized] target(s) in 31.18s
      Running tests\docs.rs (target\debug\deps\docs-c3aaa7d4faab603e.exe)
 

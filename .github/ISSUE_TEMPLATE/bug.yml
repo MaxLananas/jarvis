@@ -14,8 +14,8 @@ body:
     id: version
     attributes:
       label: Version
-      description: The line `proxtrace --version` prints.
-      placeholder: proxtrace 2.2.1
+      description: The line `my-jarvis --version` prints.
+      placeholder: my-jarvis 2.2.1
     validations:
       required: true
 
@@ -25,12 +25,12 @@ body:
       label: Where
       options:
         - The window (a tab, a key, the frame)
-        - proxtrace serve, printed mode
+        - my-jarvis serve, printed mode
         - An agent request and its refusal
         - px-pwsh, px-shot, or another tool in the pack
         - Pairing, or a session
         - The tunnel or cloudflared
-        - proxtrace update, helper, tool or uninstall
+        - my-jarvis update, helper, tool or uninstall
         - The documents
         - Something else
     validations:
@@ -44,7 +44,7 @@ body:
         As steps, with the commands as you typed them. If an agent is involved, say which client and what it sent — the
         request rather than the prose around it.
       placeholder: |
-        1. proxtrace serve --workspace C:\work --port 41000
+        1. my-jarvis serve --workspace C:\work --port 41000
         2. asked an agent to fs.read --path notes.txt
         3. pressed y
     validations:
@@ -56,7 +56,7 @@ body:
       label: What happened, and what you expected instead
       description: |
         Paste the refusal code (px1.…) or the response body if you have it. A code is worth more than a description, and
-        `proxtrace report` writes a file with no names in it if you want to send the surroundings.
+        `my-jarvis report` writes a file with no names in it if you want to send the surroundings.
     validations:
       required: true
 
@@ -65,7 +65,7 @@ body:
     attributes:
       label: The record, if you have it
       description: |
-        The relevant lines from `session.jsonl` — `Get-Content "$env:APPDATA\proxtrace\audit\<hash>\session.jsonl" |
+        The relevant lines from `session.jsonl` — `Get-Content "$env:APPDATA\my-jarvis\audit\<hash>\session.jsonl" |
         Select-Object -Last 20`. Paths in it are relative to the folder you opened, so it is usually safe to paste.
         Read it first anyway.
       render: shell

@@ -876,9 +876,9 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "field-offset"
-version = "0.3.7"
+version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b0a5cff589680ff103df1735af675a35ebc6c8cf4e380414febcd1d08c7e26a"
+checksum = "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
 dependencies = [
  "memoffset",
 ]
@@ -2001,6 +2001,133 @@ dependencies = [
 ]
 
 [[package]]
+name = "my-jarvis"
+version = "3.0.0"
+dependencies = [
+ "base64 0.23.1",
+ "blake3",
+ "chrono",
+ "chrono-tz",
+ "ed25519-dalek",
+ "futures-util",
+ "my-jarvis-core",
+ "my-jarvis-harness",
+ "my-jarvis-platform",
+ "my-jarvis-server",
+ "my-jarvis-tunnel",
+ "reqwest 0.12.28",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-global-shortcut",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
+
+[[package]]
+name = "my-jarvis-cli"
+version = "2.3.0"
+dependencies = [
+ "ed25519-dalek",
+ "my-jarvis-core",
+ "my-jarvis-platform",
+ "my-jarvis-screen",
+ "my-jarvis-server",
+ "my-jarvis-tunnel",
+ "serde_json",
+ "serde_norway",
+ "sha2",
+ "winresource",
+]
+
+[[package]]
+name = "my-jarvis-core"
+version = "2.3.0"
+dependencies = [
+ "blake3",
+ "ed25519-dalek",
+ "getrandom 0.4.4",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "my-jarvis-fleet"
+version = "2.3.0"
+dependencies = [
+ "blake3",
+ "ed25519-dalek",
+ "my-jarvis-core",
+ "my-jarvis-server",
+ "my-jarvis-tunnel",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "my-jarvis-harness"
+version = "0.1.0"
+dependencies = [
+ "my-jarvis-core",
+ "reqwest 0.12.28",
+ "rusqlite",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "my-jarvis-platform"
+version = "2.3.0"
+dependencies = [
+ "libc",
+ "my-jarvis-core",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "my-jarvis-screen"
+version = "2.3.0"
+dependencies = [
+ "my-jarvis-core",
+ "my-jarvis-platform",
+]
+
+[[package]]
+name = "my-jarvis-server"
+version = "2.3.0"
+dependencies = [
+ "ed25519-dalek",
+ "my-jarvis-core",
+ "my-jarvis-platform",
+ "serde_json",
+]
+
+[[package]]
+name = "my-jarvis-tools"
+version = "2.3.0"
+dependencies = [
+ "my-jarvis-core",
+ "my-jarvis-tunnel",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "my-jarvis-tunnel"
+version = "2.3.0"
+dependencies = [
+ "blake3",
+ "ed25519-dalek",
+ "my-jarvis-core",
+ "my-jarvis-platform",
+]
+
+[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2494,128 +2621,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
-]
-
-[[package]]
-name = "proxtrace-app"
-version = "2.2.9"
-dependencies = [
- "ed25519-dalek",
- "proxtrace-core",
- "proxtrace-platform",
- "proxtrace-screen",
- "proxtrace-server",
- "proxtrace-tunnel",
- "serde_json",
- "serde_norway",
- "sha2",
- "winresource",
-]
-
-[[package]]
-name = "proxtrace-core"
-version = "2.2.9"
-dependencies = [
- "blake3",
- "ed25519-dalek",
- "getrandom 0.4.4",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "proxtrace-harness"
-version = "0.1.0"
-dependencies = [
- "proxtrace-core",
- "reqwest 0.12.28",
- "rusqlite",
-name = "proxtrace-fleet"
-version = "2.2.9"
-dependencies = [
- "blake3",
- "ed25519-dalek",
- "proxtrace-core",
- "proxtrace-server",
- "proxtrace-tunnel",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "proxtrace-jarvis"
-version = "3.0.0"
-dependencies = [
- "base64 0.23.1",
- "blake3",
- "chrono",
- "chrono-tz",
- "ed25519-dalek",
- "futures-util",
- "proxtrace-core",
- "proxtrace-harness",
- "proxtrace-platform",
- "proxtrace-server",
- "proxtrace-tunnel",
- "reqwest 0.12.28",
- "rusqlite",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-global-shortcut",
- "tokio",
- "tokio-util",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
-name = "proxtrace-platform"
-version = "2.2.9"
-dependencies = [
- "libc",
- "proxtrace-core",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "proxtrace-screen"
-version = "2.2.9"
-dependencies = [
- "proxtrace-core",
- "proxtrace-platform",
-]
-
-[[package]]
-name = "proxtrace-server"
-version = "2.2.9"
-dependencies = [
- "ed25519-dalek",
- "proxtrace-core",
- "proxtrace-platform",
- "serde_json",
-]
-
-[[package]]
-name = "proxtrace-tools"
-version = "2.2.9"
-dependencies = [
- "proxtrace-core",
- "proxtrace-tunnel",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "proxtrace-tunnel"
-version = "2.2.9"
-dependencies = [
- "blake3",
- "ed25519-dalek",
- "proxtrace-core",
- "proxtrace-platform",
 ]
 
 [[package]]

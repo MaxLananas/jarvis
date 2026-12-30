@@ -7,7 +7,7 @@ dangerous and how to remove them.
 
 ## What runs, in five lines
 
-1. You start `proxtrace.exe` and name one folder.
+1. You start `my-jarvis-cli.exe` and name one folder.
 2. It starts `cloudflared` — Cloudflare's tunnel program — which gives that folder a public HTTPS address.
 3. An agent asks to be let in, you read a twelve-character code to it, and it is admitted.
 4. The agent reads and writes **inside that folder**; anything that changes something asks you first; every act is
@@ -19,7 +19,7 @@ dangerous and how to remove them.
 | it needs | why |
 | --- | --- |
 | a folder you name | that is the whole subject |
-| to write in `%APPDATA%\proxtrace` | its settings, its record, the helper |
+| to write in `%APPDATA%\my-jarvis` | its settings, its record, the helper |
 | a loopback port | that is how the tunnel reaches it |
 | to start child programs | `cloudflared`, and any tool you approve |
 
@@ -33,12 +33,12 @@ dangerous and how to remove them.
 | **an account, a licence, an email** | there is no sign-up and no server to sign up to |
 | **a browser extension, a driver, a font, a codec** | there is nothing else in the download but the programs |
 
-There is no obfuscation, no packed payload, no self-modifying code, and no second stage. The download is `proxtrace.exe`
+There is no obfuscation, no packed payload, no self-modifying code, and no second stage. The download is `my-jarvis-cli.exe`
 plus seven `px-*.exe` files plus a Python client, and the source of every one of them is in this repository.
 
 ## The uncomfortable part: why a scanner may not like it
 
-An antivirus that flags this program is not necessarily wrong to be suspicious, because **most of what makes Proxtrace
+An antivirus that flags this program is not necessarily wrong to be suspicious, because **most of what makes My Jarvis
 useful is also what a remote-access trojan does**:
 
 - it opens a **tunnel from your machine to the internet**;
@@ -68,12 +68,12 @@ Each of these is a claim about observable behaviour. If you find one that is fal
 project wants it reported (`../SECURITY.md`).
 
 **(a) It does not install itself.** Run it from a folder on your desktop, close it, delete the folder. Nothing of it
-remains except `%APPDATA%\proxtrace`. Check with Process Monitor (filter: `Path contains proxtrace`) or by watching
+remains except `%APPDATA%\my-jarvis`. Check with Process Monitor (filter: `Path contains my-jarvis`) or by watching
 `%APPDATA%`, `%LOCALAPPDATA%`, `%TEMP%`, and the registry while you run it. The only writes outside its own folder are
 the workspace you named — which is the point of it.
 
 **(b) It does not autostart.** No `Run`/`RunOnce` key, no Startup folder file, no scheduled task, no service. The two
-exceptions are both things you asked for and both are visible: `proxtrace register` adds an *uninstall* entry so Windows
+exceptions are both things you asked for and both are visible: `my-jarvis register` adds an *uninstall* entry so Windows
 Settings has a Remove button, and nothing else.
 
 **(c) It listens on loopback only.** `Get-NetTCPConnection -State Listen | ? OwningProcess -eq <pid>` shows an address
@@ -90,7 +90,7 @@ the process tree while a session runs (`Get-CimInstance Win32_Process | ? Parent
 not approve is listed but never started.
 
 **(f) Nothing happens without a record.** Every act has an intent line written and flushed *before* it, and an outcome
-line after it, in a chain each line of which carries the hash of the previous one. `proxtrace report` will tell you if
+line after it, in a chain each line of which carries the hash of the previous one. `my-jarvis report` will tell you if
 the chain has been broken. This is tamper-*evident*: somebody who deletes lines leaves a chain that still verifies, and
 that limitation is written down in [`SECURITY.md`](SECURITY.md) §3 rather than hidden.
 
@@ -98,12 +98,12 @@ that limitation is written down in [`SECURITY.md`](SECURITY.md) §3 rather than 
 refused after two minutes rather than allowed. Nothing unanswered ever becomes a yes. A session run with no window at
 all refuses every ask with the reason.
 
-**(h) It can be removed completely.** `proxtrace uninstall` deletes settings, record, helper, pins, approvals and
-per-folder policies, then the program. Deleting `%APPDATA%\proxtrace` and the `.exe` files is equally complete —
+**(h) It can be removed completely.** `my-jarvis uninstall` deletes settings, record, helper, pins, approvals and
+per-folder policies, then the program. Deleting `%APPDATA%\my-jarvis` and the `.exe` files is equally complete —
 there is nothing in the registry, no app data elsewhere, no cache, no log.
 
 **(i) The update path is signed, and refuses anything else.** `latest.json` names the version and the blake3 of
-`proxtrace.exe`, signed by a key whose public half is compiled into the program. `proxtrace key` prints that key's
+`my-jarvis-cli.exe`, signed by a key whose public half is compiled into the program. `my-jarvis key` prints that key's
 fingerprint — `04A9 0356` for 2.x — in a form you can read out loud. An update signed by any other key is refused, and
 the refusal names both fingerprints. Accepting a new key is a separate command with `--yes`, and it writes a line in the
 record.
@@ -115,10 +115,10 @@ from the same 98 files and 71 dependencies pinned in `Cargo.lock`. The release w
 ## 2. Verifying a download, in four commands
 
 ```powershell
-Get-FileHash .\proxtrace.exe -Algorithm SHA256          # compare with the .sha256 beside it on the release page
-.\proxtrace.exe --version                               # the version is in the binary, not in a file next to it
-.\proxtrace.exe key                                     # the release key this build carries, as a fingerprint
-.\proxtrace.exe update --check                          # what it would take, and what it refuses without a signed manifest
+Get-FileHash .\my-jarvis-cli.exe -Algorithm SHA256          # compare with the .sha256 beside it on the release page
+.\my-jarvis-cli.exe --version                               # the version is in the binary, not in a file next to it
+.\my-jarvis-cli.exe key                                     # the release key this build carries, as a fingerprint
+.\my-jarvis-cli.exe update --check                          # what it would take, and what it refuses without a signed manifest
 ```
 
 If the hash does not match, stop: that file is not the file that was released, and no amount of "it is probably my
@@ -131,20 +131,20 @@ what the signature on `latest.json` is for, and it is checked by the program whe
 
 Every one of these is supported today and none of them requires a code change.
 
-- **A separate Windows account.** Run Proxtrace in a standard user account that cannot read the folders you care about.
+- **A separate Windows account.** Run My Jarvis in a standard user account that cannot read the folders you care about.
   Every tool then runs with *that* account's rights, which is the whole point of the account being separate.
 - **A copy of the folder, not the folder.** Open `work-copy` rather than `work`; copy the results back yourself. The
   agent's edits are then ordinary diffs you review, not writes into your tree.
-- **No tunnel.** `proxtrace serve --workspace DIR --port 41000` with no helper: the agent has to be on the same machine.
+- **No tunnel.** `my-jarvis serve --workspace DIR --port 41000` with no helper: the agent has to be on the same machine.
   Nothing leaves it. Everything else — the code, the signature, the folder line, the record — is identical.
-- **Deny by default, then allow one thing.** `proxtrace policy --workspace DIR --deny read --deny write --deny delete
+- **Deny by default, then allow one thing.** `my-jarvis policy --workspace DIR --deny read --deny write --deny delete
   --deny env`, then add the single capability the session actually needs. The policy file refuses to accept a
   capability it does not have, rather than ignoring it.
 - **Remove the two dangerous tools.** Delete `px-pwsh.exe` and `px-shot.exe` from the tools folder. Their capabilities
   are then gone: an agent cannot ask for a program that is not there, and the refusal says so.
-- **A short leash.** `proxtrace settings --seconds 10 --memory-mb 512 --total-mb 1024` — every tool call is stopped at
+- **A short leash.** `my-jarvis settings --seconds 10 --memory-mb 512 --total-mb 1024` — every tool call is stopped at
   ten seconds and half a gigabyte.
-- **Watch the record.** `Get-Content -Wait %APPDATA%\proxtrace\audit\<hash>\session.jsonl`. It is written before every
+- **Watch the record.** `Get-Content -Wait %APPDATA%\my-jarvis\audit\<hash>\session.jsonl`. It is written before every
   act, so reading it while a session runs is reading what is about to happen.
 - **A virtual machine.** It is a Windows binary with no installer; copying it into a VM and running it there is a
   complete answer to "what does it touch", because the VM will tell you.
@@ -175,7 +175,7 @@ use loopback.
 - It is not claiming a reproducible build. Two builds of the same source are not byte-identical today, because the
   toolchain is pinned but the build path is not. The source is the argument, not bit-for-bit equality.
 - It is not claiming the release key is beyond compromise. It is one key held by one person, and the answer to a stolen
-  key is the fingerprint check and `proxtrace key trust`, by hand, on purpose.
+  key is the fingerprint check and `my-jarvis key trust`, by hand, on purpose.
 
 ## 6. If you still do not trust it
 

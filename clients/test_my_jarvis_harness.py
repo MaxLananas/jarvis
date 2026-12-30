@@ -2,7 +2,7 @@
 import json
 import hashlib
 import unittest
-from test_proxtrace_multi import MultiTests
+from test_my_jarvis_multi import MultiTests
 
 
 class ArenaHarnessTests(MultiTests):
@@ -41,7 +41,7 @@ class ArenaHarnessTests(MultiTests):
         import subprocess
         import sys
         from pathlib import Path
-        import proxtrace_agent as client
+        import my_jarvis_agent as client
         self.pair(1, ('read',))
         self.plan([{'id': 'a', 'title': 'Read-only reasoning', 'agent': self.agents[0]}])
         key = Path(self.tmp.name) / 'arena-client.key'
@@ -125,7 +125,7 @@ class ArenaHarnessTests(MultiTests):
         self.assertEqual(self.call(1, 'dependency', dict(request, dependency='unrelated'))[0], 403)
 
     def test_paused_checkpoint_survives_restart_without_restoring_permissions(self):
-        from proxtrace_multi import Board
+        from my_jarvis_multi import Board
         self.pair(1)
         self.plan([{'id': 'a', 'title': 'Work across turns'}])
         task = self.call(0, 'turn')[1]['task']

@@ -1,7 +1,7 @@
 //! Les compétences et les sous-agents, éprouvés par l'usage réel : on écrit par l'outil que le
 //! modèle appelle, on relit, on cherche, et on vérifie que la trace existe.
 
-use proxtrace_jarvis_lib::{tools, AppState};
+use my_jarvis_lib::{tools, AppState};
 use serde_json::json;
 use std::sync::Arc;
 

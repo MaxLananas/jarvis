@@ -132,7 +132,7 @@ export default function Automations({ onToast }: Props) {
 
   const exportWorkflow = (workflow: any) => {
     const payload = {
-      format: 'proxtrace-workflow/1',
+      format: 'my-jarvis-workflow/1',
       name: String(pick(workflow, 'name') ?? 'Workflow'),
       description: String(pick(workflow, 'description') ?? ''),
       graph: pick(workflow, 'graph') ?? { nodes: [], edges: [] },
@@ -152,7 +152,7 @@ export default function Automations({ onToast }: Props) {
     try {
       const data = JSON.parse(await file.text());
       if (!data || typeof data !== 'object' || !data.graph || !Array.isArray(data.graph.nodes)) {
-        throw new Error('Fichier invalide : workflow Proxtrace attendu (champ graph.nodes manquant).');
+        throw new Error('Fichier invalide : workflow My Jarvis attendu (champ graph.nodes manquant).');
       }
       await api.saveWorkflow({
         id: null,

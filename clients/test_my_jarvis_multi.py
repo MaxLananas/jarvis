@@ -18,8 +18,8 @@ import urllib.error
 import urllib.request
 import uuid
 
-import proxtrace_agent as wire
-from proxtrace_multi import Board, HttpServer, PREFIX, Refusal, local, wizard
+import my_jarvis_agent as wire
+from my_jarvis_multi import Board, HttpServer, PREFIX, Refusal, local, wizard
 
 
 class MultiTests(unittest.TestCase):

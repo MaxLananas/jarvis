@@ -13,7 +13,7 @@ export function Memory() {
   const [query, setQuery] = useState("");
   const [rules, setRules] = useState<MemoryRule[]>([
     { id: "m1", project: "jarvis", rule: "Never call clipboard::read_text on Windows (D-119)", provenance: "PROCESS-TESTS.md", confidence: 0.99, pinned: true },
-    { id: "m2", project: "jarvis", rule: "Always run clippy --no-deps -p proxtrace-platform -p proxtrace-server", provenance: "ci.yml", confidence: 0.98, pinned: true },
+    { id: "m2", project: "jarvis", rule: "Always run clippy --no-deps -p my-jarvis-platform -p my-jarvis-server", provenance: "ci.yml", confidence: 0.98, pinned: true },
     { id: "m3", project: "jarvis", rule: "Use UIA-first grounding with pixel fallback", provenance: "computer_use.rs", confidence: 0.95, pinned: false },
   ]);
 

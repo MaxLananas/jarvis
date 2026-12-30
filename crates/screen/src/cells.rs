@@ -152,15 +152,15 @@ mod tests {
 
     #[test]
     fn plain_ascii_is_one_cell_a_character() {
-        assert_eq!(width("proxtrace"), 9);
+        assert_eq!(width("my-jarvis"), 9);
         assert_eq!(width(""), 0);
     }
 
     #[test]
     fn colour_sequences_are_invisible_to_the_ruler() {
-        let styled = "\u{1b}[36mproxtrace\u{1b}[0m";
+        let styled = "\u{1b}[36mmy-jarvis\u{1b}[0m";
         assert_eq!(width(styled), 9);
-        assert_eq!(plain(styled), "proxtrace");
+        assert_eq!(plain(styled), "my-jarvis");
     }
 
     #[test]

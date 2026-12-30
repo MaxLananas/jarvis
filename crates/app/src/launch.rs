@@ -6,17 +6,17 @@
 //! making a new folder to open.
 //!
 //! Nothing here is a second way of doing anything. Every choice ends in the same call the command line makes, with the
-//! same folder, so the window and `proxtrace --workspace DIR` cannot drift apart: the window is just the part that
+//! same folder, so the window and `my-jarvis --workspace DIR` cannot drift apart: the window is just the part that
 //! knows which folder you meant.
 //!
 //! What this does not do is guess. It never opens a folder you did not pick, never creates one without a name you
 //! typed, and never touches a folder it only knows about because it is on a list.
 
 use crate::fetch::{self, Helper, Progress};
-use proxtrace_screen::cells;
-use proxtrace_screen::hint::HintBox;
-use proxtrace_screen::layout::{can_draw, Size};
-use proxtrace_screen::{Frame, Key, Panel};
+use my_jarvis_screen::cells;
+use my_jarvis_screen::hint::HintBox;
+use my_jarvis_screen::layout::{can_draw, Size};
+use my_jarvis_screen::{Frame, Key, Panel};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 
@@ -389,9 +389,9 @@ impl Launcher {
                 // The bar, with a percentage when the server said how heavy the file is, and the bytes when it did not.
                 Progress::Got { got, total } => format!(
                     "fetching Cloudflare's release for this platform  {}  {} of {}",
-                    proxtrace_screen::cells::bar(*got, *total, 28),
-                    proxtrace_screen::cells::humans(*got),
-                    total.map(proxtrace_screen::cells::humans).unwrap_or_else(|| "?".to_string())
+                    my_jarvis_screen::cells::bar(*got, *total, 28),
+                    my_jarvis_screen::cells::humans(*got),
+                    total.map(my_jarvis_screen::cells::humans).unwrap_or_else(|| "?".to_string())
                 ),
                 Progress::Reading { source } => format!("fetching Cloudflare's release for this platform from {} …", fit_text(source, 90)),
                 Progress::Read { bytes, blake3 } => {
@@ -432,11 +432,11 @@ impl Launcher {
 
     /// Open a folder the system's own window picked, so somebody who has never typed a path can use this.
     fn open_by_picking(&mut self) {
-        if !proxtrace_platform::picker::available() {
-            self.hint.set("this machine has no folder picker, so make a folder with n, or open one with proxtrace DIR");
+        if !my_jarvis_platform::picker::available() {
+            self.hint.set("this machine has no folder picker, so make a folder with n, or open one with my-jarvis DIR");
             return;
         }
-        match proxtrace_platform::picker::pick(proxtrace_platform::picker::Ask::Folder) {
+        match my_jarvis_platform::picker::pick(my_jarvis_platform::picker::Ask::Folder) {
             Some(chosen) if chosen.is_dir() => self.choose(Choice::Open(chosen)),
             Some(_) => self.hint.set("that is not a folder"),
             None => self.hint.set("nothing was chosen"),
@@ -513,8 +513,8 @@ impl Launcher {
             }
             "admission" => {
                 settings.pairing = match settings.pairing {
-                    proxtrace_core::perm::Admission::Auto => proxtrace_core::perm::Admission::Manual,
-                    proxtrace_core::perm::Admission::Manual => proxtrace_core::perm::Admission::Auto,
+                    my_jarvis_core::perm::Admission::Auto => my_jarvis_core::perm::Admission::Manual,
+                    my_jarvis_core::perm::Admission::Manual => my_jarvis_core::perm::Admission::Auto,
                 };
                 self.hint.set(format!("admission is {}", settings.pairing.as_str()));
             }
@@ -687,7 +687,7 @@ impl Panel for Launcher {
         frame.compose(
             0,
             &[
-                (&format!("{}proxtrace{} {}", ACCENT, RESET, env!("CARGO_PKG_VERSION")), columns.saturating_sub(14)),
+                (&format!("{}my-jarvis{} {}", ACCENT, RESET, env!("CARGO_PKG_VERSION")), columns.saturating_sub(14)),
                 ("no session ", 11),
             ],
         );
@@ -828,14 +828,14 @@ pub fn remember(app_dir: &Path, folder: &Path, at_ms: u64) -> Result<(), String>
     write_history(app_dir, &history)
 }
 
-/// Where a new folder goes when nobody says otherwise: `Documents/Proxtrace` on the machine's own home folder, made on
+/// Where a new folder goes when nobody says otherwise: `Documents/My Jarvis` on the machine's own home folder, made on
 /// demand. Somewhere a person would think to look, and never somewhere they did not name.
 fn default_parent() -> PathBuf {
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    home.join("Documents").join("Proxtrace")
+    home.join("Documents").join("My Jarvis")
 }
 
 fn describe(entry: &Opened) -> String {
@@ -875,7 +875,7 @@ mod tests {
     use super::*;
 
     fn a_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("proxtrace-launch-{}-{}", name, std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-launch-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -955,7 +955,7 @@ mod tests {
 
     fn a_release(tag: &str) -> crate::release::Latest {
         crate::release::parse(&format!(
-            "{{\"tag_name\":\"{}\",\"name\":\"Proxtrace\",\"assets\":[{{\"name\":\"proxtrace.exe\",\"browser_download_url\":\"https://example.invalid/proxtrace.exe\"}}]}}",
+            "{{\"tag_name\":\"{}\",\"name\":\"My Jarvis\",\"assets\":[{{\"name\":\"my-jarvis-cli.exe\",\"browser_download_url\":\"https://example.invalid/my-jarvis-cli.exe\"}}]}}",
             tag
         ))
         .expect("a release")
@@ -1112,7 +1112,7 @@ mod tests {
 
     fn launcher_home(name: &str) -> PathBuf {
         std::env::temp_dir()
-            .join(format!("proxtrace-launch-{}-{}", name, std::process::id()))
+            .join(format!("my-jarvis-launch-{}-{}", name, std::process::id()))
             .join("made")
     }
 

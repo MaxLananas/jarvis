@@ -1,5 +1,5 @@
 [package]
-name = "proxtrace-fuzz"
+name = "my-jarvis-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2021"
@@ -10,13 +10,13 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 
-[dependencies.proxtrace-core]
+[dependencies.my-jarvis-core]
 path = "../crates/core"
 
-[dependencies.proxtrace-server]
+[dependencies.my-jarvis-server]
 path = "../crates/server"
 
-[dependencies.proxtrace-tunnel]
+[dependencies.my-jarvis-tunnel]
 path = "../crates/tunnel"
 
 [[bin]]

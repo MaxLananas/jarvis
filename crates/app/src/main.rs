@@ -1,7 +1,7 @@
 //! The app you run.
 //!
-//! Two ways in and no third. `proxtrace --workspace DIR` opens the one window: the screen, with the session on it,
-//! the pairing code on it, and every key that changes anything on it. `proxtrace serve --workspace DIR` does the
+//! Two ways in and no third. `my-jarvis --workspace DIR` opens the one window: the screen, with the session on it,
+//! the pairing code on it, and every key that changes anything on it. `my-jarvis serve --workspace DIR` does the
 //! same work and prints lines instead, for a machine with no terminal, a CI job, or a person who would rather read a
 //! log than a panel.
 //!
@@ -43,15 +43,15 @@ mod update;
 mod upkeep;
 
 use live::Live;
-use proxtrace_core::audit::Chain;
-use proxtrace_core::jail::Jail;
-use proxtrace_core::kernel::Kernel;
-use proxtrace_platform::ThisMachine;
-use proxtrace_core::perm::ToolPerms;
-use proxtrace_server::ask::{Answer, AskDesk};
-use proxtrace_server::pairing::PairingRoom;
-use proxtrace_server::{now_ms, Server};
-use proxtrace_tunnel::{ProcessLauncher, Supervisor};
+use my_jarvis_core::audit::Chain;
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::kernel::Kernel;
+use my_jarvis_platform::ThisMachine;
+use my_jarvis_core::perm::ToolPerms;
+use my_jarvis_server::ask::{Answer, AskDesk};
+use my_jarvis_server::pairing::PairingRoom;
+use my_jarvis_server::{now_ms, Server};
+use my_jarvis_tunnel::{ProcessLauncher, Supervisor};
 use paths::shown;
 use settings::WorkspacePolicy;
 use std::io::Write;
@@ -63,22 +63,22 @@ use toolbox::ToolBox;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const USAGE: &str = "\
-proxtrace
+my-jarvis
     With no arguments and a terminal, show the folders this machine has opened, newest first, and one
     line for making a new one. enter opens the one under the cursor, n makes a folder, x takes one off
     the list without touching it, q quits. this is the way in for somebody who did not want to type.
 
-proxtrace --workspace DIR [--helper PATH] [--port N] [--tool PATH ...]
-proxtrace DIR
+my-jarvis --workspace DIR [--helper PATH] [--port N] [--tool PATH ...]
+my-jarvis DIR
     Open one folder to one agent, and show the one window. A folder on its own is the same thing, which
     is what dragging a folder onto the program gives.
 
-proxtrace delete DIR [--yes]
+my-jarvis delete DIR [--yes]
     Delete a folder this machine has opened, everything in it, and the rules kept for it. Without --yes it
     says what it would do and stops. There is no undo, and a folder too close to the root of the machine
     is refused even with --yes.
 
-proxtrace serve --workspace DIR [--helper PATH] [--port N] [--tool PATH ...]
+my-jarvis serve --workspace DIR [--helper PATH] [--port N] [--tool PATH ...]
     The same session, printed as lines instead of drawn. For a machine with no terminal.
     --workspace DIR   the folder the agent may work inside. with no helper anywhere, serve asks once
                       before fetching Cloudflare's release for this platform
@@ -87,16 +87,16 @@ proxtrace serve --workspace DIR [--helper PATH] [--port N] [--tool PATH ...]
     --port N          the loopback port to answer on, 0 to let the system choose
     --tool PATH       a tool to offer the agent, repeatable
 
-proxtrace multi
+my-jarvis multi
     Open the guided Multi-agents interface (also available from the main folder picker).
     The complete Windows archive includes its runtime; no Python setup is required.
 
-proxtrace multi --workspace DIR --state ABSOLUTE_PRIVATE_SQLITE --accept-private-state [--port N]
+my-jarvis multi --workspace DIR --state ABSOLUTE_PRIVATE_SQLITE --accept-private-state [--port N]
     Optional multi-agent terminal scheduler (Python 3.10+, cryptography, blake3). Separate pairing,
     permissions and /pxm1 protocol; folder-only read/create. No shared desktop/browser/commands.
-    PROXTRACE_PYTHON chooses a local Python interpreter. See VISION.md.
+    MY_JARVIS_PYTHON chooses a local Python interpreter. See VISION.md.
 
-proxtrace policy --workspace DIR [--allow CAP ...] [--deny CAP ...] [--ignore PATTERN ...] [--no-ignore PATTERN ...]
+my-jarvis policy --workspace DIR [--allow CAP ...] [--deny CAP ...] [--ignore PATTERN ...] [--no-ignore PATTERN ...]
                  [--grant PATH[:read|write|readwrite] ...] [--no-grant PATH ...]
                  [--tool TOOL:auto|ask|deny ...] [--no-tool TOOL ...]
                  [--export FILE] [--import FILE]
@@ -107,7 +107,7 @@ proxtrace policy --workspace DIR [--allow CAP ...] [--deny CAP ...] [--ignore PA
                          before anybody is bothered. reading runs and everything that changes a file asks.
     --no-tool TOOL       put one tool back to what this build does by default.
 
-proxtrace settings [--privacy full|redacted] [--motion on|off] [--sound on|off] [--port N]
+my-jarvis settings [--privacy full|redacted] [--motion on|off] [--sound on|off] [--port N]
                    [--helper PATH] [--memory-mb N] [--total-mb N] [--cpu PERCENT]
                    [--processes N] [--seconds N] [--export FILE] [--import FILE]
     What this machine is set to. An export holds no secrets, so it is safe to share.
@@ -118,85 +118,85 @@ proxtrace settings [--privacy full|redacted] [--motion on|off] [--sound on|off] 
     --seconds N       how long one call may take, 30 by default, whatever the tool asks for
     --sound on|off    whether an agent asking to pair may make a sound. on by default
 
-proxtrace --version
+my-jarvis --version
     Say which version this file is. Worth having in a build that will not update itself.
 
-proxtrace report [--note TEXT] [--output FILE] [--open]
+my-jarvis report [--note TEXT] [--output FILE] [--open]
     Write down what a maintainer would need, with no user name, machine name, folder name, file name,
     file contents, key or session id in it, and say where to send it. Nothing leaves this machine
     unless you send it. --open opens the issue page in your browser.
 
-proxtrace register
-    Put Proxtrace in settings, apps, installed apps, with an uninstall button. Windows only, and only
+my-jarvis register
+    Put My Jarvis in settings, apps, installed apps, with an uninstall button. Windows only, and only
     when you ask for it: nothing is written into the system on first run.
 
-proxtrace uninstall [--yes]
+my-jarvis uninstall [--yes]
     Delete everything this program keeps — settings, the record, the helper, the pins,
     the approvals, the per-folder policies — and then the program itself. The folders you opened to
     agents are not touched and are not this program's to delete.
 
-proxtrace key
+my-jarvis key
     Say which keys this build carries, as fingerprints you can read out loud, and which one this machine last
     accepted an update from. An update signed by a different key is refused with both fingerprints named, because a
     key change is the one thing that can turn a newer version into somebody else's program.
 
-proxtrace key trust FINGERPRINT --yes
+my-jarvis key trust FINGERPRINT --yes
     Accept a new release key on purpose, after checking it on the project's own channel. This is the only way a
     change of key is ever accepted, and it says so in the record.
 
-proxtrace guide [--address URL] [--write] [--into DIR]
+my-jarvis guide [--address URL] [--write] [--into DIR]
     The brief for the agent: what is signed, exactly — the seven-line canonical string, the headers, blake3 of the
     body, ed25519 — then every endpoint, what each refusal means, and why a change can sit there for two minutes.
     With --address it names the address it was printed for; with --write it leaves the same text in the folder as
-    AGENTS.md. The working client is clients/proxtrace_agent.py in the release, which is this document as a program.
+    AGENTS.md. The working client is clients/my_jarvis_agent.py in the release, which is this document as a program.
 
-proxtrace forget [--workspace DIR]
+my-jarvis forget [--workspace DIR]
     Drop the agent that was admitted, so the next one has to pair again. Admission is per folder, so without a
     folder every folder's remembered agent is dropped, and with one only that folder's.
 
-proxtrace lend, proxtrace unlend, --lend
+my-jarvis lend, my-jarvis unlend, --lend
     Removed in 1.9.0. Lending is gone: there is no second folder, no name for one, and no flag for one. All three
     still answer, and all three refuse out loud rather than doing nothing quietly, because a person who typed one of
     them believes a folder was handed over. To work on another folder, open that folder as the workspace.
 
-proxtrace tools
+my-jarvis tools
     Say which tools a session can call: the ones built into the program, and the programs in this app's tools
     folder with the state of each. The window shows the same list on its Tools tab, where a is approve, x is take
     the approval away, and r reads the folder again. A program is never started until a person approves that exact
     file by its hash, and a program that was rebuilt is a different file.
 
-proxtrace tool PROGRAM [--trust]
+my-jarvis tool PROGRAM [--trust]
     Approve one program as a tool, once, by the hash of its bytes. This is the boundary: a tool that
     has not been approved here does not start, is not offered to an agent, and cannot be called. A
     tool that is rebuilt or replaced is a different file, so it has to be approved again.
 
-proxtrace tool PROGRAM --workspace DIR [--describe] [--call COMMAND [NAME=VALUE ...]] [--timeout MS]
+my-jarvis tool PROGRAM --workspace DIR [--describe] [--call COMMAND [NAME=VALUE ...]] [--timeout MS]
     Run a tool by hand, the way the app runs it, inside the same limits. Useful for checking what
     a tool says about itself before an agent ever sees it. A call gets the deadline the tool's own
     manifest asks for, ten seconds if it says nothing, and never more than sixty.
 
-proxtrace helper
+my-jarvis helper
     Say which tunnel helper is installed, if any. In the window, h fetches one: from the list of folders before a
     session, and on the settings tab during one. Without a helper nothing outside this machine can reach it, so the
     window says so and offers the key rather than leaving it to a command nobody knows about.
 
-proxtrace helper add [--from PATH_OR_HTTP] [--pin FILE] [--expect BLAKE3] [--version NAME]
+my-jarvis helper add [--from PATH_OR_HTTP] [--pin FILE] [--expect BLAKE3] [--version NAME]
     Install a tunnel helper. With no flags it fetches Cloudflare's own release for this platform
     over https, prints the hash of what arrived, and puts it in place: the tunnel works from then
     on without a path on the command line. --expect makes the hash a condition instead of a note,
     and --pin makes it a signature. A pinned install needs a build that carries a key.
 
-proxtrace helper pin --from PATH [--version V]
+my-jarvis helper pin --from PATH [--version V]
     Development builds only: make a pin for a file with the development key, so the install path
     can be walked before there is a release.
 
-proxtrace update [--from PATH_OR_HTTP | --expect SHA256] [--check] [--yes]
+my-jarvis update [--from PATH_OR_HTTP | --expect SHA256] [--check] [--yes]
     With no --from it asks github for this project's newest release, downloads the program from it,
     compares the file against the hash published beside it, and replaces this program after one
     question. --check stops before replacing. --expect names the hash yourself, for a release that
     publishes none.
 
-proxtrace handoff --address URL [--local] [--tool NAME=SUMMARY ...]
+my-jarvis handoff --address URL [--local] [--tool NAME=SUMMARY ...]
     Print the note to paste to the agent.
 
 Nothing runs before a human admits an agent.
@@ -218,13 +218,13 @@ fn main() {
             return;
         }
         Some("--version") | Some("-V") => {
-            println!("proxtrace {}", VERSION);
+            println!("my-jarvis {}", VERSION);
             return;
         }
         _ => {}
     }
     let code = match first {
-        // A flag first means the screen: `proxtrace --workspace DIR` is the way in for a person.
+        // A flag first means the screen: `my-jarvis --workspace DIR` is the way in for a person.
         Some(flag) if flag.starts_with('-') => finish(open_command(&args)),
         Some("open") => finish(open_command(&args[1..])),
         Some("serve") => finish(serve_command(&args[1..])),
@@ -261,11 +261,11 @@ fn main() {
             if std::io::stdin().is_terminal() {
                 launcher()
             } else {
-                println!("proxtrace {}", VERSION);
+                println!("my-jarvis {}", VERSION);
                 println!();
                 println!("this program has to be told which folder to open to an agent. the shortest run is:");
                 println!();
-                println!("    proxtrace --workspace DIR");
+                println!("    my-jarvis --workspace DIR");
                 println!();
                 println!("with a terminal it shows a window instead, and you pick the folder there.");
                 println!();
@@ -279,7 +279,7 @@ fn main() {
             finish(open_command(&["--workspace".to_string(), folder.to_string()]))
         }
         Some(other) => {
-            eprintln!("proxtrace does not know the command {}", other);
+            eprintln!("my-jarvis does not know the command {}", other);
             eprintln!("{}", USAGE);
             2
         }
@@ -301,7 +301,7 @@ fn launcher() -> i32 {
     };
     loop {
         let mut picking = launch::Launcher::new(&dir);
-        if let Err(error) = proxtrace_screen::run_panel(&mut picking, live::tick_period()) {
+        if let Err(error) = my_jarvis_screen::run_panel(&mut picking, live::tick_period()) {
             eprintln!("{}: {}", error.code, error.message);
             return 1;
         }
@@ -309,7 +309,7 @@ fn launcher() -> i32 {
             Some(launch::Choice::Multi) => {
                 if let Err(reason) = multi_ui_command(&[]) {
                     eprintln!("{}", reason);
-                    println!("Appuyez sur Entree pour revenir a Proxtrace.");
+                    println!("Appuyez sur Entree pour revenir a My Jarvis.");
                     let _ = std::io::stdin().read_line(&mut String::new());
                 }
             }
@@ -336,7 +336,7 @@ fn multi_ui_command(args: &[String]) -> Result<(), String> {
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let parent = exe.parent().unwrap_or(Path::new("."));
-    let bundled = parent.join("multi-agent").join("proxtrace-multi.exe");
+    let bundled = parent.join("multi-agent").join("my-jarvis-multi.exe");
     let dir = paths::app_dir()?;
     paths::ensure(&dir)?;
     let settings = settings::load_settings(&dir).unwrap_or_default();
@@ -346,17 +346,17 @@ fn multi_ui_command(args: &[String]) -> Result<(), String> {
     });
     let mut command = if bundled.is_file() {
         std::process::Command::new(bundled)
-    } else if let Some(python) = std::env::var_os("PROXTRACE_PYTHON") {
+    } else if let Some(python) = std::env::var_os("MY_JARVIS_PYTHON") {
         let mut command = std::process::Command::new(python);
-        let script = parent.join("proxtrace_multi_ui.py");
+        let script = parent.join("my_jarvis_multi_ui.py");
         command.arg(if script.is_file() { script } else {
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clients/proxtrace_multi_ui.py")
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clients/my_jarvis_multi_ui.py")
         });
         command
     } else {
-        return Err("Le composant Multi-agents manque. Telechargez et extrayez l'archive Windows complete de cette version (pas le fichier proxtrace.exe seul), puis relancez Proxtrace. Aucun Python a installer avec cette archive.".into());
+        return Err("Le composant Multi-agents manque. Telechargez et extrayez l'archive Windows complete de cette version (pas le fichier my-jarvis-cli.exe seul), puis relancez My Jarvis. Aucun Python a installer avec cette archive.".into());
     };
-    command.args(args).arg("--app-dir").arg(dir).arg("--proxtrace-exe").arg(&exe);
+    command.args(args).arg("--app-dir").arg(dir).arg("--my-jarvis-exe").arg(&exe);
     if let Some(helper) = helper { command.arg("--helper").arg(helper); }
     let status = command.status().map_err(|e| format!("Impossible d'ouvrir Multi-agents : {e}. Reextrayez l'archive complete sans desactiver vos protections."))?;
     if status.success() { Ok(()) } else { Err(format!("Multi-agents s'est ferme ({status}). Vos missions enregistrees restent sur ce PC.")) }
@@ -365,14 +365,14 @@ fn multi_ui_command(args: &[String]) -> Result<(), String> {
 /// The optional scheduler has its own authority domain; never lends the legacy host lease.
 fn multi_command(args: &[String]) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let bundled = exe.parent().unwrap_or(Path::new(".")).join("proxtrace_multi.py");
-    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clients/proxtrace_multi.py");
+    let bundled = exe.parent().unwrap_or(Path::new(".")).join("my_jarvis_multi.py");
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clients/my_jarvis_multi.py");
     let script = if bundled.is_file() { bundled } else { source };
     if !script.is_file() {
         return Err("multi-agent scheduler source missing; use the full archive or source checkout (VISION.md)".into());
     }
     // A local interpreter selected by the human, never a remote request or a shell command string.
-    let python = std::env::var_os("PROXTRACE_PYTHON").unwrap_or_else(|| "python".into());
+    let python = std::env::var_os("MY_JARVIS_PYTHON").unwrap_or_else(|| "python".into());
     let status = std::process::Command::new(python).arg(script).args(args).status()
         .map_err(|e| format!("Python 3.10+ and multi-agent dependencies required: {e}"))?;
     if status.success() { Ok(()) } else { Err(format!("multi-agent scheduler exited {status}")) }
@@ -381,7 +381,7 @@ fn multi_command(args: &[String]) -> Result<(), String> {
 fn finish(outcome: Result<(), String>) -> i32 {
     // O-12: a configuration file that had to be converted is said once, on the line a person reads. The session paths
     // drain this list themselves (into the record, before anything is served), so this is the command line's share —
-    // `proxtrace settings` after an upgrade says what it did to the file rather than changing it in silence.
+    // `my-jarvis settings` after an upgrade says what it did to the file rather than changing it in silence.
     for said in config::take_conversions() {
         println!("config: {}", said);
     }
@@ -459,7 +459,7 @@ fn delete_command(args: &[String]) -> Result<(), String> {
             }
         }
     }
-    let workspace = workspace.ok_or("delete needs a folder: proxtrace delete DIR")?;
+    let workspace = workspace.ok_or("delete needs a folder: my-jarvis delete DIR")?;
     let root = std::fs::canonicalize(&workspace).map_err(|e| format!("{} cannot be opened: {}", workspace, e))?;
     if !root.is_dir() {
         return Err(format!("{} is not a folder", workspace));
@@ -583,11 +583,11 @@ fn build(options: &Options, may_ask: bool) -> Result<Built, String> {
     // A session id is derived from this run rather than reused, so a recorded signature from yesterday cannot be
     // replayed into today's session even if its timestamp were still inside the window.
     let mut boot_nonce = [0u8; 32];
-    proxtrace_core::rng::Rng::fill(&proxtrace_core::rng::OsRng, &mut boot_nonce);
+    my_jarvis_core::rng::Rng::fill(&my_jarvis_core::rng::OsRng, &mut boot_nonce);
     let hostname = std::env::var("COMPUTERNAME")
         .or_else(|_| std::env::var("HOSTNAME"))
         .unwrap_or_else(|_| "unknown".to_string());
-    let session_id = proxtrace_core::ids::session_id(&boot_nonce, &hostname, now_ms() / 1000);
+    let session_id = my_jarvis_core::ids::session_id(&boot_nonce, &hostname, now_ms() / 1000);
 
     // Every run starts unpaired, and that is the whole of it. A folder used to keep its admission in a file, so
     // reopening yesterday's workspace meant nobody was asked again — and the only way back was the F key, which is a
@@ -649,12 +649,12 @@ fn build(options: &Options, may_ask: bool) -> Result<Built, String> {
                 continue;
             }
         };
-        let digest = proxtrace_tunnel::verify::hash(&bytes);
+        let digest = my_jarvis_tunnel::verify::hash(&bytes);
         if approval::is_approved(&approved, None, program, &digest) {
             permitted.push(program.clone());
         } else {
             lines.push(format!(
-                "tool: {} has not been approved on this machine, so it was not started. run proxtrace tool {} --trust to allow that exact file.",
+                "tool: {} has not been approved on this machine, so it was not started. run my-jarvis tool {} --trust to allow that exact file.",
                 program, program
             ));
             unapproved.push(program.clone());
@@ -666,8 +666,8 @@ fn build(options: &Options, may_ask: bool) -> Result<Built, String> {
     }
     // The list of tools, kept as manifests rather than as two strings: the permission list needs to know whether a
     // tool reads or writes to give it a sensible default, and the window shows the summary beside the name.
-    let started_tools: Vec<proxtrace_core::tool::Manifest> = {
-        use proxtrace_server::tools::ToolHost;
+    let started_tools: Vec<my_jarvis_core::tool::Manifest> = {
+        use my_jarvis_server::tools::ToolHost;
         toolbox.list()
     };
     let tool_summaries: Vec<(String, String)> = started_tools
@@ -689,8 +689,8 @@ fn build(options: &Options, may_ask: bool) -> Result<Built, String> {
         let mut held = perms.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         for manifest in &started_tools {
             let default = match manifest.access {
-                proxtrace_core::tool::Access::Read => proxtrace_core::perm::Mode::Auto,
-                proxtrace_core::tool::Access::Write => proxtrace_core::perm::Mode::Ask,
+                my_jarvis_core::tool::Access::Read => my_jarvis_core::perm::Mode::Auto,
+                my_jarvis_core::tool::Access::Write => my_jarvis_core::perm::Mode::Ask,
             };
             held.register(&manifest.name, &manifest.summary, default);
         }
@@ -778,7 +778,7 @@ fn build(options: &Options, may_ask: bool) -> Result<Built, String> {
         }
         None => {
             lines.push(
-                "tunnel: none, this machine is only reachable from itself. proxtrace helper add fetches one."
+                "tunnel: none, this machine is only reachable from itself. my-jarvis helper add fetches one."
                     .to_string(),
             );
             None
@@ -823,7 +823,7 @@ fn build(options: &Options, may_ask: bool) -> Result<Built, String> {
     }
     if let Some(program) = unapproved.first() {
         live.say(&format!(
-            "{} is not approved, so no tool is offered to the agent. proxtrace tool {} --trust allows that exact file.",
+            "{} is not approved, so no tool is offered to the agent. my-jarvis tool {} --trust allows that exact file.",
             program, program
         ));
     }
@@ -832,7 +832,7 @@ fn build(options: &Options, may_ask: bool) -> Result<Built, String> {
     {
         let server = server.clone();
         std::thread::spawn(move || {
-            if let Err(reason) = proxtrace_server::serve_shared(listener, server) {
+            if let Err(reason) = my_jarvis_server::serve_shared(listener, server) {
                 eprintln!("the local server stopped: {}", reason);
             }
         });
@@ -931,7 +931,7 @@ fn open_command(args: &[String]) -> Result<(), String> {
     if let Some(first) = built.lines.first() {
         let _ = first;
     }
-    let outcome = proxtrace_screen::run_panel(
+    let outcome = my_jarvis_screen::run_panel(
         &mut conversation::Conversation::new(&mut built.live), live::tick_period());
     // Whatever happened, the tunnel goes with the window. A session nobody is watching is a session nobody is
     // guarding, and the whole promise of this app is that it stops when you close it.
@@ -1002,7 +1002,7 @@ fn offer_to_fetch(dir: &Path) -> Option<install::Installed> {
         Err(_) => false,
     };
     if !yes {
-        println!("tunnel: left alone. proxtrace helper add fetches one whenever you want it.");
+        println!("tunnel: left alone. my-jarvis helper add fetches one whenever you want it.");
         return None;
     }
     match download_and_install(dir, &install::official_source(), None, None) {
@@ -1033,7 +1033,7 @@ fn download_and_install(
 ) -> Result<install::Installed, String> {
     println!("source: {}", source);
     let bytes = source::read(source)?;
-    let digest = proxtrace_tunnel::verify::hash(&bytes);
+    let digest = my_jarvis_tunnel::verify::hash(&bytes);
     println!("read: {} bytes from {}", bytes.len(), source);
     println!("blake3: {}", digest);
     ledger(dir, "helper.install.asked", &format!("{} from {}", digest, source))?;
@@ -1115,7 +1115,7 @@ fn tools_command() -> Result<(), String> {
     let dir = paths::app_dir()?;
     let workspace = std::env::current_dir().map_err(|e| format!("there is no folder to look from: {}", e))?;
     println!("built in:");
-    for tool in proxtrace_core::caps::BUILTIN {
+    for tool in my_jarvis_core::caps::BUILTIN {
         let caps: Vec<&str> = tool.caps.iter().map(|cap| cap.as_str()).collect();
         println!("  {:<12} {:<10} {}", tool.name, caps.join(","), tool.summary);
     }
@@ -1306,12 +1306,12 @@ use keys::{is_fingerprint, tidy as tidy_fingerprint};
 fn key_that_signed_pin(claim: &install::Claim) -> Result<[u8; 32], String> {
     let keys = trust::accepted_keys();
     for key in &keys {
-        if proxtrace_tunnel::verify::verify_claim(&claim.version, &claim.blake3_hex, &claim.signature_b64, key).is_ok()
+        if my_jarvis_tunnel::verify::verify_claim(&claim.version, &claim.blake3_hex, &claim.signature_b64, key).is_ok()
         {
             return Ok(*key);
         }
     }
-    Err(install::explain(proxtrace_tunnel::verify::VerifyError::BadSignature))
+    Err(install::explain(my_jarvis_tunnel::verify::VerifyError::BadSignature))
 }
 
 /// Hand one folder outside the workspace to the agent, read only.
@@ -1443,7 +1443,7 @@ fn policy_command(args: &[String]) -> Result<(), String> {
             let (tool, word) = spec
                 .split_once(':')
                 .ok_or_else(|| format!("{} should be TOOL:MODE, like fs.write:ask", spec))?;
-            let mode = proxtrace_core::perm::Mode::from_str(word)
+            let mode = my_jarvis_core::perm::Mode::from_str(word)
                 .ok_or_else(|| format!("{} is not auto, ask or deny", word.trim()))?;
             perms.set(tool.trim(), mode);
         }
@@ -1639,7 +1639,7 @@ fn split_list(text: &str) -> Vec<String> {
     text.split(',').map(|item| item.trim().to_lowercase()).filter(|item| !item.is_empty()).collect()
 }
 
-/// `proxtrace guide`: the brief for the agent, printed or written into a folder.
+/// `my-jarvis guide`: the brief for the agent, printed or written into a folder.
 ///
 /// The handoff note says how to get in, once, with one address. This says the rest: what is signed and how, what every
 /// endpoint takes, why a change can sit there for two minutes, and what each refusal means. A person can print it,
@@ -1676,7 +1676,7 @@ fn guide_command(args: &[String]) -> Result<(), String> {
         };
         let path = guide::write_into(&folder, address.as_deref())?;
         println!("wrote: {}", path.display());
-        println!("the agent can read it once it is in. the same text without an address: proxtrace guide");
+        println!("the agent can read it once it is in. the same text without an address: my-jarvis guide");
     } else {
         print!("{}", guide::text(address.as_deref()));
     }
@@ -1694,7 +1694,7 @@ pub(crate) fn ledger(dir: &Path, kind: &str, detail: &str) -> Result<(), String>
     let existing: Vec<String> = std::fs::read_to_string(&path)
         .map(|text| text.lines().map(|line| line.to_string()).collect())
         .unwrap_or_default();
-    let (seq, prev) = proxtrace_core::audit::resume_from(&existing);
+    let (seq, prev) = my_jarvis_core::audit::resume_from(&existing);
     let mut chain = Chain::resuming(Box::new(sink::FileSink::at(&path)?), seq, prev);
     chain.begin(now_ms(), kind, detail).map(|_| ())
 }
@@ -1728,7 +1728,7 @@ fn helper_command(args: &[String]) -> Result<(), String> {
                 .to_string(),
         ),
         Some(other) => {
-            Err(format!("proxtrace helper does not know {}. it takes add, or nothing for the state of it.", other))
+            Err(format!("my-jarvis helper does not know {}. it takes add, or nothing for the state of it.", other))
         }
     }
 }
@@ -1759,10 +1759,10 @@ fn helper_add(args: &[String], dir: &Path) -> Result<(), String> {
             // The pinned path. A pin is a signature, so it needs a key, and a build without one says so rather than
             // pretending the download was checked.
             if trust::accepted_keys().is_empty() {
-                return Err("a pin has to be checked against a key, and this build carries none, so it cannot install from one. run proxtrace helper add without --pin to install a download, or with --expect to require a hash.".to_string());
+                return Err("a pin has to be checked against a key, and this build carries none, so it cannot install from one. run my-jarvis helper add without --pin to install a download, or with --expect to require a hash.".to_string());
             }
             let bytes = source::read(&source)?;
-            let digest = proxtrace_tunnel::verify::hash(&bytes);
+            let digest = my_jarvis_tunnel::verify::hash(&bytes);
             println!("read: {} bytes from {}", bytes.len(), source);
             println!("blake3: {}", digest);
             ledger(dir, "helper.install.asked", &format!("{} from {} (pinned)", digest, source))?;
@@ -1829,14 +1829,14 @@ fn helper_pin(args: &[String]) -> Result<(), String> {
     let from = from.ok_or("--from is required, because a pin is about a particular file")?;
     let version = version.unwrap_or_else(|| "development".to_string());
     let bytes = source::read(&from)?;
-    let digest = proxtrace_tunnel::verify::hash(&bytes);
+    let digest = my_jarvis_tunnel::verify::hash(&bytes);
     let signing = ed25519_dalek::SigningKey::from_bytes(&trust::DEV_SEED);
-    let signature = signing.sign(proxtrace_tunnel::verify::statement(&version, &digest).as_bytes());
+    let signature = signing.sign(my_jarvis_tunnel::verify::statement(&version, &digest).as_bytes());
     let pin = serde_json::json!({
         "schema": 1,
         "version": version,
         "blake3": digest,
-        "signature": proxtrace_core::auth::b64_encode(&signature.to_bytes()),
+        "signature": my_jarvis_core::auth::b64_encode(&signature.to_bytes()),
     });
     println!("{}", serde_json::to_string_pretty(&pin).unwrap_or_default());
     eprintln!(
@@ -1921,7 +1921,7 @@ fn update_from_manifest(from: &str, dir: &Path, current: &Path, check_only: bool
 
     let payload_from = source::beside(from, &manifest.payload);
     let bytes = source::read(&payload_from)?;
-    let digest = proxtrace_tunnel::verify::hash(&bytes);
+    let digest = my_jarvis_tunnel::verify::hash(&bytes);
     if !digest.eq_ignore_ascii_case(&manifest.claim.blake3_hex) {
         return Err(format!(
             "the file at {} is not the one the signed update describes, so nothing was replaced",
@@ -2177,7 +2177,7 @@ fn tool_command(args: &[String]) -> Result<(), String> {
 
     // The ceiling holds here too: the command line is not a way to leave a tool running for an hour.
     let deadline = timeout.unwrap_or_else(|| tool.deadline());
-    let deadline = deadline.clamp(1, proxtrace_core::tool::MAX_TIMEOUT_MS);
+    let deadline = deadline.clamp(1, my_jarvis_core::tool::MAX_TIMEOUT_MS);
     match tool.call(&command, &map, deadline) {
         Ok(result) => {
             println!("{}", serde_json::to_string_pretty(&result).unwrap_or_default());
@@ -2200,7 +2200,7 @@ fn tool_command(args: &[String]) -> Result<(), String> {
 fn trust_tool(program: &str) -> Result<(), String> {
     let path = std::path::absolute(program).map_err(|e| format!("{}: {}", program, e))?;
     let bytes = std::fs::read(&path).map_err(|e| format!("{} cannot be read: {}", path.display(), e))?;
-    let digest = proxtrace_tunnel::verify::hash(&bytes);
+    let digest = my_jarvis_tunnel::verify::hash(&bytes);
     let root = path.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from("."));
     let tool = runner::ToolRunner::start(&path, &root, limits_here().to_job_limits())
         .map_err(|reason| format!("{} would not start, so it cannot be approved: {}", path.display(), reason))?;

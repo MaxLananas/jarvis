@@ -13,7 +13,7 @@
 //! * a path that is about to be created has its **parent** canonicalised instead, since the thing itself is not there
 //!   yet and a tool that cannot make a file it was asked to make is a tool that gets used by hand.
 
-use proxtrace_core::errors::ToolError;
+use my_jarvis_core::errors::ToolError;
 use std::path::{Path, PathBuf};
 
 pub const ROOTED: &str = "px1.jail.rooted";
@@ -133,8 +133,8 @@ impl Place {
 pub fn text(args: &serde_json::Map<String, serde_json::Value>, name: &str) -> Result<String, ToolError> {
     match args.get(name) {
         Some(serde_json::Value::String(value)) => Ok(value.clone()),
-        Some(_) => Err(ToolError::new(proxtrace_core::tool::BAD_ARG, format!("{} has to be text", name))),
-        None => Err(ToolError::new(proxtrace_core::tool::MISSING_ARG, format!("{} is required", name))
+        Some(_) => Err(ToolError::new(my_jarvis_core::tool::BAD_ARG, format!("{} has to be text", name))),
+        None => Err(ToolError::new(my_jarvis_core::tool::MISSING_ARG, format!("{} is required", name))
             .hint(format!("pass {{\"{}\": \"...\"}}", name))),
     }
 }
@@ -155,17 +155,17 @@ pub fn number(args: &serde_json::Map<String, serde_json::Value>, name: &str) -> 
 /// `expect`, which refuses a file somebody else has changed, and the hash returned by every write.
 pub fn hash_of(path: &Path) -> Option<String> {
     let bytes = std::fs::read(path).ok()?;
-    Some(proxtrace_tunnel_hash(&bytes))
+    Some(my_jarvis_tunnel_hash(&bytes))
 }
 
 /// blake3 over bytes, named once so every tool agrees with every other about what a hash of a file is.
-pub fn proxtrace_tunnel_hash(bytes: &[u8]) -> String {
+pub fn my_jarvis_tunnel_hash(bytes: &[u8]) -> String {
     // The tunnel crate owns the one hash implementation in this workspace, and a second one would eventually disagree.
-    proxtrace_tunnel_verify_hash(bytes)
+    my_jarvis_tunnel_verify_hash(bytes)
 }
 
-fn proxtrace_tunnel_verify_hash(bytes: &[u8]) -> String {
-    proxtrace_tunnel::verify::hash(bytes)
+fn my_jarvis_tunnel_verify_hash(bytes: &[u8]) -> String {
+    my_jarvis_tunnel::verify::hash(bytes)
 }
 
 #[cfg(test)]
@@ -173,7 +173,7 @@ mod tests {
     use super::*;
 
     fn place(tag: &str) -> Place {
-        let base = std::env::temp_dir().join(format!("proxtrace-place-{}-{}", tag, std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-place-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("inside")).unwrap();
         std::fs::create_dir_all(base.join("inside/deeper")).unwrap();

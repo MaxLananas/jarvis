@@ -1,6 +1,6 @@
 # The name
 
-**Proxtrace™** and the mark `px1` are used by this project as its name. This page says what that means for anybody who
+**My Jarvis™** and the mark `px1` are used by this project as its name. This page says what that means for anybody who
 wants to use the name, refer to the project, or build on the code — in the plainest terms available, and with the
 caveat that it is a project policy and not legal advice.
 
@@ -18,27 +18,27 @@ say.
 The **name** is not part of that grant. Copyright and trademark are different things: the licences above give you the
 code; they do not give you the project's identity. This is the ordinary arrangement for open-source projects
 (the same split the Apache Foundation, Mozilla and the Linux kernel make), and it exists for one reason: so that a
-person who runs something called Proxtrace knows it is this one.
+person who runs something called My Jarvis knows it is this one.
 
 ## What you may do without asking
 
-- **Say what it is.** "Built on Proxtrace", "a Proxtrace tool", "compatible with Proxtrace 2.2", "a client for
-  Proxtrace" — nominative use, in prose, in a README, in a blog post, in a talk title, in a comparison.
+- **Say what it is.** "Built on My Jarvis", "a My Jarvis tool", "compatible with My Jarvis 2.2", "a client for
+  My Jarvis" — nominative use, in prose, in a README, in a blog post, in a talk title, in a comparison.
 - **Keep the name in a copy you did not modify.** Redistributing an unmodified release, in a package manager, a mirror,
   a corporate software catalogue, or a training image, with its name intact and its notices kept.
-- **Use it in a fork's description.** "This is a fork of Proxtrace" — as a statement of where the code came from.
+- **Use it in a fork's description.** "This is a fork of My Jarvis" — as a statement of where the code came from.
 - **Write about it, teach it, review it, criticise it.** Nothing here limits commentary, and none of it requires
   permission.
 - **Use the word in a package name, a module name, or a file name inside your own work**, as a dependency or an
-  import — `proxtrace-client`, `proxtrace_agent.py` — where it names what it talks to.
+  import — `my-jarvis-client`, `my_jarvis_agent.py` — where it names what it talks to.
 
 ## What needs a different name
 
 - **A modified version distributed to other people.** A fork with your changes should carry your own name, and may say
-  in its description that it is derived from Proxtrace. The reason is not vanity: a modified build that keeps the name
+  in its description that it is derived from My Jarvis. The reason is not vanity: a modified build that keeps the name
   is a modified build whose behaviour a person will hold this project responsible for. The project's whole argument is
   about what its guarantees are worth, and a divergence with the same name breaks the argument.
-- **Anything that implies endorsement.** "Proxtrace Pro", "Proxtrace Certified", "Official Proxtrace for X", a logo
+- **Anything that implies endorsement.** "My Jarvis Pro", "My Jarvis Certified", "Official My Jarvis for X", a logo
   that looks like this one, or a domain that reads as the project's own — not without written permission from the
   project owner.
 - **A commercial product or service built on it.** Sell your work, charge for support, host it for others — that is
@@ -48,7 +48,7 @@ person who runs something called Proxtrace knows it is this one.
 ## The mark itself
 
 There is no logo file in this repository, no icon, and no wordmark beyond the word. If a logo is drawn later, this page
-will say what may be done with it. Until then, "Proxtrace" in a normal typeface is the whole of the mark, and the two
+will say what may be done with it. Until then, "My Jarvis" in a normal typeface is the whole of the mark, and the two
 things to avoid are the ones above: a lookalike, and an implied endorsement.
 
 ## Asking

@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           $declared = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$' | Select-Object -First 1).Matches[0].Groups[1].Value
-          "PROXTRACE_VERSION=$declared" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "MY_JARVIS_VERSION=$declared" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Write-Host "declared version: $declared"
 
       # The tag and the declared version have to agree. A release named 0.0.2 that contains a 0.0.1 binary is the
@@ -40,10 +40,19 @@ jobs:
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}".TrimStart('v')
-          Write-Host "tag: $tag, declared: $env:PROXTRACE_VERSION"
-          if ($env:PROXTRACE_VERSION -ne $tag) {
-            throw "the tag $tag does not match the declared version $env:PROXTRACE_VERSION"
+          Write-Host "tag: $tag, declared: $env:MY_JARVIS_VERSION"
+          if ($env:MY_JARVIS_VERSION -ne $tag) {
+            throw "the tag $tag does not match the declared version $env:MY_JARVIS_VERSION"
           }
+
+      - name: build desktop frontend (tauri frontendDist)
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: build
         env:
@@ -60,21 +69,21 @@ jobs:
           # Staging lives in one script, because CI runs it on every push and the release runs it once. The 2.2.3 and
           # 2.2.4 releases both died inside a packaging step that only ran on a tag.
           ./spec/tools/stage-archive.ps1
-          # The program on its own, and the same kind of hash beside it. `proxtrace update` fetches this one file
+          # The program on its own, and the same kind of hash beside it. `my-jarvis update` fetches this one file
           # rather than the archive, because unpacking a zip to replace a binary is a step with nothing to gain.
-          Copy-Item target/release/proxtrace.exe proxtrace.exe
-          $exe_hash = (Get-FileHash "proxtrace.exe" -Algorithm SHA256).Hash.ToLower()
-          "$exe_hash  proxtrace.exe" | Out-File -Encoding ascii "proxtrace.exe.sha256"
-          Get-ChildItem "proxtrace-x86_64-pc-windows-msvc.zip*", "proxtrace.exe*" | Select-Object Name, Length
+          Copy-Item target/release/my-jarvis-cli.exe my-jarvis-cli.exe
+          $exe_hash = (Get-FileHash "my-jarvis-cli.exe" -Algorithm SHA256).Hash.ToLower()
+          "$exe_hash  my-jarvis-cli.exe" | Out-File -Encoding ascii "my-jarvis-cli.exe.sha256"
+          Get-ChildItem "my-jarvis-x86_64-pc-windows-msvc.zip*", "my-jarvis-cli.exe*" | Select-Object Name, Length
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: proxtrace-windows
+          name: my-jarvis-windows
           path: |
-            proxtrace-x86_64-pc-windows-msvc.zip
-            proxtrace-x86_64-pc-windows-msvc.zip.sha256
-            proxtrace.exe
-            proxtrace.exe.sha256
+            my-jarvis-x86_64-pc-windows-msvc.zip
+            my-jarvis-x86_64-pc-windows-msvc.zip.sha256
+            my-jarvis-cli.exe
+            my-jarvis-cli.exe.sha256
           if-no-files-found: error
 
       # Uploaded before the check, so a run that fails it still has the binary to look at. A build script that
@@ -85,7 +94,7 @@ jobs:
       # says what is in it, which is the only way to check from a machine that cannot run the program.
       - name: the exe carries its icon
         shell: pwsh
-        run: python spec/tools/check_icon.py proxtrace.exe
+        run: python spec/tools/check_icon.py my-jarvis-cli.exe
 
       - name: publish
         if: startsWith(github.ref, 'refs/tags/')
@@ -93,9 +102,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $zip = "proxtrace-x86_64-pc-windows-msvc.zip"
+          $zip = "my-jarvis-x86_64-pc-windows-msvc.zip"
           $hash = Get-Content "$zip.sha256"
-          $exe_hash = Get-Content "proxtrace.exe.sha256"
+          $exe_hash = Get-Content "my-jarvis-cli.exe.sha256"
           # A single-quoted here-string, then plain substitution. In a double-quoted one the backtick is PowerShell's
           # escape character, and the notes of 2.2.9 came out with their code fence reduced to one stray backtick and
           # the two hashes wrapped in what was left. `--notes-file` keeps the text away from the command line's own
@@ -109,15 +118,15 @@ jobs:
           __ARCHIVE__
           ```
 
-          The program on its own, which is what `proxtrace update` fetches:
+          The program on its own, which is what `my-jarvis update` fetches:
 
           ```
           __EXE__
           ```
 
           The hashes are what they are: proof the file did not change in transit, and not a signature. The signature
-          is a separate file, `latest.json`, which names this version and the blake3 of `proxtrace.exe` and is
-          signed by the release key. `proxtrace update` reads it before it reads the program.
+          is a separate file, `latest.json`, which names this version and the blake3 of `my-jarvis-cli.exe` and is
+          signed by the release key. `my-jarvis update` reads it before it reads the program.
 
           **This workflow cannot sign, on purpose.** The private half of the release key is not a secret in this
           repository, and a build machine that can sign is a build machine that can be made to sign anything. Signing
@@ -125,7 +134,7 @@ jobs:
 
           ```
           cargo run --release --example sign_manifest -- \
-            --exe proxtrace.exe --version $env:PROXTRACE_VERSION --key <key file> --notes "..."
+            --exe my-jarvis-cli.exe --version $env:MY_JARVIS_VERSION --key <key file> --notes "..."
           gh release upload __TAG__ latest.json
           ```
 
@@ -141,8 +150,8 @@ jobs:
           # which are not, and a release page that did not say so would be the one place the project overstated
           # itself.
           $flags = @()
-          if ($env:PROXTRACE_VERSION.StartsWith("0.")) { $flags += "--prerelease" }
-          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" proxtrace.exe proxtrace.exe.sha256 `
-            --title "Proxtrace $env:GITHUB_REF_NAME" `
+          if ($env:MY_JARVIS_VERSION.StartsWith("0.")) { $flags += "--prerelease" }
+          gh release create $env:GITHUB_REF_NAME $zip "$zip.sha256" my-jarvis-cli.exe my-jarvis-cli.exe.sha256 `
+            --title "My Jarvis $env:GITHUB_REF_NAME" `
             --notes-file release-notes.md `
             --verify-tag @flags

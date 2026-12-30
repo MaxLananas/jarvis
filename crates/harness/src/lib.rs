@@ -1,8 +1,8 @@
-//! # proxtrace-harness — autonomous agent harness core
+//! # my-jarvis-harness — autonomous agent harness core
 //!
 //! The runtime JARVIS's agent loop needs, as a pure synchronous crate with
 //! no platform code and no new dependencies (serde/serde_json plus the
-//! existing `proxtrace-core` jail are reused):
+//! existing `my-jarvis-core` jail are reused):
 //!
 //! - [`tools`] — unified tool registry: JSON-schema-validated calls,
 //!   parallel batches, timeouts/cancellation, journaled in/out, replay of

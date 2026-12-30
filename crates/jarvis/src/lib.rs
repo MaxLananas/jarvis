@@ -1,4 +1,4 @@
-//! Proxtrace Jarvis: the application state shared by every subsystem.
+//! My Jarvis: the application state shared by every subsystem.
 //!
 //! The desktop shell (Tauri) and the background workers (agent runs, Telegram polling, the
 //! automation scheduler) all hold an `Arc<AppState>`. State owns the database, the notes folder,
@@ -47,7 +47,7 @@ pub mod verifier;
 
 /// The agent harness core, re-exported for desktop wiring
 /// (planner-executor, skills engine, team runner, offline evals).
-pub use proxtrace_harness as harness;
+pub use my_jarvis_harness as harness;
 
 use base64::Engine;
 use notes::Notes;
@@ -91,15 +91,36 @@ pub struct AppState {
     pub gateway: gateway::Gateway,
 }
 
+/// Where the desktop app keeps its database, notes and skills.
+///
+/// The pre-rebrand folder `%APPDATA%\\proxtrace` is moved to `%APPDATA%\\my-jarvis` on the first run of this build.
+/// A plain rename keeps every file untouched; if the old build still holds the database open the rename fails and
+/// the old folder is used in place, so an upgrade never loses or forks existing data.
+pub const HOME_ENV: &str = "MY_JARVIS_HOME";
+const LEGACY_HOME_ENV: &str = "PROXTRACE_JARVIS_HOME";
+
 pub fn default_home() -> PathBuf {
-    if let Some(custom) = std::env::var_os("PROXTRACE_JARVIS_HOME") {
+    if let Some(custom) = std::env::var_os(HOME_ENV).or_else(|| std::env::var_os(LEGACY_HOME_ENV)) {
         return PathBuf::from(custom);
     }
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from("."));
-    base.join("proxtrace").join("jarvis")
+    let new_root = base.join("my-jarvis");
+    let legacy_root = base.join("proxtrace");
+    if !new_root.exists() && legacy_root.is_dir() {
+        let _ = std::fs::rename(&legacy_root, &new_root);
+    }
+    let new = new_root.join("jarvis");
+    if !new.exists() {
+        let legacy = legacy_root.join("jarvis");
+        if legacy.is_dir() && std::fs::rename(&legacy, &new).is_err() {
+            // The old build is probably still running and holding the database; keep it usable.
+            return legacy;
+        }
+    }
+    new
 }
 
 impl AppState {
@@ -144,7 +165,7 @@ impl AppState {
         let http = reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(180))
-            .user_agent(format!("ProxtraceJarvis/{}", VERSION))
+            .user_agent(format!("MyJarvis/{}", VERSION))
             .build()
             .map_err(|e| format!("cannot initialise the network client: {e}"))?;
         Ok(Arc::new(AppState {
@@ -182,6 +203,12 @@ impl AppState {
         store::kv_get(&conn, key)
     }
 
+    /// The browsable repository path. New key, with the pre-rebrand key read as fallback so an upgrade keeps the
+    /// value that was saved before the rename.
+    pub fn repo_setting(&self) -> Option<String> {
+        self.setting("my-jarvis.repo").or_else(|| self.setting("proxtrace.repo"))
+    }
+
     pub fn set_setting(&self, key: &str, value: &str) -> Result<(), String> {
         let conn = self.store.lock();
         store::kv_set(&conn, key, value)
@@ -194,7 +221,7 @@ impl AppState {
         let blob = base64::engine::general_purpose::STANDARD
             .decode(stored)
             .ok()?;
-        proxtrace_platform::inspect::unprotect_secret(&blob)
+        my_jarvis_platform::inspect::unprotect_secret(&blob)
     }
 
     pub fn set_secret(&self, name: &str, value: &str) -> Result<(), String> {
@@ -202,7 +229,7 @@ impl AppState {
         if value.trim().is_empty() {
             return self.set_setting(&key, "");
         }
-        let blob = proxtrace_platform::inspect::protect_secret(value.trim())?;
+        let blob = my_jarvis_platform::inspect::protect_secret(value.trim())?;
         self.set_setting(
             &key,
             &base64::engine::general_purpose::STANDARD.encode(blob),
@@ -376,8 +403,15 @@ impl AppState {
 /// second on the nearest existing ancestor, so a junction or symlink that points outside is
 /// refused too.
 pub fn resolve_in(root: &Path, relative: &str) -> Result<PathBuf, String> {
+    // Windows drive-letter (`C:/...`, `C:...`) and UNC (`\\host\share`, `//host/share`) paths are absolute on
+    // Windows even when this build runs elsewhere; refuse them on every platform so a workspace rule does not
+    // silently depend on the host the test ran on.
+    let bytes = relative.as_bytes();
+    let windows_absolute = relative.starts_with("\\\\")
+        || relative.starts_with("//")
+        || (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':');
     let requested = Path::new(relative);
-    if requested.is_absolute() {
+    if requested.is_absolute() || windows_absolute {
         return Err("path must be relative to the workspace".into());
     }
     let mut out = root.to_path_buf();
@@ -748,7 +782,7 @@ pub fn run() {
             atelier::atelier_ics,
         ])
         .run(tauri::generate_context!())
-        .expect("Proxtrace Jarvis failed to start");
+        .expect("My Jarvis failed to start");
 }
 
 #[cfg(test)]

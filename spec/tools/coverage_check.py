@@ -33,7 +33,7 @@ except ImportError:  # pragma: no cover
     sys.exit("requires pyyaml:  pip install pyyaml")
 
 ROOT = Path(__file__).resolve().parents[2]
-SPEC = ROOT / "spec" / "PROXTRACE-SPEC.md"
+SPEC = ROOT / "spec" / "MY-JARVIS-SPEC.md"
 REDTEAM = ROOT / "spec" / "RED-TEAM.md"
 LEDGER = ROOT / "spec" / "ledger" / "coverage.yaml"
 SCHEMAS = ROOT / "spec" / "schemas"
