@@ -1,0 +1,68 @@
+:root {
+  --jarvis-bg: #09090b;
+  --jarvis-bg-elevated: #111114;
+  --jarvis-surface: #18181b;
+  --jarvis-surface-hover: #27272a;
+  --jarvis-border: rgba(255, 255, 255, 0.1);
+  --jarvis-border-strong: rgba(255, 255, 255, 0.2);
+  --jarvis-text: #f4f4f5;
+  --jarvis-text-muted: #a1a1aa;
+  --jarvis-accent: #f59e0b;
+  --jarvis-accent-soft: rgba(245, 158, 11, 0.15);
+  --jarvis-ok: #10b981;
+  --jarvis-danger: #f43f5e;
+  --jarvis-info: #0ea5e9;
+  --jarvis-radius-sm: 4px;
+  --jarvis-radius-md: 8px;
+  --jarvis-radius-lg: 12px;
+  --jarvis-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --jarvis-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--jarvis-bg);
+  color: var(--jarvis-text);
+  font-family: "Urbanist", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--jarvis-accent);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--jarvis-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
