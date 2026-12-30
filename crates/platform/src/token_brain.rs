@@ -235,28 +235,30 @@ pub struct CacheMetrics {
 
 #[derive(Clone, Default)]
 pub struct SemanticCache {
-    entries: HashMap<u64, (String, usize)>,
+    entries: HashMap<u64, (String, String, usize)>,
     pub metrics: CacheMetrics,
 }
 
 impl SemanticCache {
-    pub fn make_key(task: &str, snap_fingerprint: u64) -> u64 {
-        fnv1a_64(format!("{task}|{snap_fingerprint}").as_bytes())
+    pub fn make_key(task: &str, snap_fingerprint: u64) -> (u64, String) {
+        let raw = format!("{task}|{snap_fingerprint}");
+        (fnv1a_64(raw.as_bytes()), raw)
     }
 
-    pub fn get(&mut self, key: u64) -> Option<String> {
-        if let Some((val, saved)) = self.entries.get(&key) {
-            self.metrics.hits += 1;
-            self.metrics.tokens_saved += *saved as u64;
-            Some(val.clone())
-        } else {
-            self.metrics.misses += 1;
-            None
+    pub fn get(&mut self, key: &(u64, String)) -> Option<String> {
+        if let Some((stored_raw, val, saved)) = self.entries.get(&key.0) {
+            if stored_raw == &key.1 {
+                self.metrics.hits += 1;
+                self.metrics.tokens_saved += *saved as u64;
+                return Some(val.clone());
+            }
         }
+        self.metrics.misses += 1;
+        None
     }
 
-    pub fn insert(&mut self, key: u64, value: String, est_tokens: usize) {
-        self.entries.insert(key, (value, est_tokens));
+    pub fn insert(&mut self, key: (u64, String), value: String, est_tokens: usize) {
+        self.entries.insert(key.0, (key.1, value, est_tokens));
     }
 }
 
@@ -401,9 +403,9 @@ mod tests {
 
         let mut cache = SemanticCache::default();
         let key = SemanticCache::make_key("Ground", 42);
-        assert!(cache.get(key).is_none());
-        cache.insert(key, "mark=2".into(), compiled.compiled_tokens);
-        assert_eq!(cache.get(key).as_deref(), Some("mark=2"));
+        assert!(cache.get(&key).is_none());
+        cache.insert(key.clone(), "mark=2".into(), compiled.compiled_tokens);
+        assert_eq!(cache.get(&key).as_deref(), Some("mark=2"));
         assert_eq!(cache.metrics.hits, 1);
     }
 
