@@ -500,6 +500,7 @@ mod tests {
         let mut state = RunState {
             run_id: "r1".into(),
             goal: "goal".into(),
+            plan: None,
             steps: vec![StepState {
                 id: "s1".into(),
                 title: "t".into(),
@@ -518,6 +519,11 @@ mod tests {
         store.save_state(&state, 110).unwrap();
         let loaded = store.load_state("r1").unwrap().unwrap();
         assert_eq!(loaded.tokens_used, 12);
+        // Backfill path: a state without a plan gets one from the next save.
+        state.plan = Some(crate::planner::Plan { goal: "goal".into(), steps: vec![] });
+        store.save_state(&state, 120).unwrap();
+        let loaded = store.load_state("r1").unwrap().unwrap();
+        assert_eq!(loaded.plan.as_ref().map(|p| p.goal.as_str()), Some("goal"));
         assert_eq!(loaded.context.decisions, vec!["pinned".to_string()]);
         assert!(store.load_state("nope").unwrap().is_none());
     }

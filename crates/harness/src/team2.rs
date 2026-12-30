@@ -282,6 +282,7 @@ pub(crate) fn run_worker(
     let mut state = RunState {
         run_id: run_id.clone(),
         goal: spec.task.clone(),
+        plan: None,
         steps: Vec::new(),
         context: Default::default(),
         tokens_used: 0,

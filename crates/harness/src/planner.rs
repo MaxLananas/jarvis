@@ -262,6 +262,13 @@ pub struct StepState {
 pub struct RunState {
     pub run_id: String,
     pub goal: String,
+    /// The plan being executed, persisted with the state so a resumed
+    /// process can re-execute pending steps faithfully (StepState alone
+    /// carries no tool/prompt/verify). None only for states written
+    /// before this field existed; the executor backfills it from the
+    /// plan it was handed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<Plan>,
     pub steps: Vec<StepState>,
     pub context: Context,
     pub tokens_used: u64,
@@ -587,6 +594,7 @@ impl Executor {
             None => RunState {
                 run_id: run_id.to_string(),
                 goal: plan.goal.clone(),
+                plan: Some(plan.clone()),
                 steps: plan
                     .steps
                     .iter()
@@ -608,6 +616,9 @@ impl Executor {
         };
         if state.context.turns.is_empty() && !state.goal.is_empty() {
             state.context.add_turn(format!("Goal: {}", state.goal));
+        }
+        if state.plan.is_none() {
+            state.plan = Some(plan.clone());
         }
         if let Some(hook) = &self.memory_hook {
             if was_fresh {
