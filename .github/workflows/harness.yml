@@ -128,6 +128,13 @@ jobs:
 
       - name: check proxtrace-jarvis (harness wiring compiles)
         shell: bash
+        env:
+          # The repo's .cargo/config.toml pins the owner's local
+          # rust-lld path (C:\\Users\\MAXENCE\\...), which breaks on
+          # any other machine — and is why the main ci windows job is
+          # red on main too. Job-local override via cargo's env config
+          # (env beats file config); the repo file stays untouched.
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: lld-link
         run: |
           set +e
           cargo check -p proxtrace-jarvis --locked > check.log 2>&1
