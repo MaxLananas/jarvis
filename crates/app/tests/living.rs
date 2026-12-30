@@ -99,7 +99,7 @@ fn the_window_draws_the_session_and_the_keys_move_between_tabs() {
         eprintln!("no script on this machine, so the window cannot be shown to a pseudo terminal");
         return;
     }
-    let (text, ok) = watch("tabs", &["2", "4", "3", "1", "q"], &[]);
+    let (text, ok) = watch("tabs", &["2", "4", "3", "1", "q", "/quit\r"], &[]);
     assert!(ok, "the window did not close cleanly:\n{}", text);
 
     // The frame itself: a title, the four tabs, and the keys that do something.
@@ -149,7 +149,7 @@ fn the_window_shows_the_address_the_helper_announced() {
     }
     // Two keys rather than one, because the address arrives while the window is already open and the frame that
     // shows it is the frame drawn after it arrived.
-    let (text, ok) = watch("address-run", &["1", "q"], &["--helper", &helper.to_string_lossy()]);
+    let (text, ok) = watch("address-run", &["1", "q", "/quit\r"], &["--helper", &helper.to_string_lossy()]);
     assert!(ok, "the window did not close cleanly:\n{}", text);
     // The header gives the address a fixed width and cuts a long one with an ellipsis, so the test looks for the
     // part that survives the cut.
@@ -165,7 +165,7 @@ fn with_no_helper_the_note_is_made_for_the_local_address_and_says_it_is_local() 
     // There is no tunnel to wait for, so a note that arrived only with a tunnel address would never arrive at all.
     // The local one is still worth copying: an agent on this machine is the common case while somebody is trying
     // the thing out, and it is the case where "this address is this machine only" is the sentence that matters.
-    let (text, ok) = watch("no-helper", &["1", "q"], &["--helper", "none"]);
+    let (text, ok) = watch("no-helper", &["1", "q", "/quit\r"], &["--helper", "none"]);
     assert!(ok, "the window did not close cleanly:\n{}", text);
     assert!(
         text.contains("127.0.0.1") || text.contains("localhost"),
@@ -254,7 +254,7 @@ fn the_policy_command_says_what_a_folder_allows_and_refuses_what_it_cannot_enfor
 fn the_window_says_what_it_did_about_the_installed_apps_entry() {
     // Windows is where the entry exists, and this machine is not Windows, so the honest thing to check here is that
     // the app neither claims an entry it did not write nor fails to start over it. The Windows path is the same call.
-    let (text, ok) = watch("register-note", &["q"], &[]);
+    let (text, ok) = watch("register-note", &["q", "/quit\r"], &[]);
     assert!(ok, "the window did not close cleanly:\n{}", text);
     assert!(
         !text.contains("installed apps entry could not be written"),
@@ -316,7 +316,7 @@ fn the_policy_tab_lists_what_each_tool_does_unasked() {
     // `the_last_section_draws_the_tools_and_nothing_else`, which asserts the section's name, its sentence and its rows
     // against a real frame. This harness reads the frame from *before* the key it just sent, so a page reached on the
     // last press is a page the transcript may never show.
-    let (text, ok) = watch_at("modes", 44, &["2", "]", "q"], &[]);
+    let (text, ok) = watch_at("modes", 44, &["2", "]", "q", "/quit\r"], &[]);
     assert!(ok, "the window did not close cleanly:\n{}", text);
     for wanted in ["What may be done", "Paths", "Kept out", "Unasked"] {
         assert!(text.contains(wanted), "the rail does not name {:?}:\n{}", wanted, text);
