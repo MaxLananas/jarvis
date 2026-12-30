@@ -19,6 +19,7 @@
 pub mod access;
 pub mod audit;
 pub mod caps;
+pub mod capabilities;
 pub mod env;
 pub mod auth;
 pub mod errors;
