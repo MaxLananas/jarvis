@@ -2627,6 +2627,8 @@ name = "proxtrace-harness"
 version = "0.1.0"
 dependencies = [
  "proxtrace-core",
+ "reqwest 0.12.28",
+ "rusqlite",
  "serde",
  "serde_json",
 ]

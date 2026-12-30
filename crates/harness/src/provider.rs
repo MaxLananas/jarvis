@@ -31,6 +31,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, VecDeque};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -38,21 +39,115 @@ use std::time::Duration;
 // Wire types
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Typed provider failures. The string form keeps the markers the retry
+/// policy and the UI rely on (`HTTP 429`, `timeout`, …); the enum keeps the
+/// *kind* available to callers that need to branch on it.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ProviderError {
+    /// Network-level failure (DNS, connect, reset).
+    Transport(String),
+    /// The call exceeded its deadline.
+    Timeout(String),
+    /// The provider answered with an HTTP error status.
+    Http { status: u16, body: String },
+    /// Authentication/authorization refusal (401/403).
+    Auth(String),
+    /// The reply could not be parsed into the expected shape.
+    Parse(String),
+    /// Cancelled by the caller.
+    Cancelled,
+    /// Anything else, already formatted.
+    Other(String),
+}
+
+impl std::fmt::Display for ProviderError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ProviderError::Transport(m) => write!(f, "connection error: {m}"),
+            ProviderError::Timeout(m) => write!(f, "timeout: {m}"),
+            ProviderError::Http { status, body } => write!(f, "HTTP {status}: {body}"),
+            ProviderError::Auth(m) => write!(f, "HTTP 401 authentication failed: {m}"),
+            ProviderError::Parse(m) => write!(f, "parse error: {m}"),
+            ProviderError::Cancelled => write!(f, "cancelled"),
+            ProviderError::Other(m) => write!(f, "{m}"),
+        }
+    }
+}
+
+impl std::error::Error for ProviderError {}
+
+impl From<String> for ProviderError {
+    fn from(m: String) -> ProviderError {
+        ProviderError::Other(m)
+    }
+}
+
+impl From<&str> for ProviderError {
+    fn from(m: &str) -> ProviderError {
+        ProviderError::Other(m.to_string())
+    }
+}
+
+/// One content block of a message. Text is the common case; Image exists
+/// for the Anthropic vision endpoint (`image` blocks) and converts to an
+/// OpenAI `image_url` data URI on OpenAI-compatible routes.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ContentBlock {
+    Text { text: String },
+    Image { media_type: String, data_base64: String },
+    /// Assistant tool invocation (Anthropic `tool_use` block; converts to an
+    /// OpenAI assistant `tool_calls` entry).
+    ToolUse { id: String, name: String, input: Value },
+    /// Tool result fed back to the model (Anthropic `tool_result` block in a
+    /// user message; OpenAI `role: "tool"` message, id in `tool_use_id`).
+    ToolResult { tool_use_id: String, content: String },
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Message {
     pub role: String,
     pub content: String,
+    /// Structured blocks (vision). Empty for plain text messages; providers
+    /// that support blocks prefer them over `content` when present.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blocks: Vec<ContentBlock>,
 }
 
 impl Message {
     pub fn system(content: impl Into<String>) -> Message {
-        Message { role: "system".into(), content: content.into() }
+        Message { role: "system".into(), content: content.into(), blocks: Vec::new() }
     }
     pub fn user(content: impl Into<String>) -> Message {
-        Message { role: "user".into(), content: content.into() }
+        Message { role: "user".into(), content: content.into(), blocks: Vec::new() }
     }
     pub fn assistant(content: impl Into<String>) -> Message {
-        Message { role: "assistant".into(), content: content.into() }
+        Message { role: "assistant".into(), content: content.into(), blocks: Vec::new() }
+    }
+    /// A message carrying image blocks plus a text instruction.
+    pub fn user_with_image(text: impl Into<String>, media_type: impl Into<String>, data_base64: impl Into<String>) -> Message {
+        let text = text.into();
+        Message {
+            role: "user".into(),
+            content: text.clone(),
+            blocks: vec![
+                ContentBlock::Text { text },
+                ContentBlock::Image { media_type: media_type.into(), data_base64: data_base64.into() },
+            ],
+        }
+    }
+    /// All text the message carries (content plus text blocks), for
+    /// token estimation and providers without block support.
+    pub fn plain_text(&self) -> String {
+        let mut out = self.content.clone();
+        for b in &self.blocks {
+            if let ContentBlock::Text { text } = b {
+                if !out.contains(text.as_str()) {
+                    out.push_str(text);
+                }
+            }
+        }
+        out
     }
 }
 
@@ -65,6 +160,14 @@ pub struct CompletionRequest {
     pub tools: Vec<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub json_schema: Option<Value>,
+    /// Output token cap where the provider supports one (required by
+    /// Anthropic; a hint elsewhere).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<u32>,
+    /// Cooperative cancellation: streaming providers check it between
+    /// deltas/tokens and abort with `ProviderError::Cancelled`.
+    #[serde(skip)]
+    pub cancel: Option<Arc<AtomicBool>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -112,7 +215,7 @@ pub trait LlmProvider: Send + Sync {
         &self,
         req: &CompletionRequest,
         on_chunk: &mut dyn FnMut(&str),
-    ) -> Result<CompletionResponse, String>;
+    ) -> Result<CompletionResponse, ProviderError>;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -125,7 +228,7 @@ pub trait LlmProvider: Send + Sync {
 /// into N chunks.
 pub struct FakeProvider {
     name: String,
-    script: Mutex<VecDeque<Result<CompletionResponse, String>>>,
+    script: Mutex<VecDeque<Result<CompletionResponse, ProviderError>>>,
     requests: Mutex<Vec<CompletionRequest>>,
     stream_chunks: usize,
     on_call: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -144,8 +247,8 @@ impl FakeProvider {
 
     /// Fail `times` times with `error`, then play `responses`.
     pub fn failing_then(times: usize, error: &str, responses: Vec<CompletionResponse>) -> FakeProvider {
-        let mut script: VecDeque<Result<CompletionResponse, String>> =
-            (0..times).map(|_| Err(error.to_string())).collect();
+        let mut script: VecDeque<Result<CompletionResponse, ProviderError>> =
+            (0..times).map(|_| Err(ProviderError::Other(error.to_string()))).collect();
         script.extend(responses.into_iter().map(Ok));
         FakeProvider {
             name: "fake".into(),
@@ -185,7 +288,7 @@ impl LlmProvider for FakeProvider {
         &self,
         req: &CompletionRequest,
         on_chunk: &mut dyn FnMut(&str),
-    ) -> Result<CompletionResponse, String> {
+    ) -> Result<CompletionResponse, ProviderError> {
         self.requests.lock().expect("requests poisoned").push(req.clone());
         if let Some(f) = &self.on_call {
             f();
@@ -195,13 +298,13 @@ impl LlmProvider for FakeProvider {
             .lock()
             .expect("script poisoned")
             .pop_front()
-            .ok_or_else(|| "fake provider script exhausted".to_string())?;
+            .ok_or_else(|| ProviderError::Other("fake provider script exhausted".into()))?;
         let mut resp = next?;
         if resp.model.is_empty() {
             resp.model = req.model.clone();
         }
         if resp.input_tokens == 0 {
-            resp.input_tokens = req.messages.iter().map(|m| estimate_tokens(&m.content)).sum();
+            resp.input_tokens = req.messages.iter().map(|m| estimate_tokens(&m.plain_text())).sum();
         }
         if !resp.text.is_empty() {
             let chunks = self.stream_chunks;
@@ -267,37 +370,87 @@ pub struct RetryPolicy {
     pub base_delay_ms: u64,
     /// Delay multiplier per attempt (2.0 = classic exponential backoff).
     pub factor: f64,
+    /// Random extra milliseconds added to each backoff, drawn from a
+    /// caller-seeded `JitterRng` (0 = deterministic schedule).
+    pub jitter_ms: u64,
 }
 
 impl RetryPolicy {
     pub fn exponential(max_attempts: usize, base_delay_ms: u64) -> RetryPolicy {
-        RetryPolicy { max_attempts: max_attempts.max(1), base_delay_ms, factor: 2.0 }
+        RetryPolicy { max_attempts: max_attempts.max(1), base_delay_ms, factor: 2.0, jitter_ms: 0 }
+    }
+
+    pub fn with_jitter(mut self, jitter_ms: u64) -> RetryPolicy {
+        self.jitter_ms = jitter_ms;
+        self
     }
 
     pub fn delay_for(&self, attempt: usize) -> u64 {
         (self.base_delay_ms as f64 * self.factor.powi(attempt as i32)) as u64
     }
+
+    pub fn delay_with_jitter(&self, attempt: usize, rng: &mut JitterRng) -> u64 {
+        self.delay_for(attempt) + rng.below(self.jitter_ms + 1)
+    }
 }
 
-/// Only transient-looking failures retry: rate limits, timeouts, connection
+/// Only transient failures retry: rate limits, timeouts, connection
 /// resets, 5xx. A programming error ("invalid arguments") fails at once —
 /// retrying it would burn the budget proving the same thing.
-pub fn is_retryable(error: &str) -> bool {
-    let e = error.to_lowercase();
-    ["429", "timeout", "timed out", "connection", "rate limit", "temporarily", "reset", "502", "503", "504", "500"]
-        .iter()
-        .any(|m| e.contains(m))
+pub fn is_retryable(error: &ProviderError) -> bool {
+    match error {
+        ProviderError::Timeout(_) | ProviderError::Transport(_) => true,
+        ProviderError::Http { status, .. } => *status == 429 || *status >= 500,
+        ProviderError::Parse(_) | ProviderError::Auth(_) | ProviderError::Cancelled => false,
+        ProviderError::Other(m) => {
+            let e = m.to_lowercase();
+            ["429", "timeout", "timed out", "connection", "rate limit", "temporarily", "reset", "502", "503", "504", "500"]
+                .iter()
+                .any(|m| e.contains(m))
+        }
+    }
+}
+
+/// Tiny deterministic PRNG (xorshift64) for backoff jitter. Seeded per
+/// provider from the call count/clock by callers; tests seed it directly
+/// so the jitter schedule is reproducible. ponytail: full jitter needs no
+/// crypto-grade randomness — it needs decorrelation between clients.
+#[derive(Clone, Debug)]
+pub struct JitterRng(u64);
+
+impl JitterRng {
+    pub fn new(seed: u64) -> JitterRng {
+        JitterRng(if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed })
+    }
+
+    pub fn next_u64(&mut self) -> u64 {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.0 = x;
+        x
+    }
+
+    /// Jitter in `[0, bound)`.
+    pub fn below(&mut self, bound: u64) -> u64 {
+        if bound == 0 {
+            return 0;
+        }
+        self.next_u64() % bound
+    }
 }
 
 pub struct RetryProvider {
     inner: std::sync::Arc<dyn LlmProvider>,
     policy: RetryPolicy,
     sleeper: std::sync::Arc<dyn Sleeper>,
+    jitter: Mutex<JitterRng>,
 }
 
 impl RetryProvider {
     pub fn new(inner: std::sync::Arc<dyn LlmProvider>, policy: RetryPolicy) -> RetryProvider {
-        RetryProvider { inner, policy, sleeper: std::sync::Arc::new(RealSleeper) }
+        RetryProvider { inner, policy, sleeper: std::sync::Arc::new(RealSleeper), jitter: Mutex::new(JitterRng::new(0xC0FFEE)) }
     }
 
     pub fn with_sleeper(
@@ -305,7 +458,7 @@ impl RetryProvider {
         policy: RetryPolicy,
         sleeper: std::sync::Arc<dyn Sleeper>,
     ) -> RetryProvider {
-        RetryProvider { inner, policy, sleeper }
+        RetryProvider { inner, policy, sleeper, jitter: Mutex::new(JitterRng::new(0xC0FFEE)) }
     }
 }
 
@@ -318,8 +471,8 @@ impl LlmProvider for RetryProvider {
         &self,
         req: &CompletionRequest,
         on_chunk: &mut dyn FnMut(&str),
-    ) -> Result<CompletionResponse, String> {
-        let mut last_err = String::new();
+    ) -> Result<CompletionResponse, ProviderError> {
+        let mut last_err = ProviderError::Other("no attempt made".into());
         for attempt in 0..self.policy.max_attempts {
             match self.inner.complete(req, on_chunk) {
                 Ok(r) => return Ok(r),
@@ -329,7 +482,11 @@ impl LlmProvider for RetryProvider {
                     if last || !is_retryable(&last_err) {
                         break;
                     }
-                    self.sleeper.sleep_ms(self.policy.delay_for(attempt));
+                    let delay = {
+                        let mut rng = self.jitter.lock().expect("jitter poisoned");
+                        self.policy.delay_with_jitter(attempt, &mut rng)
+                    };
+                    self.sleeper.sleep_ms(delay);
                 }
             }
         }
@@ -356,7 +513,7 @@ pub fn complete_json(
     req: &mut CompletionRequest,
     json_schema: &Value,
     max_repairs: usize,
-) -> Result<Value, String> {
+) -> Result<Value, ProviderError> {
     req.json_schema = Some(json_schema.clone());
     let mut last_error = String::new();
     for repair in 0..=max_repairs {
@@ -376,7 +533,9 @@ pub fn complete_json(
             )));
         }
     }
-    Err(format!("structured output failed after {max_repairs} repair(s): {last_error}"))
+    Err(ProviderError::Parse(format!(
+        "structured output failed after {max_repairs} repair(s): {last_error}"
+    )))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -440,6 +599,27 @@ impl CostLedger {
         }
         self.path = Some(path);
         Ok(self)
+    }
+
+    /// Load a price table from JSON: `{ "model": {"input": 15000, "output": 60000} }`
+    /// (millicents per 1M tokens). Unknown shapes are refused whole rather
+    /// than half-applied — a half-priced ledger lies politely.
+    pub fn prices_from_json(mut self, text: &str) -> Result<CostLedger, String> {
+        let raw: BTreeMap<String, Value> =
+            serde_json::from_str(text).map_err(|e| format!("price table JSON: {e}"))?;
+        for (model, v) in &raw {
+            let inp = v.get("input").and_then(Value::as_i64).ok_or_else(|| format!("price for {model}: missing integer "input""))?;
+            let out = v.get("output").and_then(Value::as_i64).ok_or_else(|| format!("price for {model}: missing integer "output""))?;
+            self.prices.insert(model.clone(), ModelPrice { input_millicents_per_1m: inp, output_millicents_per_1m: out });
+        }
+        Ok(self)
+    }
+
+    /// Estimate the cost of a hypothetical call without recording it
+    /// (team-budget reservations use this). Second value: priced by the
+    /// fallback table because the model is unknown.
+    pub fn estimate_cost(&self, model: &str, input: u64, output: u64) -> (i64, bool) {
+        self.cost_of(model, input, output)
     }
 
     pub fn price(mut self, model: &str, price: ModelPrice) -> CostLedger {
@@ -628,12 +808,12 @@ impl LlmProvider for HttpProvider {
         &self,
         req: &CompletionRequest,
         on_chunk: &mut dyn FnMut(&str),
-    ) -> Result<CompletionResponse, String> {
-        let hp = parse_base(&self.base_url)?;
+    ) -> Result<CompletionResponse, ProviderError> {
+        let hp = parse_base(&self.base_url).map_err(ProviderError::Other)?;
         let model = if req.model.is_empty() { self.default_model.clone() } else { req.model.clone() };
         let mut req_json = json!({
             "model": model,
-            "messages": req.messages.iter().map(|m| json!({"role": m.role, "content": m.content})).collect::<Vec<_>>(),
+            "messages": req.messages.iter().map(|m| json!({"role": m.role, "content": m.plain_text()})).collect::<Vec<_>>(),
             "stream": true,
             "stream_options": {"include_usage": true},
         });
@@ -652,20 +832,20 @@ impl LlmProvider for HttpProvider {
         request.push_str(&body);
 
         let mut stream = std::net::TcpStream::connect((hp.host.as_str(), hp.port))
-            .map_err(|e| format!("connection to {}:{} failed: {e}", hp.host, hp.port))?;
+            .map_err(|e| ProviderError::Transport(format!("connection to {}:{} failed: {e}", hp.host, hp.port)))?;
         stream.set_read_timeout(Some(self.timeout)).ok();
         stream.set_write_timeout(Some(self.timeout)).ok();
-        stream.write_all(request.as_bytes()).map_err(|e| format!("write failed: {e}"))?;
+        stream.write_all(request.as_bytes()).map_err(|e| ProviderError::Transport(format!("write failed: {e}")))?;
 
         let mut reader = BufReader::new(stream);
         // Status line + headers.
         let mut status_line = String::new();
-        reader.read_line(&mut status_line).map_err(|e| format!("read failed: {e}"))?;
+        reader.read_line(&mut status_line).map_err(|e| ProviderError::Transport(format!("read failed: {e}")))?;
         let status: u32 = status_line.split_whitespace().nth(1).and_then(|s| s.parse().ok()).unwrap_or(0);
         let mut chunked = false;
         loop {
             let mut line = String::new();
-            let n = reader.read_line(&mut line).map_err(|e| format!("read failed: {e}"))?;
+            let n = reader.read_line(&mut line).map_err(|e| ProviderError::Transport(format!("read failed: {e}")))?;
             if n == 0 || line == "\r\n" || line == "\n" {
                 break;
             }
@@ -676,34 +856,37 @@ impl LlmProvider for HttpProvider {
         if !(200..300).contains(&status) {
             let mut err_body = String::new();
             reader.read_to_string(&mut err_body).ok();
-            return Err(format!("HTTP {status}: {}", err_body.trim().chars().take(300).collect::<String>()));
+            return Err(ProviderError::Http {
+                status: status as u16,
+                body: err_body.trim().chars().take(300).collect(),
+            });
         }
         let body_text = if chunked {
             read_chunked(&mut reader)?
         } else {
             let mut s = String::new();
-            reader.read_to_string(&mut s).map_err(|e| format!("read failed: {e}"))?;
+            reader.read_to_string(&mut s).map_err(|e| ProviderError::Transport(format!("read failed: {e}")))?;
             s
         };
         Ok(parse_sse(&body_text, &model, on_chunk))
     }
 }
 
-fn read_chunked<R: BufRead>(reader: &mut R) -> Result<String, String> {
+fn read_chunked<R: BufRead>(reader: &mut R) -> Result<String, ProviderError> {
     let mut out = String::new();
     loop {
         let mut size_line = String::new();
-        let n = reader.read_line(&mut size_line).map_err(|e| format!("chunk size read failed: {e}"))?;
+        let n = reader.read_line(&mut size_line).map_err(|e| ProviderError::Transport(format!("chunk size read failed: {e}")))?;
         if n == 0 {
             break;
         }
         let size_hex = size_line.trim().split(';').next().unwrap_or("0");
-        let size = usize::from_str_radix(size_hex, 16).map_err(|_| format!("bad chunk size \"{size_hex}\""))?;
+        let size = usize::from_str_radix(size_hex, 16).map_err(|_| ProviderError::Parse(format!("bad chunk size \"{size_hex}\"")))?;
         if size == 0 {
             // Consume trailers until the blank line.
             loop {
                 let mut line = String::new();
-                let m = reader.read_line(&mut line).map_err(|e| format!("trailer read failed: {e}"))?;
+                let m = reader.read_line(&mut line).map_err(|e| ProviderError::Transport(format!("trailer read failed: {e}")))?;
                 if m == 0 || line == "\r\n" || line == "\n" {
                     break;
                 }
@@ -711,11 +894,11 @@ fn read_chunked<R: BufRead>(reader: &mut R) -> Result<String, String> {
             break;
         }
         let mut buf = vec![0u8; size];
-        reader.read_exact(&mut buf).map_err(|e| format!("chunk read failed: {e}"))?;
+        reader.read_exact(&mut buf).map_err(|e| ProviderError::Transport(format!("chunk read failed: {e}")))?;
         out.push_str(&String::from_utf8_lossy(&buf));
         // Trailing CRLF after each chunk.
         let mut crlf = [0u8; 2];
-        reader.read_exact(&mut crlf).map_err(|e| format!("chunk terminator failed: {e}"))?;
+        reader.read_exact(&mut crlf).map_err(|e| ProviderError::Transport(format!("chunk terminator failed: {e}")))?;
     }
     Ok(out)
 }
@@ -796,6 +979,8 @@ mod tests {
             messages: vec![Message::user("hi")],
             tools: vec![],
             json_schema: None,
+            max_tokens: None,
+            cancel: None,
         }
     }
 
@@ -913,7 +1098,7 @@ mod tests {
     #[test]
     fn http_provider_rejects_https_loudly() {
         let p = HttpProvider::new("https://example.com/v1", "m");
-        assert!(p.complete(&req("m"), &mut |_| {}).unwrap_err().contains("http:// only"));
+        assert!(p.complete(&req("m"), &mut |_| {}).unwrap_err().to_string().contains("http:// only"));
     }
 
     #[test]

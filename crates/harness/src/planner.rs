@@ -127,9 +127,11 @@ pub fn decompose(
         ],
         tools: vec![],
         json_schema: None,
+        max_tokens: None,
+        cancel: None,
     };
     router.apply(&mut req, TaskKind::Plan);
-    let value = complete_json(provider, &mut req, &plan_schema(), 2)?;
+    let value = complete_json(provider, &mut req, &plan_schema(), 2).map_err(|e| e.to_string())?;
     let mut plan: Plan = serde_json::from_value(value).map_err(|e| format!("plan shape: {e}"))?;
     if plan.goal.is_empty() {
         plan.goal = goal.to_string();
@@ -515,6 +517,8 @@ impl Executor {
                         ],
                         tools: vec![],
                         json_schema: None,
+                        max_tokens: None,
+                        cancel: None,
                     };
                     if state.steps[idx].attempts > 1 && !state.steps[idx].last_detail.is_empty() {
                         req.messages.push(Message::user(format!(

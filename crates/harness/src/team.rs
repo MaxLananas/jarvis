@@ -281,6 +281,8 @@ pub fn run_team(
                 ],
                 tools: vec![],
                 json_schema: None,
+                max_tokens: None,
+                cancel: None,
             };
             match provider.complete(&req, &mut |_| {}) {
                 Ok(resp) => {
@@ -291,7 +293,7 @@ pub fn run_team(
                     shared.settle(est_total, resp.input_tokens + resp.output_tokens, 0);
                 }
                 Err(e) => {
-                    report.error = Some(e);
+                    report.error = Some(e.to_string());
                     shared.settle(est_total, 0, 0);
                 }
             }

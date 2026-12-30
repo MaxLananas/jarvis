@@ -10,6 +10,12 @@ publish = false
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Real HTTPS providers (Anthropic Messages + OpenAI-compatible), blocking
+# client: the harness core is synchronous by design (see lib.rs). Same
+# versions already locked for the desktop crate — no new crates.io entries.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
+# Durable run/event storage in the app database (harness_* tables).
+rusqlite = { version = "0.32", features = ["bundled"] }
 # The folder line (lexical jail) is reused, not reimplemented: `Jail::admit`
 # in proxtrace-core already refuses every spelling of an escape.
 proxtrace-core = { path = "../core" }

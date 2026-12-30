@@ -33,6 +33,8 @@ pub mod evals;
 pub mod journal;
 pub mod planner;
 pub mod provider;
+pub mod real;
+pub mod secrets;
 pub mod schema;
 pub mod skills;
 pub mod team;
