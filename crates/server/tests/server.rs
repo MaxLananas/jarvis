@@ -1634,23 +1634,21 @@ fn host_always_asks_and_signed_command_returns_real_output() {
     assert!(server.host().lock().unwrap().status()["job"].is_null());
     assert!(server.gate(&checked, NOW).is_none());
     let response = server.answer(checked, NOW);
-    if my_jarvis_platform::controlled::elevated().unwrap() {
-        assert_eq!(response.status, 403, "an elevated host must not accept remote execution");
-    } else {
-        assert_eq!(response.status, 200, "{:?}", body_of(&response));
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
-        loop {
-            let raw = envelope(&key, "GET", "/px1/host/status", b"", NOW, &format!("host-poll-{:?}", std::time::Instant::now()));
-            let status = body_of(&server.handle(&raw, NOW));
-            if status["result"]["job"]["state"] == "finished" {
-                assert_eq!(status["result"]["job"]["code"], 7);
-                assert_eq!(status["result"]["job"]["audit_completion"], true);
-                assert!(status["result"]["job"]["stdout"].as_str().unwrap().contains("host-ok"));
-                break;
-            }
-            assert!(std::time::Instant::now() < deadline, "command failed to finish");
-            std::thread::sleep(std::time::Duration::from_millis(20));
+    // A process the owner started as administrator runs what it starts with the same rights (see host.rs);
+    // the command must really run and report its output whether the runner is elevated or not.
+    assert_eq!(response.status, 200, "{:?}", body_of(&response));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    loop {
+        let raw = envelope(&key, "GET", "/px1/host/status", b"", NOW, &format!("host-poll-{:?}", std::time::Instant::now()));
+        let status = body_of(&server.handle(&raw, NOW));
+        if status["result"]["job"]["state"] == "finished" {
+            assert_eq!(status["result"]["job"]["code"], 7);
+            assert_eq!(status["result"]["job"]["audit_completion"], true);
+            assert!(status["result"]["job"]["stdout"].as_str().unwrap().contains("host-ok"));
+            break;
         }
+        assert!(std::time::Instant::now() < deadline, "command failed to finish");
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
     std::fs::remove_dir_all(base).ok();
 }
@@ -1671,21 +1669,18 @@ fn host_full_mode_bypasses_asks_but_not_revocation_or_privilege() {
     let checked = server.precheck(&raw, NOW).ok().unwrap();
     assert!(my_jarvis_server::gate(&checked, &server.modes(), &deny, NOW).is_none());
     let response = server.answer(checked, NOW);
-    let elevated = my_jarvis_platform::controlled::elevated().unwrap();
-    assert_eq!(response.status, if elevated { 403 } else { 200 });
-    if !elevated {
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
-        loop {
-            let status = host.lock().unwrap().status();
-            if status["job"]["state"] == "finished" {
-                assert_eq!(status["job"]["code"], 7);
-                assert_eq!(status["job"]["audit_completion"], true);
-                assert!(status["job"]["stdout"].as_str().unwrap().contains("host-ok"));
-                break;
-            }
-            assert!(std::time::Instant::now() < deadline, "automatic command did not complete");
-            std::thread::sleep(std::time::Duration::from_millis(20));
+    assert_eq!(response.status, 200, "{:?}", body_of(&response));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    loop {
+        let status = host.lock().unwrap().status();
+        if status["job"]["state"] == "finished" {
+            assert_eq!(status["job"]["code"], 7);
+            assert_eq!(status["job"]["audit_completion"], true);
+            assert!(status["job"]["stdout"].as_str().unwrap().contains("host-ok"));
+            break;
         }
+        assert!(std::time::Instant::now() < deadline, "automatic command did not complete");
+        std::thread::sleep(std::time::Duration::from_millis(20));
     }
     host.lock().unwrap().revoke();
     std::fs::remove_dir_all(base).ok();
@@ -1793,8 +1788,7 @@ fn host_interactive_signed_input_returns_real_output_and_revokes_pending_lines()
     let body = serde_json::to_vec(&value).unwrap();
     let raw = envelope(&key, "POST", "/px1/host/exec", &body, NOW, "interactive-start");
     let response = server.handle(&raw, NOW);
-    if my_jarvis_platform::controlled::elevated().unwrap() { assert_eq!(response.status, 403); return; }
-    assert_eq!(response.status, 200);
+    assert_eq!(response.status, 200, "{:?}", body_of(&response));
     let job = body_of(&response)["result"]["job"].as_u64().unwrap();
     let input = serde_json::to_vec(&serde_json::json!({"job":job,"text":"private-test-line"})).unwrap();
     let raw = envelope(&key, "POST", "/px1/host/input", &input, NOW, "interactive-send");

@@ -3293,7 +3293,11 @@ mod tests {
         std::fs::write(root.join("a.txt"), "bad\nencore\n").unwrap();
         git_ok(&root, &["add", "-A"]);
         git_ok(&root, &["commit", "-m", "encore mauvais"]);
-        let res = bisect(&state, &good, "HEAD", "python check.py").unwrap();
+        #[cfg(windows)]
+        let checker = "python check.py";
+        #[cfg(not(windows))]
+        let checker = "python3 check.py";
+        let res = bisect(&state, &good, "HEAD", checker).unwrap();
         assert_eq!(res["culprit"].as_str(), Some(culprit.as_str()), "bisect: {res}");
         assert_eq!(res["subject"].as_str(), Some("mauvais coupable"));
     }

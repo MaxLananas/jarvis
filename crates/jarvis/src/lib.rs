@@ -403,8 +403,15 @@ impl AppState {
 /// second on the nearest existing ancestor, so a junction or symlink that points outside is
 /// refused too.
 pub fn resolve_in(root: &Path, relative: &str) -> Result<PathBuf, String> {
+    // Windows drive-letter (`C:/...`, `C:...`) and UNC (`\\host\share`, `//host/share`) paths are absolute on
+    // Windows even when this build runs elsewhere; refuse them on every platform so a workspace rule does not
+    // silently depend on the host the test ran on.
+    let bytes = relative.as_bytes();
+    let windows_absolute = relative.starts_with("\\\\")
+        || relative.starts_with("//")
+        || (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':');
     let requested = Path::new(relative);
-    if requested.is_absolute() {
+    if requested.is_absolute() || windows_absolute {
         return Err("path must be relative to the workspace".into());
     }
     let mut out = root.to_path_buf();
