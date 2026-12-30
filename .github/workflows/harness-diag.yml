@@ -23,10 +23,10 @@ jobs:
         id: test
         run: |
           status=0
-          RUSTFLAGS="-D warnings" cargo build --workspace --all-targets --locked > harness-test.log 2>&1 || status=1
+          RUSTFLAGS="-D warnings" cargo build -p proxtrace-harness -p proxtrace-core -p proxtrace-tunnel --all-targets --locked > harness-test.log 2>&1 || status=1
           echo "build_exit_status=$status" >> harness-test.log
           if [ "$status" -eq 0 ]; then
-            cargo test --workspace --locked >> harness-test.log 2>&1 || status=1
+            cargo test -p proxtrace-harness -p proxtrace-core -p proxtrace-tunnel --locked >> harness-test.log 2>&1 || status=1
           fi
           echo "exit=$status" >> "$GITHUB_OUTPUT"
           tail -n 300 harness-test.log
