@@ -426,7 +426,7 @@ impl CostLedger {
         CostLedger {
             path: None,
             prices: BTreeMap::new(),
-            fallback: ModelPrice { input_millicents_per_1m: 150_000, output_millicents_per_1m: 600_000 },
+            fallback: ModelPrice { input_millicents_per_1m: 150_000, output_millicents_per_1m: 600_000 }, // $1.50/$6.00 per 1M
             runs: Mutex::new(BTreeMap::new()),
         }
     }
@@ -872,14 +872,14 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("ledger.json");
-        let price = ModelPrice { input_millicents_per_1m: 150_000, output_millicents_per_1m: 600_000 };
+        let price = ModelPrice { input_millicents_per_1m: 15_000, output_millicents_per_1m: 60_000 };
         let ledger = CostLedger::new().with_path(path.clone()).unwrap().price("m", price);
         let mut resp = CompletionResponse::text_only("x", "m");
         resp.input_tokens = 1_000_000;
         resp.output_tokens = 500_000;
         ledger.record("run1", &resp);
         let usage = ledger.usage("run1");
-        // 1M in at $0.15 = 15_000 millicents... i.e. 15 cents; 0.5M out at $0.60/1M = 30 cents = 30_000 mc.
+        // 1M in at $0.15/1M = 15_000 millicents; 0.5M out at $0.60/1M = 30_000 millicents.
         assert_eq!(usage.cost_millicents, 45_000);
         ledger.save().unwrap();
         let reopened = CostLedger::new().with_path(path).unwrap();

@@ -533,8 +533,9 @@ impl Executor {
                                 state.cost_millicents = ledger.usage(run_id).cost_millicents;
                             }
                             last_text = Some(resp.text.clone());
+                            state.steps[idx].output = Some(json!({"text": resp.text}));
                             state.context.add_turn(format!("{}: {}", step.id, resp.text));
-                            last_output = Some(json!({"text": resp.text}));
+                            last_output = state.steps[idx].output.clone();
                         }
                         Err(e) => step_error = Some(format!("provider: {e}")),
                     }
@@ -649,10 +650,6 @@ impl Executor {
             ms: elapsed_ms(self.clock.as_ref(), started),
         }
     }
-}
-
-fn call_shared(call: &ToolCall) -> &ToolCall {
-    call
 }
 
 #[cfg(test)]

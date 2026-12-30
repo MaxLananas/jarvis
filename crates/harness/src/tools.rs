@@ -40,6 +40,7 @@ pub enum Risk {
 /// One proposed tool invocation.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct ToolCall {
+    #[serde(default)]
     pub id: String,
     pub name: String,
     pub args: Value,

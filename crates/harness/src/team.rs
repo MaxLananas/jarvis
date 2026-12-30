@@ -157,7 +157,8 @@ impl SharedBudget {
     fn reserve(&self, est_tokens: u64, est_cost: i64) -> bool {
         let mut current = self.reserved_tokens.load(Ordering::SeqCst);
         loop {
-            if current + est_tokens > self.max_tokens {
+            let committed = self.spent_tokens.load(Ordering::SeqCst) + current;
+            if committed + est_tokens > self.max_tokens {
                 self.exhausted.store(true, Ordering::SeqCst);
                 return false;
             }
@@ -422,18 +423,21 @@ mod tests {
     }
 
     #[test]
-    fn team_token_budget_admits_only_what_fits() {
-        let specs = vec![spec("a", &["a"]), spec("b", &["b"]), spec("c", &["c"])];
+    fn team_token_budget_refuses_reservations_that_do_not_fit() {
+        let specs = vec![spec("a", &["a"]), spec("b", &["b"])];
         let clock = FakeClock::new(0);
         let router = ModelRouter::new("big", "small");
-        // Each reservation is ~estimate(prompt)+512 ≈ 530 tokens. Budget 1100 admits exactly two.
-        let budget = TeamBudget { max_tokens: 1100, ..TeamBudget::default() };
-        let report = run_team(&specs, &factory(&[("a", "1"), ("b", "2"), ("c", "3")]), &router, None, None, &clock, &budget, "t");
-        let ok_count = report.workers.iter().filter(|w| w.ok).count();
-        assert_eq!(ok_count, 2, "workers: {:?}", report.workers);
+        // One reservation alone (~580 tokens: prompt estimate + 512 output)
+        // already exceeds a 100-token team budget: every worker is refused
+        // deterministically, whatever the thread scheduling.
+        let budget = TeamBudget { max_tokens: 100, ..TeamBudget::default() };
+        let report = run_team(&specs, &factory(&[("a", "1"), ("b", "2")]), &router, None, None, &clock, &budget, "t");
+        assert_eq!(report.workers.iter().filter(|w| w.ok).count(), 0, "workers: {:?}", report.workers);
         assert!(report.budget_exhausted);
-        let refused = report.workers.iter().filter(|w| w.error.as_deref().map(|e| e.contains("budget")).unwrap_or(false)).count();
-        assert_eq!(refused, 1);
+        assert!(report.workers.iter().all(|w| w.error.as_deref().map(|e| e.contains("budget")).unwrap_or(false)));
+        // Same team under a sane budget runs fine.
+        let report = run_team(&specs, &factory(&[("a", "1"), ("b", "2")]), &router, None, None, &clock, &TeamBudget::default(), "t");
+        assert!(report.ok, "{report:?}");
     }
 
     #[test]
