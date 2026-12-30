@@ -19,8 +19,11 @@ const INITIAL_JOBS: FleetJob[] = [
 export function NowFleet() {
   const [jobs, setJobs] = useState<FleetJob[]>(INITIAL_JOBS);
   const [filter, setFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"cost" | "saved">("saved");
 
-  const visible = filter === "all" ? jobs : jobs.filter((j) => j.status === filter);
+  const visible = (filter === "all" ? jobs : jobs.filter((j) => j.status === filter))
+    .slice()
+    .sort((a, b) => (sortBy === "cost" ? a.costUsd - b.costUsd : b.tokensSaved - a.tokensSaved));
 
   const approve = (id: string) => {
     setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, status: "done" } : j)));
@@ -46,6 +49,13 @@ export function NowFleet() {
               {f}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setSortBy((s) => (s === "saved" ? "cost" : "saved"))}
+            className="px-2.5 py-1 rounded border border-sky-400/40 bg-sky-500/10 text-sky-200"
+          >
+            Sort: {sortBy}
+          </button>
         </div>
       </div>
 
