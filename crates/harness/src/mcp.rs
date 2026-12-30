@@ -59,6 +59,7 @@ fn default_timeout() -> u64 {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")] // the wire spells it inputSchema
 pub struct McpToolDef {
     pub name: String,
     #[serde(default)]
