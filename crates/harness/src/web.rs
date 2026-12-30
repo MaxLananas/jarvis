@@ -178,6 +178,65 @@ fn remove_block(html: &str, tag: &str) -> String {
     out
 }
 
+fn strip_tags(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut in_tag = false;
+    for ch in html.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => {
+                in_tag = false;
+                out.push(' ');
+            }
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn decode_entities(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find('&') {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i..];
+        let Some(semi) = tail.find(';') else {
+            out.push_str(tail);
+            break;
+        };
+        let entity = &tail[1..semi];
+        let decoded: Option<String> = match entity {
+            "amp" => Some("&".into()),
+            "lt" => Some("<".into()),
+            "gt" => Some(">".into()),
+            "quot" => Some("\"".into()),
+            "apos" => Some("'".into()),
+            "nbsp" => Some(" ".into()),
+            _ => {
+                if let Some(num) = entity.strip_prefix("#x").or_else(|| entity.strip_prefix("#X")) {
+                    u32::from_str_radix(num, 16).ok().and_then(char::from_u32).map(|c| c.to_string())
+                } else if let Some(num) = entity.strip_prefix('#') {
+                    num.parse::<u32>().ok().and_then(char::from_u32).map(|c| c.to_string())
+                } else {
+                    None
+                }
+            }
+        };
+        match decoded {
+            Some(d) => {
+                out.push_str(&d);
+                rest = &tail[semi + 1..];
+            }
+            None => {
+                out.push('&');
+                rest = &tail[1..];
+            }
+        }
+    }
+    out
+}
+
 pub fn register_web_tool(registry: &mut crate::tools::Registry) -> Result<(), String> {
     registry.register(std::sync::Arc::new(WebFetch))
 }
