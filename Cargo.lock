@@ -2623,6 +2623,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "proxtrace-harness"
+version = "0.1.0"
+dependencies = [
+ "proxtrace-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "proxtrace-jarvis"
 version = "3.0.0"
 dependencies = [

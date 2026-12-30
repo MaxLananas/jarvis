@@ -1,0 +1,15 @@
+[package]
+name = "proxtrace-harness"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Autonomous-agent harness: unified tool runtime, multi-LLM provider layer, planner-executor, skills engine, parallel sub-agents, offline evals. Pure sync core, no platform code."
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The folder line (lexical jail) is reused, not reimplemented: `Jail::admit`
+# in proxtrace-core already refuses every spelling of an escape.
+proxtrace-core = { path = "../core" }
