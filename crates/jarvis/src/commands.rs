@@ -2225,7 +2225,9 @@ fn harness_run_blocking(state: Arc<AppState>, run_id: String, goal: String, root
     }
     let mut ledger = CostLedger::new();
     if let Some(raw) = state.setting("harness.prices") {
-        match ledger.prices_from_json(&raw) {
+        // prices_from_json consumes self even on error — parse into a
+        // throwaway ledger and only keep it on success.
+        match CostLedger::new().prices_from_json(&raw) {
             Ok(with_prices) => ledger = with_prices,
             Err(error) => state.emit("harness.notice", json!({"runId": run_id, "message": format!("harness.prices setting ignored: {error}")})),
         }

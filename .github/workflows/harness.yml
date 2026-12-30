@@ -135,6 +135,7 @@ jobs:
           # red on main too. Job-local override via cargo's env config
           # (env beats file config); the repo file stays untouched.
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: lld-link
+          RUSTFLAGS: -D warnings
         run: |
           set +e
           cargo check -p proxtrace-jarvis --locked > check.log 2>&1
