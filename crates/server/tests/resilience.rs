@@ -1,16 +1,16 @@
 //! Tranche C + H : nonces persistants, tolérance d'horloge bornée, idempotence, correlation,
 //! backpressure, compatibilité ascendante et charge 1 000 requêtes signées avec p50/p95 mesurés.
 
-use proxtrace_core::audit::{Chain, VecSink};
-use proxtrace_core::auth::{b64_encode, AgentKey, SignedRequest};
-use proxtrace_core::jail::Jail;
-use proxtrace_core::kernel::Kernel;
-use proxtrace_core::policy::{Cap, Policy};
-use proxtrace_core::session::State;
-use proxtrace_server::http1::Response;
-use proxtrace_server::pairing::PairingRoom;
-use proxtrace_server::tools::ToolHost;
-use proxtrace_server::Server;
+use my_jarvis_core::audit::{Chain, VecSink};
+use my_jarvis_core::auth::{b64_encode, AgentKey, SignedRequest};
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::kernel::Kernel;
+use my_jarvis_core::policy::{Cap, Policy};
+use my_jarvis_core::session::State;
+use my_jarvis_server::http1::Response;
+use my_jarvis_server::pairing::PairingRoom;
+use my_jarvis_server::tools::ToolHost;
+use my_jarvis_server::Server;
 use serde_json::{json, Value};
 
 const SESSION: &str = "ses_resilience";
@@ -33,9 +33,9 @@ impl WithBody for Vec<u8> {
 
 struct NoTools;
 impl ToolHost for NoTools {
-    fn list(&self) -> Vec<proxtrace_core::tool::Manifest> { vec![] }
-    fn call(&mut self, _name: &str, _command: &str, _args: &serde_json::Map<String, Value>) -> Result<Value, proxtrace_core::errors::ToolError> {
-        Err(proxtrace_core::errors::ToolError::new("px1.tool.unknown_tool", "no tools"))
+    fn list(&self) -> Vec<my_jarvis_core::tool::Manifest> { vec![] }
+    fn call(&mut self, _name: &str, _command: &str, _args: &serde_json::Map<String, Value>) -> Result<Value, my_jarvis_core::errors::ToolError> {
+        Err(my_jarvis_core::errors::ToolError::new("px1.tool.unknown_tool", "no tools"))
     }
 }
 
@@ -50,7 +50,7 @@ fn server_in(base: &std::path::Path, tag: &str) -> (Server, AgentKey, std::path:
     std::fs::write(base.join("ws/hello.txt"), b"hello").unwrap();
     let root = std::fs::canonicalize(base.join("ws")).unwrap().to_string_lossy().to_string();
     let key = AgentKey::from_seed(&[tag.len() as u8; 32]);
-    let mut kernel = Kernel::new(Jail::new(&root, cfg!(windows)), Policy::deny_all().allowing(Cap::Read), Chain::new(Box::new(VecSink::default())), Box::new(proxtrace_platform::ThisMachine), 10_000);
+    let mut kernel = Kernel::new(Jail::new(&root, cfg!(windows)), Policy::deny_all().allowing(Cap::Read), Chain::new(Box::new(VecSink::default())), Box::new(my_jarvis_platform::ThisMachine), 10_000);
     kernel.set_state(State::Admitted);
     let room = PairingRoom::already_paired("resilient agent".to_string(), key.public_bytes());
     let (notices, _rx) = std::sync::mpsc::channel();
@@ -82,11 +82,11 @@ fn clock_tolerance_is_bounded_and_measured() {
     // A small offset is measured and absorbed.
     let ok = envelope(&key, "GET", "/px1/self", b"", NOW + 5_000, "N-SKEW-OK", "");
     assert_eq!(srv.handle(&ok, NOW).status, 200);
-    assert!(srv.skew_tracker().skew_ms >= proxtrace_core::auth::SkewTracker::MIN_SKEW_MS);
+    assert!(srv.skew_tracker().skew_ms >= my_jarvis_core::auth::SkewTracker::MIN_SKEW_MS);
     // A large offset is never accepted, however many samples were observed.
     let far = envelope(&key, "GET", "/px1/self", b"", NOW + 600_000, "N-SKEW-FAR", "");
     assert_eq!(srv.handle(&far, NOW).status, 401);
-    assert!(srv.skew_tracker().skew_ms <= proxtrace_core::auth::DEFAULT_SKEW_MS);
+    assert!(srv.skew_tracker().skew_ms <= my_jarvis_core::auth::DEFAULT_SKEW_MS);
     std::fs::remove_dir_all(&base).ok();
 }
 
@@ -128,7 +128,7 @@ fn backpressure_refuses_when_in_flight_is_saturated() {
         // No `answer()` call: simulate 64 requests waiting on a human question.
         if srv.precheck(&req, NOW).is_ok() { accepted += 1; }
     }
-    assert_eq!(accepted, proxtrace_core::jobs::MAX_IN_FLIGHT);
+    assert_eq!(accepted, my_jarvis_core::jobs::MAX_IN_FLIGHT);
     let req = envelope(&key, "GET", "/px1/self", b"", NOW, "N-BUSY-OVER", "");
     let r = match srv.precheck(&req, NOW) { Ok(_) => panic!("backpressure did not fire"), Err(r) => r };
     assert_eq!(r.status, 429);

@@ -29,7 +29,7 @@ codegen-units = 256
 
 # The test profile inherits `dev`, and `dev` turns debug assertions off to keep the inner loop lean. Tests are the
 # one place where they have to be on: `#[cfg(debug_assertions)]` is how `crates/app` chooses between the development
-# key and the release key. Without them a `cargo test -p proxtrace-app` compiles the release half of `trust.rs`,
+# key and the release key. Without them a `cargo test -p my-jarvis-cli` compiles the release half of `trust.rs`,
 # strips `DEV_SEED` and `DEV_PUBLIC`, and then fails to find the very constants the tests exist to check -- eight
 # E0425 errors that say "an item that was configured out" rather than naming the real cause.
 [profile.test]

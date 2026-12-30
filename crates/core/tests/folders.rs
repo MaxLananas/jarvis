@@ -7,11 +7,11 @@
 //! A real folder on a real disk, rather than the map of files the other kernel tests use: a folder delete is a walk, and
 //! a walk has to see folders as entries.
 
-use proxtrace_core::audit::{Chain, Sink};
-use proxtrace_core::jail::Jail;
-use proxtrace_core::kernel::{Kernel, KernelError, LocalFs};
-use proxtrace_core::policy::{Cap, Grant, Policy};
-use proxtrace_core::session::State;
+use my_jarvis_core::audit::{Chain, Sink};
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::kernel::{Kernel, KernelError, LocalFs};
+use my_jarvis_core::policy::{Cap, Grant, Policy};
+use my_jarvis_core::session::State;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -43,7 +43,7 @@ struct Desk {
 
 impl Desk {
     fn new(name: &str) -> Desk {
-        let root = std::env::temp_dir().join(format!("proxtrace-folders-{}-{}", name, proxtrace_server_now()));
+        let root = std::env::temp_dir().join(format!("my-jarvis-folders-{}-{}", name, my_jarvis_server_now()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         Desk { root }
@@ -88,7 +88,7 @@ impl Drop for Desk {
     }
 }
 
-fn proxtrace_server_now() -> u128 {
+fn my_jarvis_server_now() -> u128 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())

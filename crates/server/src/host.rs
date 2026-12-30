@@ -1,11 +1,11 @@
 //! Explicit, volatile authority to execute at the Windows user's scope.
 //! Independent from workspace file permissions. Never a claim of filesystem isolation.
-use proxtrace_platform::controlled::{self, Controlled, Outcome};
+use my_jarvis_platform::controlled::{self, Controlled, Outcome};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
 use std::time::{Duration, Instant};
-use proxtrace_core::access::{Grant, Lease, Capability, Rule};
+use my_jarvis_core::access::{Grant, Lease, Capability, Rule};
 
 #[derive(Clone, Debug)]
 pub struct Spec {
@@ -118,13 +118,13 @@ impl Host {
         self.mission.lock().unwrap_or_else(|p| p.into_inner()).record(action, state, verified, job);
     }
     pub fn mission(&self) -> Value { self.mission.lock().unwrap_or_else(|p| p.into_inner()).view() }
-    pub fn start(&mut self, ticket: u64, spec: Spec, kernel: Arc<Mutex<proxtrace_core::kernel::Kernel>>) -> Result<u64, String> {
+    pub fn start(&mut self, ticket: u64, spec: Spec, kernel: Arc<Mutex<my_jarvis_core::kernel::Kernel>>) -> Result<u64, String> {
         self.start_capability(ticket, Capability::Execute, spec, kernel)
     }
-    pub fn start_capability(&mut self, ticket: u64, capability: Capability, spec: Spec, kernel: Arc<Mutex<proxtrace_core::kernel::Kernel>>) -> Result<u64, String> {
+    pub fn start_capability(&mut self, ticket: u64, capability: Capability, spec: Spec, kernel: Arc<Mutex<my_jarvis_core::kernel::Kernel>>) -> Result<u64, String> {
         if self.ticket_for(capability) != Some(ticket) { return Err("permission revoked or changed during approval".into()); }
         if self.job.as_ref().is_some_and(Job::running) { return Err("one command is already running".into()); }
-        // An elevated Proxtrace runs what it starts with the same rights: that is what the owner asked for
+        // An elevated My Jarvis runs what it starts with the same rights: that is what the owner asked for
         // when the app was launched as administrator. The refusal that used to live here was the last
         // guard between the agent and an account-level task. Nothing is escalated behind the owner's back:
         // the elevation is the one they gave the program by starting it that way.

@@ -13,7 +13,7 @@
 
 ## Audit (Step 2), honest inventory
 
-Baseline on Linux (GitHub runner, `cargo test -p proxtrace-jarvis --lib --locked`, this branch):
+Baseline on Linux (GitHub runner, `cargo test -p my-jarvis --lib --locked`, this branch):
 **288 passed, 3 failed, 3 ignored**. The 3 failures are pre-existing and environment-dependent, not touched here:
 
 - `tests::the_workspace_line_refuses_escapes`: uses Windows-style `C:/...` paths; not an escape on Linux.

@@ -14,13 +14,13 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-fn proxtrace() -> &'static str {
-    env!("CARGO_BIN_EXE_proxtrace")
+fn my_jarvis_cli() -> &'static str {
+    env!("CARGO_BIN_EXE_my-jarvis-cli")
 }
 
 /// A folder of its own per test, so two tests never share a settings file or a record.
 fn home(name: &str) -> PathBuf {
-    let base = std::env::temp_dir().join(format!("proxtrace-living-{}-{}", name, std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-living-{}-{}", name, std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(base.join("ws")).unwrap();
     std::fs::write(base.join("ws/note.txt"), "before\n").unwrap();
@@ -42,11 +42,11 @@ fn watch(name: &str, keys: &[&str], extra: &[&str]) -> (String, bool) {
 fn watch_at(name: &str, lines: u16, keys: &[&str], extra: &[&str]) -> (String, bool) {
     let base = home(name);
     let mut command = String::new();
-    command.push_str("PROXTRACE_APP_DIR=");
+    command.push_str("MY_JARVIS_APP_DIR=");
     command.push_str(&base.to_string_lossy());
     // The environment is set inside the shell because `script` runs a command line, not a program.
     command.push_str(&format!(" COLUMNS=100 LINES={} ", lines));
-    command.push_str(proxtrace());
+    command.push_str(my_jarvis_cli());
     command.push_str(" --workspace ");
     command.push_str(&base.join("ws").to_string_lossy());
     for argument in extra {
@@ -103,7 +103,7 @@ fn the_window_draws_the_session_and_the_keys_move_between_tabs() {
     assert!(ok, "the window did not close cleanly:\n{}", text);
 
     // The frame itself: a title, the four tabs, and the keys that do something.
-    assert!(text.contains("proxtrace"), "no title:\n{}", text);
+    assert!(text.contains("my-jarvis"), "no title:\n{}", text);
     for tab in ["Session", "Policy", "Tools", "Settings"] {
         assert!(text.contains(tab), "the {} tab was not drawn:\n{}", tab, text);
     }
@@ -181,9 +181,9 @@ fn the_policy_command_says_what_a_folder_allows_and_refuses_what_it_cannot_enfor
     let app = base.to_string_lossy().to_string();
 
     let read = |args: &[&str]| -> (String, bool) {
-        let out = Command::new(proxtrace())
+        let out = Command::new(my_jarvis_cli())
             .args(args)
-            .env("PROXTRACE_APP_DIR", &app)
+            .env("MY_JARVIS_APP_DIR", &app)
             .output()
             .expect("the program should run");
         let mut text = String::from_utf8_lossy(&out.stdout).to_string();
@@ -242,7 +242,7 @@ fn the_policy_command_says_what_a_folder_allows_and_refuses_what_it_cannot_enfor
     assert!(ok, "{}", text);
     let written = std::fs::read_to_string(&outside).unwrap();
     // O-12: YAML, opening with the sentence that says what the file is. The keys are the same ones.
-    assert!(written.starts_with("# proxtrace."), "the export does not say what it is:\n{}", written);
+    assert!(written.starts_with("# my-jarvis."), "the export does not say what it is:\n{}", written);
     assert!(written.contains("schema:"), "the export is not the document it claims:\n{}", written);
     assert!(written.contains("ignore:"), "the export left out the ignore list:\n{}", written);
     // And it imports back, which is the only property an export has to have.
@@ -270,9 +270,9 @@ fn the_permission_list_can_be_read_and_changed_from_the_command_line() {
     let ws = base.join("ws");
     let app = base.to_string_lossy().to_string();
     let read = |args: &[&str]| -> (String, bool) {
-        let out = Command::new(proxtrace())
+        let out = Command::new(my_jarvis_cli())
             .args(args)
-            .env("PROXTRACE_APP_DIR", &app)
+            .env("MY_JARVIS_APP_DIR", &app)
             .output()
             .expect("the program should run");
         let mut text = String::from_utf8_lossy(&out.stdout).to_string();
@@ -331,7 +331,7 @@ fn settings_are_written_once_and_read_back_by_the_next_run() {
     let app = base.to_string_lossy().to_string();
 
     let run = |args: &[&str]| -> (String, bool) {
-        let out = Command::new(proxtrace()).args(args).env("PROXTRACE_APP_DIR", &app).output().expect("runs");
+        let out = Command::new(my_jarvis_cli()).args(args).env("MY_JARVIS_APP_DIR", &app).output().expect("runs");
         let mut text = String::from_utf8_lossy(&out.stdout).to_string();
         text.push_str(&String::from_utf8_lossy(&out.stderr));
         (text, out.status.success())
@@ -355,7 +355,7 @@ fn settings_are_written_once_and_read_back_by_the_next_run() {
 
     // O-12: the file a person opens is YAML, and it says so at the top.
     let stored = std::fs::read_to_string(base.join("settings.yaml")).unwrap();
-    assert!(stored.starts_with("# proxtrace."), "the settings file does not say what it is:\n{}", stored);
+    assert!(stored.starts_with("# my-jarvis."), "the settings file does not say what it is:\n{}", stored);
     let parsed: serde_json::Value = serde_norway::from_str(&stored).expect("settings should be yaml");
     assert_eq!(parsed["privacy"], "full");
     assert_eq!(parsed["motion"], false);
@@ -367,7 +367,7 @@ fn an_import_naming_something_the_app_does_not_know_is_refused_whole() {
     let app = base.to_string_lossy().to_string();
 
     let run = |args: &[&str]| -> (String, bool) {
-        let out = Command::new(proxtrace()).args(args).env("PROXTRACE_APP_DIR", &app).output().expect("runs");
+        let out = Command::new(my_jarvis_cli()).args(args).env("MY_JARVIS_APP_DIR", &app).output().expect("runs");
         let mut text = String::from_utf8_lossy(&out.stdout).to_string();
         text.push_str(&String::from_utf8_lossy(&out.stderr));
         (text, out.status.success())
@@ -400,7 +400,7 @@ fn a_settings_file_the_app_cannot_read_is_said_out_loud_rather_than_ignored() {
     let base = home("broken");
     let app = base.to_string_lossy().to_string();
     std::fs::write(base.join("settings.yaml"), "port: [not closed\n").unwrap();
-    let out = Command::new(proxtrace()).arg("settings").env("PROXTRACE_APP_DIR", &app).output().expect("runs");
+    let out = Command::new(my_jarvis_cli()).arg("settings").env("MY_JARVIS_APP_DIR", &app).output().expect("runs");
     let text = String::from_utf8_lossy(&out.stderr).to_string();
     assert!(!out.status.success(), "a broken settings file was accepted");
     assert!(text.contains("settings.yaml"), "the refusal did not say which file:\n{}", text);
@@ -411,7 +411,7 @@ fn a_settings_file_the_app_cannot_read_is_said_out_loud_rather_than_ignored() {
 fn serve_for_a_moment(app: &std::path::Path, workspace: &Path, tool: &Path) -> String {
     use std::io::{BufRead, BufReader};
 
-    let mut child = Command::new(proxtrace())
+    let mut child = Command::new(my_jarvis_cli())
         .arg("serve")
         .arg("--workspace")
         .arg(workspace)
@@ -419,7 +419,7 @@ fn serve_for_a_moment(app: &std::path::Path, workspace: &Path, tool: &Path) -> S
         .arg(tool)
         .arg("--port")
         .arg("0")
-        .env("PROXTRACE_APP_DIR", app)
+        .env("MY_JARVIS_APP_DIR", app)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -476,11 +476,11 @@ fn a_tool_that_was_approved_runs_and_the_approval_is_by_hash_of_the_file() {
     let before = serve_for_a_moment(&base, &base.join("ws"), &program);
     assert!(before.contains("has not been approved"), "{}", before);
 
-    let trust = Command::new(proxtrace())
+    let trust = Command::new(my_jarvis_cli())
         .arg("tool")
         .arg(&program)
         .arg("--trust")
-        .env("PROXTRACE_APP_DIR", &app)
+        .env("MY_JARVIS_APP_DIR", &app)
         .output()
         .expect("runs");
     assert!(
@@ -517,8 +517,8 @@ fn the_program_says_which_version_it_is() {
     // The version is not decoration. An update is checked against a signed manifest naming a version, so the version a
     // running program reports is the thing the next one is compared with. The only way to know what you are running
     // is for it to answer this.
-    let out = Command::new(proxtrace()).arg("--version").output().expect("runs");
+    let out = Command::new(my_jarvis_cli()).arg("--version").output().expect("runs");
     assert!(out.status.success());
     let said = String::from_utf8_lossy(&out.stdout).to_string();
-    assert_eq!(said.trim(), format!("proxtrace {}", env!("CARGO_PKG_VERSION")));
+    assert_eq!(said.trim(), format!("my-jarvis {}", env!("CARGO_PKG_VERSION")));
 }

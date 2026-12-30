@@ -1,13 +1,13 @@
 # Reporting a security problem
 
-Proxtrace opens a folder on somebody's machine to a program somebody else wrote. A way past the folder line, past the
+My Jarvis opens a folder on somebody's machine to a program somebody else wrote. A way past the folder line, past the
 signature check, or past the approval of a tool is a real problem, and this page is how to say so without telling
 everybody at once.
 
 ## How to report
 
 **Preferred: a private security advisory on GitHub.**
-<https://github.com/goldggs/Proxtrace/security/advisories/new> — it is private between you and the maintainer, it can
+<https://github.com/MaxLananas/jarvis/security/advisories/new> — it is private between you and the maintainer, it can
 hold the details and any proof of concept, and it is where a fix and a credit get recorded.
 
 **Please do not open a public issue with a working exploit in it**, and please do not post one on social media before
@@ -19,7 +19,7 @@ private channel"* — with no details — is enough to start.
 
 ## What to send
 
-- **Version**, from `proxtrace --version`, and how you got the build (release download, or built from source).
+- **Version**, from `my-jarvis --version`, and how you got the build (release download, or built from source).
 - **What you did**, as a list of steps: the command, the request, the tool, the policy setting.
 - **What happened**, and what you expected instead. A response body or a `code:` line is ideal.
 - **The environment**: Windows version, whether a tunnel was open, whether `px-pwsh` or `px-shot` was in the tools
@@ -46,7 +46,7 @@ time.
 
 ## What is in scope
 
-Everything in this repository that ships: `proxtrace.exe`, the seven `px-*` tools, `clients/proxtrace_agent.py`, and the
+Everything in this repository that ships: `my-jarvis-cli.exe`, the seven `px-*` tools, `clients/my_jarvis_agent.py`, and the
 release process (the manifest, the hashes, the signing key, the workflow).
 
 Things that are worth reporting even though they are documented:
@@ -64,7 +64,7 @@ Things that are not vulnerabilities, because they are the design:
 - `px-pwsh` can run a command that reaches outside the folder, or does something destructive *you approved*;
 - `px-shot` captures windows that are not the agent's business;
 - a tunnel's traffic is visible to Cloudflare;
-- a local process running as you can edit `%APPDATA%\proxtrace` and approve a tool — there is no privilege boundary
+- a local process running as you can edit `%APPDATA%\my-jarvis` and approve a tool — there is no privilege boundary
   between you and a process you are running;
 - deleting the record file defeats tamper-evidence. Integrity is what the chain proves; completeness it cannot.
 

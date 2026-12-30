@@ -1,7 +1,7 @@
 //! A brief for the other side of the connection: the agent.
 //!
 //! The handoff note (`handoff.rs`) is written for the moment of opening — it names one address, one folder and the
-//! two requests that get in. This is written for the rest of the work, and for a reader who has never seen Proxtrace:
+//! two requests that get in. This is written for the rest of the work, and for a reader who has never seen My Jarvis:
 //! what is signed and exactly how, where the client is, what every endpoint takes, why a change may sit there for two
 //! minutes, and what to do when a signature is refused. It is address-independent unless one is passed, so the same
 //! text is right for a session on loopback and for one behind a tunnel.
@@ -14,9 +14,9 @@
 /// The brief. `address` is optional: with it the reader can start immediately, without it the text is a document.
 pub fn text(address: Option<&str>) -> String {
     let mut out = String::new();
-    out.push_str("# Connecting to Proxtrace, for an agent\n\n");
+    out.push_str("# Connecting to My Jarvis, for an agent\n\n");
     out.push_str(
-        "Proxtrace is one folder on somebody's machine, opened to one agent at a time. You can read and write inside\n\
+        "My Jarvis is one folder on somebody's machine, opened to one agent at a time. You can read and write inside\n\
          that folder and nowhere else. Every request you make is signed, every change is recorded before it happens,\n\
          and a change may wait for a person to allow it. This file is how to connect, and it is the only thing you\n\
          need to read first.\n\n",
@@ -59,15 +59,15 @@ pub fn text(address: Option<&str>) -> String {
 
     out.push_str("## 3. The client, if you would rather not implement it\n\n");
     out.push_str(
-        "`clients/proxtrace_agent.py` in the Proxtrace release is this whole document as a program: Python 3.8 and\n\
+        "`clients/my_jarvis_agent.py` in the My Jarvis release is this whole document as a program: Python 3.8 and\n\
          `pip install blake3`, nothing else (Ed25519 is included, from the RFC 8032 reference).\n\n\
          ```\n\
-         python3 proxtrace_agent.py keygen --key agent.key\n\
-         python3 proxtrace_agent.py pair   --address ADDRESS --key agent.key --name my-name\n\
-         python3 proxtrace_agent.py hello  --address ADDRESS --key agent.key\n\
-         python3 proxtrace_agent.py read   --address ADDRESS --key agent.key --path notes.txt\n\
-         python3 proxtrace_agent.py call   --address ADDRESS --key agent.key --path /px1/fs/write --json '{\"path\": \"notes.txt\", \"text\": \"hello\"}'\n\
-         python3 proxtrace_agent.py tool   --address ADDRESS --key agent.key pwsh run --json '{\"command\": \"Get-Location\", \"explain\": \"prints the folder the shell starts in\"}'\n\
+         python3 my_jarvis_agent.py keygen --key agent.key\n\
+         python3 my_jarvis_agent.py pair   --address ADDRESS --key agent.key --name my-name\n\
+         python3 my_jarvis_agent.py hello  --address ADDRESS --key agent.key\n\
+         python3 my_jarvis_agent.py read   --address ADDRESS --key agent.key --path notes.txt\n\
+         python3 my_jarvis_agent.py call   --address ADDRESS --key agent.key --path /px1/fs/write --json '{\"path\": \"notes.txt\", \"text\": \"hello\"}'\n\
+         python3 my_jarvis_agent.py tool   --address ADDRESS --key agent.key pwsh run --json '{\"command\": \"Get-Location\", \"explain\": \"prints the folder the shell starts in\"}'\n\
          ```\n\n\
          It keeps the session id in `agent.key.session` after pairing, so it is typed once per session.\n\n",
     );
@@ -170,10 +170,10 @@ mod tests {
     #[test]
     fn every_code_the_guide_names_is_one_the_program_sends() {
         let guide = text(None);
-        let known: Vec<String> = proxtrace_core::wire::codes::ALL.iter().map(|code| code.to_string()).collect();
+        let known: Vec<String> = my_jarvis_core::wire::codes::ALL.iter().map(|code| code.to_string()).collect();
         for word in guide.split(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == '—' || c == '(') {
             let word = word.trim_end_matches(['.', ')', ',', '`']);
-            if !word.starts_with("px1.") || word == proxtrace_core::wire::PROTOCOL {
+            if !word.starts_with("px1.") || word == my_jarvis_core::wire::PROTOCOL {
                 continue;
             }
             // The jail's reasons are namespaced and each has a code of its own, so they are checked by prefix.
@@ -192,13 +192,13 @@ mod tests {
 
     #[test]
     fn the_guide_and_the_client_are_written_to_the_same_folder_and_say_where_each_other_are() {
-        let folder = std::env::temp_dir().join(format!("proxtrace-guide-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("my-jarvis-guide-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         let path = write_into(&folder, Some("http://127.0.0.1:1")).unwrap();
         assert_eq!(path.file_name().unwrap(), "AGENTS.md");
         let written = std::fs::read_to_string(&path).unwrap();
-        assert!(written.contains("proxtrace_agent.py"), "the guide does not say where the client is");
+        assert!(written.contains("my_jarvis_agent.py"), "the guide does not say where the client is");
         assert!(written.contains("http://127.0.0.1:1"));
         std::fs::remove_dir_all(&folder).ok();
     }

@@ -103,7 +103,7 @@ mod tests {
     use super::*;
 
     fn a_dir(name: &str) -> PathBuf {
-        let base = std::env::temp_dir().join(format!("proxtrace-tools-{}-{}", name, std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-tools-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         base

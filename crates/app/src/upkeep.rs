@@ -182,9 +182,9 @@ impl Upkeep {
             return Some(format!(
                 "downloading {}  {}  {} of {}",
                 version,
-                proxtrace_screen::cells::bar(self.got, self.total, 24),
-                proxtrace_screen::cells::humans(self.got),
-                self.total.map(proxtrace_screen::cells::humans).unwrap_or_else(|| "?".to_string())
+                my_jarvis_screen::cells::bar(self.got, self.total, 24),
+                my_jarvis_screen::cells::humans(self.got),
+                self.total.map(my_jarvis_screen::cells::humans).unwrap_or_else(|| "?".to_string())
             ));
         }
         if let Some(version) = &self.asking {
@@ -345,7 +345,7 @@ mod tests {
 
     fn a_release(version: &str) -> Latest {
         crate::release::parse(&format!(
-            "{{\"tag_name\":\"v{}\",\"name\":\"Proxtrace v{}\",\"assets\":[{{\"name\":\"proxtrace.exe\",\"browser_download_url\":\"https://example.invalid/proxtrace.exe\"}}]}}",
+            "{{\"tag_name\":\"v{}\",\"name\":\"My Jarvis v{}\",\"assets\":[{{\"name\":\"my-jarvis-cli.exe\",\"browser_download_url\":\"https://example.invalid/my-jarvis-cli.exe\"}}]}}",
             version, version
         ))
         .expect("a release")

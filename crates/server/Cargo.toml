@@ -1,5 +1,5 @@
 [package]
-name = "proxtrace-server"
+name = "my-jarvis-server"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -8,12 +8,12 @@ version.workspace = true
 publish = false
 
 [dependencies]
-proxtrace-core = { path = "../core" }
-proxtrace-platform = { path = "../platform" }
+my-jarvis-core = { path = "../core" }
+my-jarvis-platform = { path = "../platform" }
 serde_json = "1"
 ed25519-dalek = "3"
 
 [dev-dependencies]
 
 [features]
-otel-export = ["proxtrace-core/otel-export"]
+otel-export = ["my-jarvis-core/otel-export"]

@@ -1,10 +1,10 @@
 //! The folder line, attacked directly. Every case must fail with a specific code, never with "some error".
 
-use proxtrace_core::audit::{verify, Chain};
-use proxtrace_core::jail::{Jail, RefusalKind};
+use my_jarvis_core::audit::{verify, Chain};
+use my_jarvis_core::jail::{Jail, RefusalKind};
 
 fn jail() -> Jail {
-    Jail::new("C:\\Users\\owner\\proxtrace-workspace", true)
+    Jail::new("C:\\Users\\owner\\my-jarvis-workspace", true)
 }
 
 #[test]
@@ -51,19 +51,19 @@ fn ordinary_paths_are_admitted_and_normalised() {
     assert_eq!(j.admit("src\\..\\main.rs").unwrap().relative, "main.rs");
     assert_eq!(j.admit("sub\\").unwrap().relative, "sub");
     assert!(j.admit(".").unwrap().is_root());
-    assert_eq!(j.admit("deep\\a\\b\\c.txt").unwrap().joined, "C:\\Users\\owner\\proxtrace-workspace\\deep\\a\\b\\c.txt");
+    assert_eq!(j.admit("deep\\a\\b\\c.txt").unwrap().joined, "C:\\Users\\owner\\my-jarvis-workspace\\deep\\a\\b\\c.txt");
 }
 
 #[test]
 fn the_second_check_is_component_wise_not_a_string_prefix() {
     let j = jail();
     // The trap: a sibling folder whose name starts with the root's name.
-    assert!(!j.contains_final("C:\\Users\\owner\\proxtrace-workspace-evil\\x"));
-    assert!(j.contains_final("C:\\Users\\owner\\proxtrace-workspace\\x"));
-    assert!(j.contains_final("C:\\USERS\\OWNER\\PROXTRACE-WORKSPACE\\x"));
+    assert!(!j.contains_final("C:\\Users\\owner\\my-jarvis-workspace-evil\\x"));
+    assert!(j.contains_final("C:\\Users\\owner\\my-jarvis-workspace\\x"));
+    assert!(j.contains_final("C:\\USERS\\OWNER\\MY-JARVIS-WORKSPACE\\x"));
     assert!(!j.contains_final("C:\\Windows\\win.ini"));
     // Verbatim prefixes are stripped before comparing.
-    assert!(j.contains_final("\\\\?\\C:\\Users\\owner\\proxtrace-workspace\\x"));
+    assert!(j.contains_final("\\\\?\\C:\\Users\\owner\\my-jarvis-workspace\\x"));
 }
 
 #[test]
@@ -77,16 +77,16 @@ fn case_sensitivity_follows_the_platform() {
 #[test]
 #[cfg(unix)]
 fn a_link_that_points_outside_is_caught_by_the_second_check() {
-    let base = std::env::temp_dir().join(format!("proxtrace-jail-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-jail-{}", std::process::id()));
     let root = base.join("ws");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join("inside.txt"), b"fine").unwrap();
     std::os::unix::fs::symlink("/etc/passwd", root.join("escape.txt")).unwrap();
 
-    use proxtrace_core::audit::VecSink;
-    use proxtrace_core::kernel::{Kernel, KernelError, LocalFs};
-    use proxtrace_core::policy::Policy;
-    use proxtrace_core::session::State;
+    use my_jarvis_core::audit::VecSink;
+    use my_jarvis_core::kernel::{Kernel, KernelError, LocalFs};
+    use my_jarvis_core::policy::Policy;
+    use my_jarvis_core::session::State;
 
     let canonical_root = std::fs::canonicalize(&root).unwrap().to_string_lossy().to_string();
     let chain = Chain::new(Box::new(VecSink::default()));
@@ -108,7 +108,7 @@ struct CollectingSink {
     lines: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
 }
 
-impl proxtrace_core::audit::Sink for CollectingSink {
+impl my_jarvis_core::audit::Sink for CollectingSink {
     fn append(&mut self, line: &str) -> Result<(), String> {
         self.lines.lock().unwrap().push(line.to_string());
         Ok(())
@@ -133,7 +133,7 @@ fn the_audit_chain_catches_an_edited_line() {
     // One character changed in the middle, which is what an attacker with disk access would try.
     let mut tampered = good.clone();
     tampered[1] = tampered[1].replace("b.txt", "B.txt");
-    assert_eq!(verify(&tampered), Err(proxtrace_core::audit::VerifyError::BrokenLink(1)));
+    assert_eq!(verify(&tampered), Err(my_jarvis_core::audit::VerifyError::BrokenLink(1)));
 
     // A dropped line is caught too, because sequence numbers stop lining up.
     let mut dropped = good.clone();
@@ -218,7 +218,7 @@ fn an_at_sign_in_the_middle_of_a_name_is_just_a_character() {
 #[test]
 fn the_real_path_check_accepts_the_workspace_and_nothing_else() {
     let j = jail();
-    assert!(j.contains_final("C:\\Users\\owner\\proxtrace-workspace\\src\\main.rs"));
+    assert!(j.contains_final("C:\\Users\\owner\\my-jarvis-workspace\\src\\main.rs"));
     assert!(!j.contains_final("D:\\paperwork\\invoices\\march.pdf"));
     assert!(!j.contains_final("D:\\paperwork\\other\\march.pdf"));
     assert!(!j.contains_final("C:\\Users\\owner\\elsewhere\\x"));

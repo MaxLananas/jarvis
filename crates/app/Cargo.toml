@@ -1,5 +1,5 @@
 [package]
-name = "proxtrace-app"
+name = "my-jarvis-cli"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -8,15 +8,15 @@ version.workspace = true
 publish = false
 
 [[bin]]
-name = "proxtrace"
+name = "my-jarvis-cli"
 path = "src/main.rs"
 
 [dependencies]
-proxtrace-core = { path = "../core" }
-proxtrace-platform = { path = "../platform" }
-proxtrace-server = { path = "../server" }
-proxtrace-tunnel = { path = "../tunnel" }
-proxtrace-screen = { path = "../screen" }
+my-jarvis-core = { path = "../core" }
+my-jarvis-platform = { path = "../platform" }
+my-jarvis-server = { path = "../server" }
+my-jarvis-tunnel = { path = "../tunnel" }
+my-jarvis-screen = { path = "../screen" }
 serde_json = "1"
 # Only the development build signs anything, but a release dependency list cannot be conditional on a profile, so
 # this travels with every build. It is already in the tree for the tunnel crate.

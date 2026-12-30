@@ -24,19 +24,19 @@ pub mod tools;
 
 use ask::{Answer, AskDesk};
 use http1::{ParseError, Parsed, Response};
-use proxtrace_core::auth::{self, NonceCache, SignedRequest};
-use proxtrace_core::capabilities::{request_hash, Authority as CapabilityAuthority, Capability};
-use proxtrace_core::jobs::{fingerprint, Idempotency, IdempotencyCache, InFlight, JobLedger};
-use proxtrace_core::observe::{correlation_of, emit_span, CORRELATION_HEADER, Metrics};
-use proxtrace_core::auth::SkewTracker;
-use proxtrace_core::rng::{OsRng, Rng};
-use proxtrace_core::kernel::{Kernel, KernelError};
-use proxtrace_core::perm::{Admission, Mode, ToolPerms};
+use my_jarvis_core::auth::{self, NonceCache, SignedRequest};
+use my_jarvis_core::capabilities::{request_hash, Authority as CapabilityAuthority, Capability};
+use my_jarvis_core::jobs::{fingerprint, Idempotency, IdempotencyCache, InFlight, JobLedger};
+use my_jarvis_core::observe::{correlation_of, emit_span, CORRELATION_HEADER, Metrics};
+use my_jarvis_core::auth::SkewTracker;
+use my_jarvis_core::rng::{OsRng, Rng};
+use my_jarvis_core::kernel::{Kernel, KernelError};
+use my_jarvis_core::perm::{Admission, Mode, ToolPerms};
 use pairing::{Notice, PairingRoom};
 use tools::{capability, ToolHost};
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::tool::Access;
-use proxtrace_core::wire::{codes, err, ok, PROTOCOL};
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::tool::Access;
+use my_jarvis_core::wire::{codes, err, ok, PROTOCOL};
 use serde_json::{json, Map, Value};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -52,7 +52,7 @@ pub const NONCE_HEADER: &str = "x-px-nonce";
 pub const SIG_HEADER: &str = "x-px-sig";
 pub const SESSION_HEADER: &str = "x-px-session";
 pub const ID_HEADER: &str = "x-px-id";
-/// Base64 of a JSON-serialised `Capability` (see `proxtrace_core::capabilities`).
+/// Base64 of a JSON-serialised `Capability` (see `my_jarvis_core::capabilities`).
 pub const CAP_HEADER: &str = "x-px-cap";
 
 /// Pairing happens before there is a session, so these two requests are signed with this word instead of one. It
@@ -162,7 +162,7 @@ impl Server {
             nonces: NonceCache::new(),
             in_flight: InFlight::default(),
             jobs: JobLedger::default(),
-            idempotency: IdempotencyCache::new(proxtrace_core::jobs::DEFAULT_IDEMPOTENCY_TTL_MS),
+            idempotency: IdempotencyCache::new(my_jarvis_core::jobs::DEFAULT_IDEMPOTENCY_TTL_MS),
             metrics: Metrics::default(),
             nonces_journal: None,
             notices,
@@ -177,7 +177,7 @@ impl Server {
         };
         if admitted {
             // A machine paired yesterday is paired today: the kernel comes up in the state the room is in.
-            server.kernel().set_state(proxtrace_core::session::State::Admitted);
+            server.kernel().set_state(my_jarvis_core::session::State::Admitted);
         }
         server
     }
@@ -247,7 +247,7 @@ impl Server {
     /// The human's own exit: forget the agent, and drop the kernel back to unpaired.
     pub fn forget_agent(&mut self) {
         self.room.forget();
-        self.kernel().set_state(proxtrace_core::session::State::Unpaired);
+        self.kernel().set_state(my_jarvis_core::session::State::Unpaired);
     }
 
     /// Revoke one named agent (`/revoke-agent <nom>` at the window), leaving the rest of the roster admitted.
@@ -258,7 +258,7 @@ impl Server {
             return false;
         }
         if self.room.agents().is_empty() {
-            self.kernel().set_state(proxtrace_core::session::State::Unpaired);
+            self.kernel().set_state(my_jarvis_core::session::State::Unpaired);
         }
         true
     }
@@ -343,10 +343,10 @@ impl Server {
 
         let host_ticket = if parsed.method == "POST" && parsed.target == "/px1/host/exec" {
             // Never hold Host while taking Kernel: activation/execution use Kernel -> Host.
-            if self.kernel().state() != proxtrace_core::session::State::Admitted { return Err(plain(403, "Forbidden", codes::POLICY_DENIED, now_ms)); }
+            if self.kernel().state() != my_jarvis_core::session::State::Admitted { return Err(plain(403, "Forbidden", codes::POLICY_DENIED, now_ms)); }
             let (generation, automatic) = {
                 let authority = self.host.lock().unwrap_or_else(|p| p.into_inner());
-                (authority.ticket(), authority.rule() == proxtrace_core::access::Rule::Auto)
+                (authority.ticket(), authority.rule() == my_jarvis_core::access::Rule::Auto)
             }; // Filesystem canonicalization below must not hold the revoke lock.
             match generation {
                 Some(generation) => {
@@ -361,20 +361,20 @@ impl Server {
         } else { None };
         let desktop_ticket = if parsed.method == "POST" && parsed.target == "/px1/host/desktop" {
             let request = desktop::Request::parse(&parsed.body).map_err(|_| plain(400, "Bad Request", codes::BAD_REQUEST, now_ms))?;
-            if self.kernel().state() != proxtrace_core::session::State::Admitted { return Err(plain(403, "Forbidden", codes::POLICY_DENIED, now_ms)); }
+            if self.kernel().state() != my_jarvis_core::session::State::Admitted { return Err(plain(403, "Forbidden", codes::POLICY_DENIED, now_ms)); }
             let authority = self.host.lock().unwrap_or_else(|p| p.into_inner());
             let ticket = authority.ticket_for(request.capability).ok_or_else(|| plain(403, "Forbidden", codes::POLICY_DENIED, now_ms))?;
-            let automatic = authority.rule_for(request.capability) == proxtrace_core::access::Rule::Auto;
+            let automatic = authority.rule_for(request.capability) == my_jarvis_core::access::Rule::Auto;
             Some((ticket, request, automatic))
         } else { None };
         let input_ticket = if parsed.method == "POST" && parsed.target == "/px1/host/input" {
-            if self.kernel().state() != proxtrace_core::session::State::Admitted { return Err(plain(403, "Forbidden", codes::POLICY_DENIED, now_ms)); }
+            if self.kernel().state() != my_jarvis_core::session::State::Admitted { return Err(plain(403, "Forbidden", codes::POLICY_DENIED, now_ms)); }
             let value: Value = serde_json::from_slice(&parsed.body).map_err(|_| plain(400, "Bad Request", codes::BAD_REQUEST, now_ms))?;
             let job = value.get("job").and_then(Value::as_u64).ok_or_else(|| plain(400, "Bad Request", codes::BAD_REQUEST, now_ms))?;
             let text = value.get("text").and_then(Value::as_str).filter(|s| !s.is_empty() && s.len() <= 8192 && !s.contains(['\n', '\r', '\0'])).ok_or_else(|| plain(400, "Bad Request", codes::BAD_REQUEST, now_ms))?;
             let host = self.host.lock().unwrap_or_else(|p| p.into_inner());
             let ticket = host.ticket().ok_or_else(|| plain(403, "Forbidden", codes::POLICY_DENIED, now_ms))?;
-            Some((ticket, job, text.to_owned(), host.rule() == proxtrace_core::access::Rule::Auto))
+            Some((ticket, job, text.to_owned(), host.rule() == my_jarvis_core::access::Rule::Auto))
         } else { None };
         if !self.in_flight.enter() {
             return Err(plain(429, "Too Many Requests", "px1.session.busy", now_ms));
@@ -424,8 +424,8 @@ impl Server {
             let mut kernel = self.kernel();
             if let Err(error) = kernel.begin_host_execution(now_ms) { return kernel_refusal(error, &checked.id, now_ms); }
             let uia = match &request.action {
-                proxtrace_platform::desktop::Action::Accessibility(window) => Some((*window, None)),
-                proxtrace_platform::desktop::Action::AccessibilityInvoke(window, ids) => Some((*window, Some(ids.as_slice()))),
+                my_jarvis_platform::desktop::Action::Accessibility(window) => Some((*window, None)),
+                my_jarvis_platform::desktop::Action::AccessibilityInvoke(window, ids) => Some((*window, Some(ids.as_slice()))),
                 _ => None,
             };
             if let Some((window, target)) = uia {
@@ -437,17 +437,17 @@ impl Server {
                 };
             }
             let authority = self.host.lock().unwrap_or_else(|p| p.into_inner());
-            if authority.ticket_for(request.capability) != Some(ticket) || proxtrace_platform::controlled::elevated() != Ok(false) {
+            if authority.ticket_for(request.capability) != Some(ticket) || my_jarvis_platform::controlled::elevated() != Ok(false) {
                 return permission_refusal("host.desktop", "revoked, expired or elevated process", "check /access", now_ms, &checked.id);
             }
             if kernel.note(now_ms, "host.desktop.intent", request.summary()).is_err() { return plain(503, "Unavailable", codes::POLICY_DENIED, now_ms); }
-            let result = proxtrace_platform::desktop::perform_checked(&request.action, request.expected_window);
+            let result = my_jarvis_platform::desktop::perform_checked(&request.action, request.expected_window);
             authority.record(request.summary(), if result.is_ok() { "os-completed" } else { "os-failed" }, result.as_ref().is_ok_and(|r| r.verified), None);
             let audit_ok = kernel.note(now_ms, "host.desktop.finished", if result.is_ok() { "OS call completed; application effect unverified" } else { "OS call failed" }).is_ok();
             return match result {
                 Ok(report) => {
                     let windows: Vec<_> = report.windows.iter().map(|w| json!({"id":w.id,"title":w.title,"pid":w.pid,"active":w.active,"bounds":w.bounds,"dpi":w.dpi})).collect();
-                    let image = report.capture.map(|c| json!({"format":"bmp","base64":proxtrace_core::auth::b64_encode(&c.bmp),"width":c.width,"height":c.height,"left":c.left,"top":c.top,"screen_width":c.screen_width,"screen_height":c.screen_height}));
+                    let image = report.capture.map(|c| json!({"format":"bmp","base64":my_jarvis_core::auth::b64_encode(&c.bmp),"width":c.width,"height":c.height,"left":c.left,"top":c.top,"screen_width":c.screen_width,"screen_height":c.screen_height}));
                     json_response(200, "OK", ok(&checked.id, now_ms, json!({"state":"completed","application_effect_verified":report.verified,"verification":if report.verified { "window-state-readback" } else { "application-effect-unverified" },"window_list_may_be_truncated":windows.len() == 128,"windows":windows,"coordinate_space":"physical-pixels","audit_completion":audit_ok,"capture":image})))
                 }
                 Err(reason) => json_response(409, "Conflict", err(&checked.id, now_ms, json!({"code":"px1.desktop.unavailable","detail":reason,"audit_completion":audit_ok}))),
@@ -532,8 +532,8 @@ impl Server {
 
     /// The minimal `Cap` required to carry out one route. Kept beside the route table's vocabulary
     /// so a capability token can never be checked against a vaguer permission than the act needs.
-    fn required_cap(parsed: &Parsed) -> Option<(proxtrace_core::policy::Cap, &'static str)> {
-        use proxtrace_core::policy::Cap;
+    fn required_cap(parsed: &Parsed) -> Option<(my_jarvis_core::policy::Cap, &'static str)> {
+        use my_jarvis_core::policy::Cap;
         let path = parsed.target.split('?').next().unwrap_or("");
         match path {
             "/px1/fs/read" | "/px1/fs/list" | "/px1/fs/stat" | "/px1/fs/search" => Some((Cap::Read, "fs")),
@@ -608,7 +608,7 @@ impl Server {
                 if same {
                     return match self.room.admit(&name, public) {
                         Ok(agent) => {
-                            self.kernel().set_state(proxtrace_core::session::State::Admitted);
+                            self.kernel().set_state(my_jarvis_core::session::State::Admitted);
                             let _ = self.notices.send(Notice::Paired { name: agent.name.clone(), public: agent.public });
                             json_response(
                                 200,
@@ -663,9 +663,9 @@ impl Server {
                         self.room.forget_agent(&agent.public);
                         let any_left = !self.room.agents().is_empty();
                         self.kernel().set_state(if any_left {
-                            proxtrace_core::session::State::Admitted
+                            my_jarvis_core::session::State::Admitted
                         } else {
-                            proxtrace_core::session::State::Unpaired
+                            my_jarvis_core::session::State::Unpaired
                         });
                         let _ = self.notices.send(Notice::Refused {
                             name: agent.name.clone(),
@@ -680,7 +680,7 @@ impl Server {
                         return json_response(403, "Forbidden", err(id, now_ms, body));
                     }
                 }
-                self.kernel().set_state(proxtrace_core::session::State::Admitted);
+                self.kernel().set_state(my_jarvis_core::session::State::Admitted);
                 let _ = self.notices.send(Notice::Paired { name: agent.name.clone(), public: agent.public });
                 // The session id goes back with the admission, and this is the only moment it can: every later
                 // request has to be signed with it, so a handshake that withholds it leaves the agent holding a key
@@ -746,7 +746,7 @@ impl Server {
         match path {
             "/px1/host/status" | "/px1/host/cancel" | "/px1/host/mission" => {
                 if ((path.ends_with("status") || path.ends_with("mission")) && parsed.method != "GET") || (path.ends_with("cancel") && !post) { return method_only(); }
-                if self.kernel().state() != proxtrace_core::session::State::Admitted { return plain(403, "Forbidden", codes::POLICY_DENIED, now_ms); }
+                if self.kernel().state() != my_jarvis_core::session::State::Admitted { return plain(403, "Forbidden", codes::POLICY_DENIED, now_ms); }
                 let host = self.host.lock().unwrap_or_else(|p| p.into_inner());
                 if path.ends_with("cancel") { host.cancel(); }
                 json_response(200, "OK", ok(id, now_ms, if path.ends_with("mission") { host.mission() } else { host.status() }))
@@ -754,7 +754,7 @@ impl Server {
             "/px1/chat/poll" | "/px1/chat/send" => {
                 if !post { return method_only(); }
                 // Authentication alone is not admission to a paused or revoked session.
-                if self.kernel().state() != proxtrace_core::session::State::Admitted {
+                if self.kernel().state() != my_jarvis_core::session::State::Admitted {
                     return plain(403, "Forbidden", codes::POLICY_DENIED, now_ms);
                 }
                 let body: Value = match serde_json::from_slice(&parsed.body) {
@@ -1028,12 +1028,12 @@ impl Server {
                 let kernel = self.kernel();
                 let state = kernel.state().as_str();
                 let left = kernel.remaining();
-                let caps = proxtrace_core::caps::all()
+                let caps = my_jarvis_core::caps::all()
                     .into_iter()
                     .map(|cap| (cap.as_str().to_string(), Value::String(policy_says(kernel.policy().decide(cap)).to_string())))
                     .collect::<serde_json::Map<String, Value>>();
                 let tools = self.tool_list();
-                let builtin = proxtrace_core::caps::builtin_tools();
+                let builtin = my_jarvis_core::caps::builtin_tools();
                 // There is no `lent` list after 1.9.0, and no key with an empty one either: an agent that read that
                 // field would be reading a promise the jail no longer keeps.
                 drop(kernel);
@@ -1071,7 +1071,7 @@ impl Server {
             }
             "/px1/capabilities/approve" => {
                 if !post { return method_only(); }
-                if self.kernel().state() != proxtrace_core::session::State::Admitted {
+                if self.kernel().state() != my_jarvis_core::session::State::Admitted {
                     return plain(403, "Forbidden", codes::POLICY_DENIED, now_ms);
                 }
                 let body: Value = match serde_json::from_slice(&parsed.body) {
@@ -1084,11 +1084,11 @@ impl Server {
                     string_field(&body, "cap"),
                 ) else { return plain(400, "Bad Request", codes::BAD_REQUEST, now_ms) };
                 let cap = match cap_str.as_str() {
-                    "read" => proxtrace_core::policy::Cap::Read,
-                    "write" => proxtrace_core::policy::Cap::Write,
-                    "delete" => proxtrace_core::policy::Cap::Delete,
-                    "exec" => proxtrace_core::policy::Cap::Exec,
-                    "env" => proxtrace_core::policy::Cap::Env,
+                    "read" => my_jarvis_core::policy::Cap::Read,
+                    "write" => my_jarvis_core::policy::Cap::Write,
+                    "delete" => my_jarvis_core::policy::Cap::Delete,
+                    "exec" => my_jarvis_core::policy::Cap::Exec,
+                    "env" => my_jarvis_core::policy::Cap::Env,
                     _ => return plain(400, "Bad Request", codes::BAD_REQUEST, now_ms),
                 };
                 let ttl_ms = body.get("ttl_ms").and_then(Value::as_u64).unwrap_or(120_000).min(120_000);
@@ -1110,7 +1110,7 @@ impl Server {
                 let subject = if public.len() == 32 {
                     let mut key = [0u8; 32];
                     key.copy_from_slice(&public);
-                    proxtrace_core::ids::agent_id(&key)
+                    my_jarvis_core::ids::agent_id(&key)
                 } else {
                     format!("agt_{}", who)
                 };
@@ -1363,21 +1363,21 @@ fn path_facts(path: &str, body: &[u8]) -> Vec<(String, String)> {
 }
 
 /// How a decision reads to somebody who is not this program.
-fn policy_says(decision: proxtrace_core::policy::Decision) -> &'static str {
+fn policy_says(decision: my_jarvis_core::policy::Decision) -> &'static str {
     match decision {
-        proxtrace_core::policy::Decision::Allow => "allow",
-        proxtrace_core::policy::Decision::Deny(_) => "deny",
-        proxtrace_core::policy::Decision::Ask(_) => "ask",
+        my_jarvis_core::policy::Decision::Allow => "allow",
+        my_jarvis_core::policy::Decision::Deny(_) => "deny",
+        my_jarvis_core::policy::Decision::Ask(_) => "ask",
     }
 }
 
-fn pairing_refusal(error: proxtrace_core::pairing::PairError, id: &str, now_ms: u64) -> Response {
+fn pairing_refusal(error: my_jarvis_core::pairing::PairError, id: &str, now_ms: u64) -> Response {
     // A wrong code is the only refusal that deliberately looks like a bad signature, so a guesser learns nothing
     // from the shape of the answer.
     let status = match &error {
-        proxtrace_core::pairing::PairError::Cooldown(_) | proxtrace_core::pairing::PairError::RateLimited(_) => 429,
-        proxtrace_core::pairing::PairError::BadName(_) => 400,
-        proxtrace_core::pairing::PairError::CodeMismatch => 401,
+        my_jarvis_core::pairing::PairError::Cooldown(_) | my_jarvis_core::pairing::PairError::RateLimited(_) => 429,
+        my_jarvis_core::pairing::PairError::BadName(_) => 400,
+        my_jarvis_core::pairing::PairError::CodeMismatch => 401,
         _ => 403,
     };
     let reason = match status {
@@ -1388,7 +1388,7 @@ fn pairing_refusal(error: proxtrace_core::pairing::PairError, id: &str, now_ms: 
     };
     let mut body = json!({ "code": error.code() });
     match &error {
-        proxtrace_core::pairing::PairError::Cooldown(ms) | proxtrace_core::pairing::PairError::RateLimited(ms) => {
+        my_jarvis_core::pairing::PairError::Cooldown(ms) | my_jarvis_core::pairing::PairError::RateLimited(ms) => {
             body["retry_after_ms"] = json!(ms);
         }
         _ => {}
@@ -1507,7 +1507,7 @@ pub fn gate(
     // A tool call is judged by the name of the tool, not by the route it arrived on. Until 2.1.0 every program shared
     // the `tools.call` row, which meant a person could not let `find` run unasked while `pwsh` still asked — and the
     // seven tools that shipped in 2.1.0 appeared nowhere on the Policy tab because nothing ever looked them up.
-    let judged = if tool == proxtrace_core::perm::CATCH_ALL {
+    let judged = if tool == my_jarvis_core::perm::CATCH_ALL {
         let body: Value = serde_json::from_slice(&checked.parsed.body).unwrap_or(Value::Null);
         body.get("tool").and_then(|v| v.as_str()).map(|v| v.to_string())
     } else {
@@ -1549,7 +1549,7 @@ pub fn gate(
             // same code when it is called by hand; this is the copy that keeps the question from being asked at all.
             if judged.as_deref() == Some("pwsh") && explanation(&body).is_none() {
                 return Some(tool_error_response(
-                    proxtrace_core::errors::ToolError::new(
+                    my_jarvis_core::errors::ToolError::new(
                         "px1.pwsh.no_explanation",
                         "pwsh: this call did not say what the command does, so nobody was asked to approve it".to_string(),
                     )

@@ -1,5 +1,5 @@
 {
-  "name": "proxtrace-browser-missions",
+  "name": "my-jarvis-browser-missions",
   "private": true,
   "type": "module",
   "scripts": { "test": "node --test mission.test.mjs" },

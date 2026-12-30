@@ -39,7 +39,7 @@ fn packed(name: &str) -> Option<PathBuf> {
 }
 
 fn workspace(tag: &str) -> PathBuf {
-    let base = std::env::temp_dir().join(format!("proxtrace-runner-{}-{}", tag, std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-runner-{}-{}", tag, std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(base.join("src")).unwrap();
     std::fs::write(base.join("src/one.rs"), "fn main() {}\n// TODO: write this\n").unwrap();
@@ -54,9 +54,9 @@ struct Outcome {
 }
 
 fn run(arguments: &[&str]) -> Outcome {
-    let output = Command::new(env!("CARGO_BIN_EXE_proxtrace"))
+    let output = Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"))
         .args(arguments)
-        .env("PROXTRACE_APP_DIR", std::env::temp_dir().join("proxtrace-tool-tests"))
+        .env("MY_JARVIS_APP_DIR", std::env::temp_dir().join("my-jarvis-tool-tests"))
         .output()
         .expect("the app did not start");
     Outcome {
@@ -198,7 +198,7 @@ mod loop_through_the_app {
         }
         all
     }
-    use proxtrace_core::auth::{b64_encode, AgentKey, SignedRequest};
+    use my_jarvis_core::auth::{b64_encode, AgentKey, SignedRequest};
     use std::io::{BufRead, BufReader, Read, Write};
     use std::sync::mpsc::{channel, Receiver};
     use std::time::{Duration, Instant};
@@ -211,8 +211,8 @@ mod loop_through_the_app {
 
     impl Running {
         fn start(app_dir: &std::path::Path, workspace: &std::path::Path, tool: &std::path::Path) -> Self {
-            let mut child = Command::new(env!("CARGO_BIN_EXE_proxtrace"))
-                .env("PROXTRACE_APP_DIR", app_dir)
+            let mut child = Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"))
+                .env("MY_JARVIS_APP_DIR", app_dir)
                 .arg("serve")
                 .arg("--workspace")
                 .arg(workspace)
@@ -329,7 +329,7 @@ mod loop_through_the_app {
     }
 
     fn signed(key: &AgentKey, method: &str, target: &str, body: &[u8], session: &str, nonce: &str) -> Vec<u8> {
-        let mut request = SignedRequest::new(method, target, body, proxtrace_server::now_ms(), nonce, session);
+        let mut request = SignedRequest::new(method, target, body, my_jarvis_server::now_ms(), nonce, session);
         key.sign(&mut request);
         let mut raw = format!(
             "{} {} HTTP/1.1\r\nx-px-proto: px1\r\nx-px-agent: {}\r\nx-px-ts: {}\r\nx-px-nonce: {}\r\nx-px-sig: {}\r\nx-px-session: {}\r\ncontent-length: {}\r\n\r\n",
@@ -343,7 +343,7 @@ mod loop_through_the_app {
     #[test]
     fn pair_then_list_tools_then_call_one() {
         let (app, workspace) = {
-            let base = std::env::temp_dir().join(format!("proxtrace-loop-{}", std::process::id()));
+            let base = std::env::temp_dir().join(format!("my-jarvis-loop-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&base);
             std::fs::create_dir_all(base.join("app")).unwrap();
             std::fs::create_dir_all(base.join("ws/src")).unwrap();
@@ -355,8 +355,8 @@ mod loop_through_the_app {
 
         // A tool is approved by a person, once, before it exists as far as an agent is concerned. This is the
         // boundary the app puts between a path someone typed and a program that runs with their rights.
-        let approved = Command::new(env!("CARGO_BIN_EXE_proxtrace"))
-            .env("PROXTRACE_APP_DIR", &app)
+        let approved = Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"))
+            .env("MY_JARVIS_APP_DIR", &app)
             .arg("tool")
             .arg(&tool)
             .arg("--trust")

@@ -111,7 +111,7 @@ mod tests {
 
     #[test]
     fn a_path_inside_the_workspace_comes_back_with_forward_slashes() {
-        let base = std::env::temp_dir().join("proxtrace-picker-test");
+        let base = std::env::temp_dir().join("my-jarvis-picker-test");
         std::fs::create_dir_all(base.join("ws").join("docs")).unwrap();
         let workspace = base.join("ws");
         let chosen = workspace.join("docs");
@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn a_path_outside_the_workspace_is_not_a_grant() {
-        let base = std::env::temp_dir().join("proxtrace-picker-outside");
+        let base = std::env::temp_dir().join("my-jarvis-picker-outside");
         std::fs::create_dir_all(base.join("ws")).unwrap();
         std::fs::create_dir_all(base.join("elsewhere")).unwrap();
         assert_eq!(relative_to(&base.join("elsewhere"), &base.join("ws")), None);
@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn a_path_that_is_not_there_is_not_a_grant_either() {
-        let base = std::env::temp_dir().join("proxtrace-picker-missing");
+        let base = std::env::temp_dir().join("my-jarvis-picker-missing");
         std::fs::create_dir_all(base.join("ws")).unwrap();
         assert_eq!(
             relative_to(&base.join("ws").join("gone"), &base.join("ws")),

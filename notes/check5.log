@@ -256,7 +256,7 @@
    Compiling mime_guess v2.0.5
     Checking tracing v0.1.45
     Checking hyper v1.13.1
-    Checking proxtrace-core v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\core)
+    Checking my-jarvis-core v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\core)
    Compiling tauri-winres v0.3.7
    Compiling dirs v7.0.0
    Compiling cargo_toml v1.0.1
@@ -266,7 +266,7 @@
    Compiling static_vcruntime v3.0.0
     Checking ipnet v2.12.3
     Checking tower-layer v0.3.3
-    Checking proxtrace-platform v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\platform)
+    Checking my-jarvis-platform v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\platform)
    Compiling libsqlite3-sys v0.30.1
     Checking tower v0.5.3
     Checking hyper-util v0.1.22
@@ -295,9 +295,9 @@
     Checking fallible-iterator v0.3.0
     Checking base64 v0.22.1
     Checking fallible-streaming-iterator v0.1.9
-    Checking proxtrace-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\tunnel)
+    Checking my-jarvis-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\tunnel)
     Checking tracing-subscriber v0.3.24
-    Checking proxtrace-server v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\server)
+    Checking my-jarvis-server v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\server)
     Checking tokio-rustls v0.26.6
     Checking hyper-rustls v0.27.11
     Checking reqwest v0.12.28
@@ -310,7 +310,7 @@
    Compiling tauri v2.13.1
    Compiling tauri-plugin-global-shortcut v2.4.1
    Compiling tauri-macros v2.8.1
-   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+   Compiling my-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\jarvis)
     Checking tao v0.38.0
     Checking webview2-com v0.39.1
     Finished `dev` profile [unoptimized] target(s) in 2m 31s

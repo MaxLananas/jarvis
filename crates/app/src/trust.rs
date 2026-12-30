@@ -30,7 +30,7 @@ pub const DEV_PUBLIC: [u8; 32] = [
     124, 44, 25, 12, 63, 120, 206, 243, 245, 11,
 ];
 
-/// The public half of the release key. Its fingerprint is `04A9 0356`, which is what `proxtrace key` prints, what the
+/// The public half of the release key. Its fingerprint is `04A9 0356`, which is what `my-jarvis key` prints, what the
 /// Settings screen shows, and what a person is asked to compare against the project's own channel.
 ///
 /// Written out as bytes rather than base64 because it is compiled in and read by a program, not pasted into anything.

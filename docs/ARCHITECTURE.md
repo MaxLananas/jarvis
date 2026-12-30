@@ -4,7 +4,7 @@
 
 # Architecture
 
-Proxtrace is a Windows program that opens **one folder** on one machine to **one agent at a time**, and writes down
+My Jarvis is a Windows program that opens **one folder** on one machine to **one agent at a time**, and writes down
 every act before it happens. This document is the shape of it: what runs, what talks to what, where every file comes
 from, and — the part that matters for trusting it — **where each judgement is made**.
 
@@ -19,7 +19,7 @@ from, and — the part that matters for trusting it — **where each judgement i
                     └─────────┬──────────┘
                               │  127.0.0.1
 ┌─────────────────────────────▼───────────────────────────────────────────────────┐
-│ proxtrace.exe                                                                   │
+│ my-jarvis-cli.exe                                                                   │
 │                                                                                 │
 │  crates/server   parse → version → authenticate → route → act                   │
 │  crates/app      the window, the session in the middle, the policy files         │
@@ -107,20 +107,20 @@ row above is one function, and each has tests that name the adversary.
 - **Tool programs**, one per approved tool, started under a job object: 1 GiB per process, 2 GiB for the session,
   50% of one core, 32 processes, and a wall clock (`--seconds`, 30 s by default). **The job's wall clock is the
   machine's ceiling and it beats a tool's own deadline** — a 240-second `run test` needs
-  `proxtrace settings --seconds 300` or the job will stop it at 30.
+  `my-jarvis settings --seconds 300` or the job will stop it at 30.
 
 Closing the window kills the tunnel child and every tool process with it. There is no service, no driver, no
 scheduled task, and no autostart: nothing of this program runs when you are not looking at it.
 
 ## What is on disk, and nothing else
 
-Everything the app owns lives in one folder — `%APPDATA%\proxtrace` on Windows, `~/.proxtrace` elsewhere, or wherever
-`PROXTRACE_APP_DIR` points (which is how the tests keep themselves harmless). **Nothing is ever written into a
+Everything the app owns lives in one folder — `%APPDATA%\my-jarvis` on Windows, `~/.my-jarvis` elsewhere, or wherever
+`MY_JARVIS_APP_DIR` points (which is how the tests keep themselves harmless). **Nothing is ever written into a
 workspace**: no cache, no lock file, no log. That is why a workspace can be deleted without losing anything the app
 needs — and why an agent handed a folder can never read the record of what it did with it.
 
 ```
-%APPDATA%\proxtrace\
+%APPDATA%\my-jarvis\
   settings.yaml                  the machine's switches: privacy, motion, sound, port, limits, helper
   opened.yaml                    the folders this machine has opened, for the launcher
   keys.json                      the release key this machine accepted, and what it last accepted
@@ -151,7 +151,7 @@ anything. The state machine is a table, not a set of `if`s, and every illegal mo
 
 ## What this document is not
 
-It is not the specification. `spec/PROXTRACE-SPEC.md` is, section by section, including the parts that were reversed
+It is not the specification. `spec/MY-JARVIS-SPEC.md` is, section by section, including the parts that were reversed
 (shell execution was refused for four releases and then built, deliberately: §8.1 and §8.2zzb). Where this page and
 the spec disagree, the spec has the reasoning and the code has the truth — and a difference between them is a bug,
 not a style choice.

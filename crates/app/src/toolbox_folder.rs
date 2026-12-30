@@ -3,7 +3,7 @@
 //! A tool is a program that speaks one small protocol: it is started with the workspace as its argument, it describes
 //! itself, and it answers calls. Nothing here changes that. What this adds is a place to put one.
 //!
-//! `%APPDATA%\Proxtrace\tools\` is that place. A program dropped there is *found* — the window lists it, says what it
+//! `%APPDATA%\My Jarvis\tools\` is that place. A program dropped there is *found* — the window lists it, says what it
 //! calls itself and what it can do — and it is not started until a person approves that exact file by its hash. That
 //! distinction is the whole safety story of custom tools: discovery is not permission, and the window shows both
 //! states side by side so nobody has to guess which one a tool is in.
@@ -14,7 +14,7 @@
 
 use crate::approval::{self, Approved};
 use crate::runner::ToolRunner;
-use proxtrace_platform::limits::JobLimits;
+use my_jarvis_platform::limits::JobLimits;
 use std::path::{Path, PathBuf};
 
 /// Where tools live. Created when it is first needed, never before.
@@ -87,7 +87,7 @@ pub fn scan(app_dir: &Path, workspace: &Path, describe_each: bool, limits: JobLi
     let mut found = Vec::new();
     for path in entries(app_dir) {
         let Ok(bytes) = std::fs::read(&path) else { continue };
-        let blake3 = proxtrace_tunnel::verify::hash(&bytes);
+        let blake3 = my_jarvis_tunnel::verify::hash(&bytes);
         let text = path.display().to_string();
         let held = approved.iter().find(|entry| entry.path == text);
         let state = match held {
@@ -168,7 +168,7 @@ pub fn programs_to_start(app_dir: &Path) -> Vec<String> {
     for path in entries(app_dir) {
         let Ok(bytes) = std::fs::read(&path) else { continue };
         let text = path.display().to_string();
-        let digest = proxtrace_tunnel::verify::hash(&bytes);
+        let digest = my_jarvis_tunnel::verify::hash(&bytes);
         if approval::is_approved(&approved, None, &text, &digest) {
             out.push(text);
         }
@@ -181,7 +181,7 @@ mod tests {
     use super::*;
 
     fn a_dir(name: &str) -> PathBuf {
-        let base = std::env::temp_dir().join(format!("proxtrace-toolbox-{}-{}", name, std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-toolbox-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("tools")).unwrap();
         std::fs::create_dir_all(base.join("ws")).unwrap();
@@ -196,7 +196,7 @@ mod tests {
 
     #[test]
     fn a_folder_that_was_never_made_is_no_tools_and_no_complaint() {
-        let base = std::env::temp_dir().join(format!("proxtrace-toolbox-none-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-toolbox-none-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         assert!(scan(&base, &base, false, JobLimits::default()).is_empty());

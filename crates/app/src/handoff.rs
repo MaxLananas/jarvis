@@ -32,7 +32,7 @@ fn body(address: &str, tools: &[(String, String)], local_only: bool, returning: 
     match returning {
         Some(name) => {
             out.push_str(&format!(
-                "Proxtrace is open again on the folder {} was working in before.\n\n",
+                "My Jarvis is open again on the folder {} was working in before.\n\n",
                 name
             ));
             out.push_str(&format!("Address: {}\n", address));
@@ -42,7 +42,7 @@ fn body(address: &str, tools: &[(String, String)], local_only: bool, returning: 
             );
         }
         None => {
-            out.push_str("Proxtrace is open on one folder on this machine.\n\n");
+            out.push_str("My Jarvis is open on one folder on this machine.\n\n");
             out.push_str(&format!("Address: {}\n", address));
         }
     }
@@ -110,9 +110,9 @@ fn body(address: &str, tools: &[(String, String)], local_only: bool, returning: 
     // The two things a note can point at instead of explaining. Signing is where an agent stalls: this note says every
     // request is signed and never says what over, and no amount of asking the person will answer that.
     out.push_str(
-        "\nSigning is spelled out, header by header, in the brief this app prints with `proxtrace guide`, and as a \
-         working client in `clients/proxtrace_agent.py` (Python, one pip package). Ask the person to paste the brief, \
-         or to run `proxtrace guide --write` in the folder, which leaves it there as AGENTS.md.\n",
+        "\nSigning is spelled out, header by header, in the brief this app prints with `my-jarvis guide`, and as a \
+         working client in `clients/my_jarvis_agent.py` (Python, one pip package). Ask the person to paste the brief, \
+         or to run `my-jarvis guide --write` in the folder, which leaves it there as AGENTS.md.\n",
     );
     out
 }
@@ -132,7 +132,7 @@ mod tests {
         assert!(note.contains("session id is new"), "{}", note);
         assert!(note.contains("POST /px1/pair/begin"), "the way in was not named: {}", note);
         // And it does not claim a new folder, because it is not one.
-        assert!(!note.contains("Proxtrace is open on one folder on this machine."), "{}", note);
+        assert!(!note.contains("My Jarvis is open on one folder on this machine."), "{}", note);
     }
 
     #[test]
@@ -155,31 +155,31 @@ mod tests {
         let note = text("https://quiet-rain.trycloudflare.com", &tools(), false);
         // Every code this build can answer with, gathered from where they are defined rather than copied into a list:
         // the jail's twelve reasons, and the wire's own names.
-        let mut known: Vec<String> = proxtrace_core::jail::RefusalKind::ALL.iter().map(|kind| kind.code().to_string()).collect();
+        let mut known: Vec<String> = my_jarvis_core::jail::RefusalKind::ALL.iter().map(|kind| kind.code().to_string()).collect();
         known.extend(
             [
-                proxtrace_core::wire::codes::AUTH_BAD_SIGNATURE,
-                proxtrace_core::wire::codes::AUTH_EXPIRED,
-                proxtrace_core::wire::codes::AUTH_REVOKED,
-                proxtrace_core::wire::codes::POLICY_DENIED,
-                proxtrace_core::wire::codes::POLICY_NEEDS_APPROVAL,
-                proxtrace_core::wire::codes::SESSION_PAUSED,
-                proxtrace_core::wire::codes::SESSION_ALREADY_ACTIVE,
-                proxtrace_core::wire::codes::PROTO_VERSION_UNSUPPORTED,
-                proxtrace_core::wire::codes::BUDGET_EXHAUSTED,
-                proxtrace_core::wire::codes::BAD_REQUEST,
-                proxtrace_core::wire::codes::TOO_LARGE,
-                proxtrace_core::wire::codes::NOT_FOUND,
-                proxtrace_core::wire::codes::WRONG_METHOD,
-                proxtrace_core::wire::codes::UNKNOWN_TOOL,
-                proxtrace_core::wire::codes::UNKNOWN_COMMAND,
+                my_jarvis_core::wire::codes::AUTH_BAD_SIGNATURE,
+                my_jarvis_core::wire::codes::AUTH_EXPIRED,
+                my_jarvis_core::wire::codes::AUTH_REVOKED,
+                my_jarvis_core::wire::codes::POLICY_DENIED,
+                my_jarvis_core::wire::codes::POLICY_NEEDS_APPROVAL,
+                my_jarvis_core::wire::codes::SESSION_PAUSED,
+                my_jarvis_core::wire::codes::SESSION_ALREADY_ACTIVE,
+                my_jarvis_core::wire::codes::PROTO_VERSION_UNSUPPORTED,
+                my_jarvis_core::wire::codes::BUDGET_EXHAUSTED,
+                my_jarvis_core::wire::codes::BAD_REQUEST,
+                my_jarvis_core::wire::codes::TOO_LARGE,
+                my_jarvis_core::wire::codes::NOT_FOUND,
+                my_jarvis_core::wire::codes::WRONG_METHOD,
+                my_jarvis_core::wire::codes::UNKNOWN_TOOL,
+                my_jarvis_core::wire::codes::UNKNOWN_COMMAND,
             ]
             .map(|code| code.to_string()),
         );
         let mut named = 0;
         for word in note.split(|c: char| c.is_whitespace() || c == ',' || c == ';' || c == '—') {
             let word = word.trim_end_matches(['.', ')', ',']);
-            if !word.starts_with("px1.") || word == proxtrace_core::wire::PROTOCOL {
+            if !word.starts_with("px1.") || word == my_jarvis_core::wire::PROTOCOL {
                 continue;
             }
             named += 1;
@@ -200,8 +200,8 @@ mod tests {
         let note = text("https://quiet-rain.trycloudflare.com", &tools(), false);
         for word in note.split_whitespace() {
             let bare: String = word.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-            let looks_like_a_code = bare.len() == proxtrace_core::pairing::CODE_LEN
-                && bare.chars().all(|c| proxtrace_core::ids::ALPHABET.contains(&(c as u8)));
+            let looks_like_a_code = bare.len() == my_jarvis_core::pairing::CODE_LEN
+                && bare.chars().all(|c| my_jarvis_core::ids::ALPHABET.contains(&(c as u8)));
             assert!(!looks_like_a_code, "the note carries something shaped like a pairing code: {}", word);
         }
         assert!(!note.contains("PRIVATE KEY"), "{}", note);

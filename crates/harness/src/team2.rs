@@ -195,7 +195,7 @@ pub struct ReviewResult {
 }
 
 /// Apply `patch` to a fresh scratch worktree of `repo` and run
-/// `test_command` (argv, e.g. `["cargo","test","-p","proxtrace-harness"]`)
+/// `test_command` (argv, e.g. `["cargo","test","-p","my-jarvis-harness"]`)
 /// there. The main worktree is never touched by a candidate patch.
 pub fn review_patch(repo: &Path, worker: &str, patch: &str, test_command: &[String], timeout_ms: u64) -> ReviewResult {
     let mut result = ReviewResult {

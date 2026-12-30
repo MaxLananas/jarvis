@@ -1,6 +1,6 @@
-   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+   Compiling my-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\jarvis)
     Finished `test` profile [unoptimized] target(s) in 17.26s
-     Running unittests src\lib.rs (target\debug\deps\proxtrace_jarvis_lib-23e3e8f5289ad4b9.exe)
+     Running unittests src\lib.rs (target\debug\deps\my_jarvis_lib-23e3e8f5289ad4b9.exe)
 
 running 46 tests
 test gateway::tests::live_gateway_tunnel_probe ... ignored
@@ -52,7 +52,7 @@ test robust::tests::a_failing_operation_is_retried ... ok
 
 test result: ok. 43 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.73s
 
-     Running unittests src\main.rs (target\debug\deps\proxtrace_jarvis-fe7403c471e50492.exe)
+     Running unittests src\main.rs (target\debug\deps\my_jarvis_jarvis-fe7403c471e50492.exe)
 
 running 0 tests
 
@@ -67,13 +67,13 @@ test a_healthy_database_is_never_touched ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-   Doc-tests proxtrace_jarvis_lib
+   Doc-tests my_jarvis_lib
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 CODE-TEST=0 
-   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+   Compiling my-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\jarvis)
     Finished `release` profile [optimized] target(s) in 1m 14s
 CODE-BUILD=0 

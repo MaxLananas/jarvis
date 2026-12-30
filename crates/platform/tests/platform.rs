@@ -4,12 +4,12 @@
 //! command on the machine that matters and get real information back: junctions, the verbatim prefix, hidden
 //! children, and the job object's kill on close.
 
-use proxtrace_core::audit::{Chain, VecSink};
-use proxtrace_core::jail::Jail;
-use proxtrace_core::kernel::{Kernel, KernelError};
-use proxtrace_core::policy::{Cap, Policy};
-use proxtrace_core::session::State;
-use proxtrace_platform::ThisMachine;
+use my_jarvis_core::audit::{Chain, VecSink};
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::kernel::{Kernel, KernelError};
+use my_jarvis_core::policy::{Cap, Policy};
+use my_jarvis_core::session::State;
+use my_jarvis_platform::ThisMachine;
 
 fn kernel_over(root: &str) -> Kernel {
     let chain = Chain::new(Box::new(VecSink::default()));
@@ -40,7 +40,7 @@ fn writable_kernel(root: &str) -> Kernel {
 
 #[test]
 fn the_kernel_runs_through_the_real_platform() {
-    let base = std::env::temp_dir().join(format!("proxtrace-platform-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-platform-{}", std::process::id()));
     let root = base.join("ws");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join("hello.txt"), b"through the real machine").unwrap();
@@ -60,7 +60,7 @@ fn the_kernel_runs_through_the_real_platform() {
 
 #[test]
 fn the_kernel_writes_inside_the_workspace() {
-    let base = std::env::temp_dir().join(format!("proxtrace-write-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-write-{}", std::process::id()));
     let root = base.join("ws");
     std::fs::create_dir_all(&root).unwrap();
     let canonical = std::fs::canonicalize(&root)
@@ -96,7 +96,7 @@ fn the_kernel_writes_inside_the_workspace() {
 #[test]
 #[cfg(unix)]
 fn a_write_through_a_link_is_refused() {
-    let base = std::env::temp_dir().join(format!("proxtrace-write-escape-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-write-escape-{}", std::process::id()));
     let root = base.join("ws");
     let outside = base.join("outside");
     std::fs::create_dir_all(&root).unwrap();
@@ -125,7 +125,7 @@ fn a_write_through_a_link_is_refused() {
 #[test]
 #[cfg(unix)]
 fn a_link_out_of_the_workspace_is_refused_by_the_real_platform() {
-    let base = std::env::temp_dir().join(format!("proxtrace-escape-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-escape-{}", std::process::id()));
     let root = base.join("ws");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join("inside.txt"), b"fine").unwrap();
@@ -149,12 +149,12 @@ fn a_link_out_of_the_workspace_is_refused_by_the_real_platform() {
 #[cfg(windows)]
 mod windows {
     use super::*;
-    use proxtrace_core::kernel::GuardedError;
-    use proxtrace_platform::limits::JobLimits;
-    use proxtrace_platform::sys;
+    use my_jarvis_core::kernel::GuardedError;
+    use my_jarvis_platform::limits::JobLimits;
+    use my_jarvis_platform::sys;
 
     fn temp(name: &str) -> std::path::PathBuf {
-        let p = std::env::temp_dir().join(format!("proxtrace-{}-{}", name, std::process::id()));
+        let p = std::env::temp_dir().join(format!("my-jarvis-{}-{}", name, std::process::id()));
         std::fs::create_dir_all(&p).unwrap();
         p
     }
@@ -293,7 +293,7 @@ mod windows {
         let leftovers: Vec<String> = std::fs::read_dir(&root)
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
-            .filter(|n| n.contains("proxtrace-"))
+            .filter(|n| n.contains("my-jarvis-"))
             .collect();
         assert!(
             leftovers.is_empty(),
@@ -437,7 +437,7 @@ mod windows {
 /// move promises now that nothing takes one back.
 #[test]
 fn a_move_renames_the_file_and_the_old_name_is_gone() {
-    let base = std::env::temp_dir().join(format!("proxtrace-move-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-move-{}", std::process::id()));
     let root = base.join("ws");
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join("before.txt"), b"the bytes that travel").unwrap();

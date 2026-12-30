@@ -3,17 +3,17 @@
 //! Pair, admit, sign a call, read a file through the folder line, write an audit line, and refuse four attacks:
 //! a bad signature, a replay, a path escape, and a second agent.
 
-use proxtrace_core::audit::{Chain, Sink};
-use proxtrace_core::auth::{verify, AgentKey, NonceCache, SignedRequest, DEFAULT_SKEW_MS};
-use proxtrace_core::ids;
-use proxtrace_core::iface::{reduce, Event, Intent, View};
-use proxtrace_core::jail::Jail;
-use proxtrace_core::kernel::{Kernel, KernelError, Platform};
-use proxtrace_core::pairing::PairingDesk;
-use proxtrace_core::policy::Policy;
-use proxtrace_core::rng::SeededRng;
-use proxtrace_core::session::State;
-use proxtrace_core::time::FakeClock;
+use my_jarvis_core::audit::{Chain, Sink};
+use my_jarvis_core::auth::{verify, AgentKey, NonceCache, SignedRequest, DEFAULT_SKEW_MS};
+use my_jarvis_core::ids;
+use my_jarvis_core::iface::{reduce, Event, Intent, View};
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::kernel::{Kernel, KernelError, Platform};
+use my_jarvis_core::pairing::PairingDesk;
+use my_jarvis_core::policy::Policy;
+use my_jarvis_core::rng::SeededRng;
+use my_jarvis_core::session::State;
+use my_jarvis_core::time::FakeClock;
 use std::sync::{Arc, Mutex};
 use std::collections::BTreeMap;
 
@@ -344,5 +344,5 @@ fn a_note_about_a_converted_file_is_a_line_every_later_link_can_be_checked_again
     assert!(lines[0].contains("settings.yaml"), "{:?}", lines);
     assert!(lines[1].contains("read.intent"), "{:?}", lines);
     // The chain verifies with the note in it, which is the only reason to write it through the chain at all.
-    proxtrace_core::audit::verify(&lines).expect("the record does not verify with a note in it");
+    my_jarvis_core::audit::verify(&lines).expect("the record does not verify with a note in it");
 }

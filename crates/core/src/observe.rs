@@ -72,7 +72,7 @@ pub fn span_json(correlation: &str, name: &str, started_ms: u64, duration_us: u6
     let trace = blake3::hash(format!("trace|{}", correlation).as_bytes()).to_hex().to_string();
     let span = blake3::hash(format!("span|{}|{}|{}", correlation, name, started_ms).as_bytes()).to_hex().to_string();
     serde_json::json!({
-        "resource": { "service.name": "proxtrace-px1" },
+        "resource": { "service.name": "my-jarvis-px1" },
         "scopeSpans": [{
             "spans": [{
                 "traceId": trace,

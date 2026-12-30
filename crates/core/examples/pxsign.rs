@@ -6,7 +6,7 @@
 //! running 1.10.0 over a real tunnel during O-21's investigation, kept because the next time the door needs testing by
 //! hand it is better to have this than to write it again: the server is what is under test, and everything about this
 //! file is allowed to be ugly.
-use proxtrace_core::auth::{b64_encode, AgentKey, SignedRequest};
+use my_jarvis_core::auth::{b64_encode, AgentKey, SignedRequest};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn main() {
@@ -27,7 +27,7 @@ fn main() {
         }
         _ => {
             let mut a = [0u8; 32];
-            proxtrace_core::rng::Rng::fill(&proxtrace_core::rng::OsRng, &mut a);
+            my_jarvis_core::rng::Rng::fill(&my_jarvis_core::rng::OsRng, &mut a);
             std::fs::write(&where_the_key_lives, a).unwrap();
             eprintln!("new key; public {}", b64_encode(&a));
             a
@@ -39,7 +39,7 @@ fn main() {
     let mut req = SignedRequest::new(method, target, &body, ts, &nonce, session);
     key.sign(&mut req);
     let headers = [
-        ("x-px-proto", proxtrace_core::wire::PROTOCOL.to_string()),
+        ("x-px-proto", my_jarvis_core::wire::PROTOCOL.to_string()),
         ("x-px-agent", b64_encode(&key.public_bytes())),
         ("x-px-ts", ts.to_string()),
         ("x-px-nonce", nonce),

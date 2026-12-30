@@ -5,7 +5,7 @@ Date d'exécution : **2026-12-30** (UTC). Aucun spike ne touche à `crates/` ni 
 Environnement : Python 3.11.2, venv local `.cache/venv` (non versionné) avec
 `cryptography 51.0.1`, `blake3 1.0.12`, `sqlite-vec v0.1.9`, `numpy 2.4.6`.
 `cargo`/`rustc` sont **absents du sandbox** : les spikes sont donc exécutés en
-Python mais reproduisent les contrats réels du dépôt (`clients/proxtrace_agent.py`,
+Python mais reproduisent les contrats réels du dépôt (`clients/my_jarvis_agent.py`,
 protocole `px1sig-v1`, SQLite `rusqlite` + extension C `sqlite-vec`, JSON-RPC/MCP
 OpenAI-compatible). Chaque spike contient des `assert` et écrit son `RESULTS.json`.
 

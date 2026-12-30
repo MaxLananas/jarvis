@@ -257,7 +257,7 @@
     Checking hyper v1.13.1
     Checking tracing v0.1.45
    Compiling tauri-winres v0.3.7
-    Checking proxtrace-core v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\core)
+    Checking my-jarvis-core v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\core)
    Compiling dirs v7.0.0
    Compiling cargo_toml v1.0.1
     Checking keyboard-types v0.8.3
@@ -269,7 +269,7 @@
    Compiling libsqlite3-sys v0.30.1
     Checking hyper-util v0.1.22
     Checking tower v0.5.3
-    Checking proxtrace-platform v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\platform)
+    Checking my-jarvis-platform v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\platform)
     Checking serialize-to-javascript v0.1.2
     Checking keyboard-types v0.7.0
     Checking window-vibrancy v0.8.1
@@ -295,8 +295,8 @@
     Checking fallible-streaming-iterator v0.1.9
     Checking fallible-iterator v0.3.0
     Checking base64 v0.22.1
-    Checking proxtrace-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\tunnel)
-    Checking proxtrace-server v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\server)
+    Checking my-jarvis-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\tunnel)
+    Checking my-jarvis-server v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\server)
     Checking tracing-subscriber v0.3.24
     Checking tokio-rustls v0.26.6
     Checking hyper-rustls v0.27.11
@@ -310,7 +310,7 @@
    Compiling tauri v2.13.1
    Compiling tauri-plugin-global-shortcut v2.4.1
    Compiling tauri-macros v2.8.1
-   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+   Compiling my-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\jarvis)
     Checking tao v0.38.0
     Checking webview2-com v0.39.1
 warning: value assigned to `produced` is never read
@@ -330,6 +330,6 @@ warning: value assigned to `produced` is never read
     |
     = help: maybe it is overwritten before being read?
 
-warning: `proxtrace-jarvis` (lib) generated 2 warnings
+warning: `my-jarvis` (lib) generated 2 warnings
     Finished `dev` profile [unoptimized] target(s) in 2m 28s
 CODE=0 

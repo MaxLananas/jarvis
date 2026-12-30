@@ -19,7 +19,7 @@ try {
         & powershell.exe -NoProfile -STA -File ./spec/tools/test-uia-windows.ps1
         $checks.Add(@{name='real-disposable-uia-provider'; exit_code=$LASTEXITCODE})
     }
-    $report = [ordered]@{schema='proxtrace.local-validation.v1'; at_utc=[DateTime]::UtcNow.ToString('o'); elevated=$elevated; checks=@($checks.ToArray()); manual_still_required=@('multi-monitor/DPI capture and focus races','keyboard/mouse in an interactive application','browser job cancellation on your standard-user desktop','UAC broker is NOT implemented'); privacy='No upload, no user name, titles, arguments, captures or cookies included.'}
+    $report = [ordered]@{schema='my-jarvis.local-validation.v1'; at_utc=[DateTime]::UtcNow.ToString('o'); elevated=$elevated; checks=@($checks.ToArray()); manual_still_required=@('multi-monitor/DPI capture and focus races','keyboard/mouse in an interactive application','browser job cancellation on your standard-user desktop','UAC broker is NOT implemented'); privacy='No upload, no user name, titles, arguments, captures or cookies included.'}
     $bytes = [Text.UTF8Encoding]::new($false).GetBytes(($report | ConvertTo-Json -Depth 6))
     $file = [IO.File]::Open($ReportPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
     try { $file.Write($bytes,0,$bytes.Length); $file.Flush($true) } finally { $file.Dispose() }

@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'Proxtrace UIA CI fixture'
+$form.Text = 'My Jarvis UIA CI fixture'
 $button = New-Object System.Windows.Forms.Button
 $button.Text = 'Run action'; $button.AccessibleName = 'Run action'; $button.Top = 10
 $status = New-Object System.Windows.Forms.Label
@@ -12,7 +12,7 @@ $password = New-Object System.Windows.Forms.TextBox
 $password.UseSystemPasswordChar = $true; $password.Text = 'px-test-only-password'; $password.Top = 90
 $button.Add_Click({ $status.Text = 'Invoked' })
 $form.Controls.Add($button); $form.Controls.Add($status); $form.Controls.Add($password)
-$temp = Join-Path ([IO.Path]::GetTempPath()) ('proxtrace-uia-ci-' + [Guid]::NewGuid().ToString('N'))
+$temp = Join-Path ([IO.Path]::GetTempPath()) ('my-jarvis-uia-ci-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $temp | Out-Null
 function Worker([string]$Mode, [string]$Target, [switch]$AllowFailure) {
     $script = Get-Content (Join-Path $PSScriptRoot '../../crates/server/src/accessibility.ps1') -Raw
@@ -57,7 +57,7 @@ try {
     }
     Add-Type -AssemblyName PresentationFramework
     $wpf = New-Object System.Windows.Window
-    $wpf.Title = 'Proxtrace WPF Invoke fixture'
+    $wpf.Title = 'My Jarvis WPF Invoke fixture'
     $wpf.Width = 400; $wpf.Height = 240
     $wpfPanel = New-Object System.Windows.Controls.StackPanel
     $wpfButton = New-Object System.Windows.Controls.Button

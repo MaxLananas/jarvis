@@ -1,4 +1,4 @@
-//! The tool side of proxtrace: a manifest, a line protocol, and the tools that implement it.
+//! The tool side of my-jarvis: a manifest, a line protocol, and the tools that implement it.
 //!
 //! A tool is a separate program. The app starts it once, keeps it running, and speaks to it one line at a time.
 //! Nothing about a tool is configured in a file the app reads; the tool says what it can do, and the app checks the

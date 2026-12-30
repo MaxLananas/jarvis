@@ -10,7 +10,7 @@ and differs from it where this project's subject matter demands more.
 ## Scope
 
 Every space this project owns or runs: issues, pull requests, discussions, commit messages and code review on
-`goldggs/Proxtrace`, and any space where somebody is representing the project. It also covers behaviour toward the
+`MaxLananas/jarvis`, and any space where somebody is representing the project. It also covers behaviour toward the
 people who *use* it — a maintainer being rude to somebody whose antivirus flagged the binary is a conduct problem, and
 so is a user threatening a maintainer over a false positive.
 

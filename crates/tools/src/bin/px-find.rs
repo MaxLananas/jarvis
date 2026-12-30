@@ -12,9 +12,9 @@
 //! {"id":"2","command":"grep","args":{"text":"TODO"}}
 //! ```
 
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::tool::Manifest;
-use proxtrace_tools::protocol::{serve, Tool};
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::tool::Manifest;
+use my_jarvis_tools::protocol::{serve, Tool};
 use serde_json::{json, Map, Value};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
@@ -237,7 +237,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proxtrace_core::tool::{Access, Arg, ArgKind, Command};
+    use my_jarvis_core::tool::{Access, Arg, ArgKind, Command};
 
     fn tree(tag: &str) -> PathBuf {
         let base = std::env::temp_dir().join(format!("px-find-{}-{}", tag, std::process::id()));

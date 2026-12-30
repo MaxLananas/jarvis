@@ -1026,7 +1026,7 @@ export default function Depot({ onToast }: Props) {
               ) : (
                 <p className="muted" style={{ padding: 22 }}>
                   Choisis un fichier dans l'arborescence pour le lire ici (blame inclus). Le dossier du dépôt est
-                  paramétrable via le paramètre « proxtrace.repo » ; Jarvis ne sort jamais de ce dossier.
+                  paramétrable via le paramètre « my-jarvis.repo » ; Jarvis ne sort jamais de ce dossier.
                 </p>
               )}
             </div>

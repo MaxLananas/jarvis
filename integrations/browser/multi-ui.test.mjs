@@ -52,7 +52,7 @@ test(
       await page.locator("#start").click();
       await page.locator("#session").waitFor({ state: "visible" });
       let address;
-      const client = join(work, "proxtrace_agent.py");
+      const client = join(work, "my_jarvis_agent.py");
       const keys = [join(work, "one.key"), join(work, "two.key")];
       function cli(index, action, payload) {
         const args = [

@@ -1,7 +1,7 @@
 # CORBEL-PROOF — audit structurel C3 (cycle 2, axe D)
 
 - Date (UTC) : 2026-12-29T05:10:32.634130+00:00
-- Racine auditée : `C:\Users\MAXENCE\Documents\Proxtrace\Mods` (branche `main`, HEAD vérifié par git séparément)
+- Racine auditée : `C:\Users\MAXENCE\Documents\My Jarvis\Mods` (branche `main`, HEAD vérifié par git séparément)
 - Méthode : script Python exécuté sur le PC via px1 (`jarvis-overhaul/corbel_audit.py`), lecture des fichiers réels.
 - Résultat : **20/21 contrôles PASS**
 

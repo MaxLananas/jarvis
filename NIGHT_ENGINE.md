@@ -18,7 +18,7 @@ and **never merges anything into stable without the owner's explicit validation*
 4. **Orchestration** — the 7-axis self-critique decision (why / really solved / better
    architecture / new-bug risk / test coverage / model agreement / perf) is journalled
    in `night_decisions`.
-5. **Verification gate** — protected-file policy check; when `proxtrace.repo` is set, the
+5. **Verification gate** — protected-file policy check; when `my-jarvis.repo` is set, the
    proposal is recorded as `PROPOSED.patch` in its own git worktree (`night/<id>` branch)
    and `cargo check` runs there (via vcvars64 on Windows). Verification problems requeue
    the job (bounded attempts), then open a `find_bug` investigation — the engine never
@@ -53,10 +53,10 @@ Tables: `night_queue`, `night_decisions`, `night_cycles`, `night_quota`, `night_
 On startup, `lib.rs::run()` calls `ensure_running` — the engine resumes itself iff enabled.
 
 ## Verification status (2026-12-29, real machine via px1 host/exec)
-- `cargo check -p proxtrace-jarvis`: rc=0. `cargo check --workspace`: rc=0 (11.25 s).
-- `cargo test -p proxtrace-jarvis --lib nightengine`: **12/12 passed** (incl. regression tests
+- `cargo check -p my-jarvis`: rc=0. `cargo check --workspace`: rc=0 (11.25 s).
+- `cargo test -p my-jarvis --lib nightengine`: **12/12 passed** (incl. regression tests
   for the model-failure path and provider-column persistence).
-- `cargo test -p proxtrace-jarvis --lib`: **151 passed, 0 failed**, 3 ignored (live probes).
+- `cargo test -p my-jarvis --lib`: **151 passed, 0 failed**, 3 ignored (live probes).
 - Frontend `npm run typecheck`: rc=0; `npm run build`: rc=0 (dist regenerated).
 - Live provider probe (all presets, tiny prompt): see routing section above.
 - Live night cycle (`examples/night_live_probe.rs`, temp DB): primary=`kilo`,

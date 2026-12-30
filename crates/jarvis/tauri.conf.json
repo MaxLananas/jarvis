@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Proxtrace Jarvis",
+  "productName": "My Jarvis",
   "version": "3.0.0",
-  "identifier": "com.proxtrace.jarvis",
+  "identifier": "com.maxlananas.myjarvis",
   "build": {
     "frontendDist": "../../desktop/dist",
     "devUrl": "http://localhost:5173",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Proxtrace Jarvis",
+        "title": "My Jarvis",
         "width": 1380,
         "height": 880,
         "minWidth": 1024,
@@ -45,6 +45,6 @@
   },
   "bundle": {
     "active": false,
-    "icon": ["../../assets/proxtrace.ico", "../../assets/logo-256.png"]
+    "icon": ["../../assets/my-jarvis.ico", "../../assets/logo-256.png"]
   }
 }

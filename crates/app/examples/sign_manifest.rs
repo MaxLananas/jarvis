@@ -5,7 +5,7 @@
 //! and what it leaves behind is one small file that anybody can check.
 //!
 //!     cargo run --release --example sign_manifest -- \
-//!         --exe target/.../proxtrace.exe --version 2.0.0 --key ~/.proxtrace-release.key --notes "..."
+//!         --exe target/.../my-jarvis-cli.exe --version 2.0.0 --key ~/.my-jarvis-release.key --notes "..."
 //!
 //! The key file is the 32-byte seed in hex, one line, mode 600. Before printing anything the tool verifies its own
 //! output with the same two checks the app makes -- the signature, and that the key is the one the release build
@@ -34,7 +34,7 @@ fn main() {
     };
 
     let bytes = std::fs::read(&exe).unwrap_or_else(|e| fail(&format!("{} cannot be read: {}", exe, e)));
-    let digest = proxtrace_tunnel::verify::hash(&bytes);
+    let digest = my_jarvis_tunnel::verify::hash(&bytes);
 
     let text = std::fs::read_to_string(&key)
         .unwrap_or_else(|e| fail(&format!("{} cannot be read: {}", key, e)))
@@ -44,12 +44,12 @@ fn main() {
     let signing = ed25519_dalek::SigningKey::from_bytes(&seed);
     let public = signing.verifying_key().to_bytes();
 
-    let signature = signing.sign(proxtrace_tunnel::verify::update_statement(&version, &digest).as_bytes());
+    let signature = signing.sign(my_jarvis_tunnel::verify::update_statement(&version, &digest).as_bytes());
     let manifest = serde_json::json!({
         "schema": 1,
         "version": version,
         "blake3": digest,
-        "signature": proxtrace_core::auth::b64_encode(&signature.to_bytes()),
+        "signature": my_jarvis_core::auth::b64_encode(&signature.to_bytes()),
         "payload": file_name(&exe),
         "notes": notes,
     });
@@ -57,7 +57,7 @@ fn main() {
 
     // The app's own check, on this tool's output, before a byte of it is published. Two things could have gone wrong
     // silently otherwise: a statement written slightly differently here than there, and a key that is not the key.
-    proxtrace_tunnel::verify::verify_update_claim(&version, &digest, &manifest["signature"].as_str().unwrap(), &public)
+    my_jarvis_tunnel::verify::verify_update_claim(&version, &digest, &manifest["signature"].as_str().unwrap(), &public)
         .unwrap_or_else(|e| fail(&format!("the manifest this tool just made does not verify: {:?}", e)));
 
     eprintln!("signed by {}", fingerprint(&public));
@@ -81,7 +81,7 @@ fn main() {
 /// two groups. Written out here rather than imported because an example cannot see inside a program's own source, and
 /// checked against the program by a test there that asserts its constant has exactly this fingerprint.
 const EXPECTED: &str = "04A9 0356";
-const CARRIES_VERSION: &str = "proxtrace 2.0.0 and later";
+const CARRIES_VERSION: &str = "my-jarvis 2.0.0 and later";
 
 fn fingerprint(public: &[u8; 32]) -> String {
     let hex: String = public[..4].iter().map(|byte| format!("{:02X}", byte)).collect();
@@ -92,7 +92,7 @@ fn file_name(path: &str) -> String {
     std::path::Path::new(path)
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_else(|| "proxtrace.exe".to_string())
+        .unwrap_or_else(|| "my-jarvis-cli.exe".to_string())
 }
 
 fn unhex(text: &str) -> Option<[u8; 32]> {

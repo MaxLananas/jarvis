@@ -12,9 +12,9 @@ import urllib.request
 from unittest.mock import patch
 
 from multi_ui_smoke import run
-from proxtrace_multi_ui import Application, AdminServer, WorkspaceLock
-from proxtrace_multi import Refusal
-import proxtrace_agent as wire
+from my_jarvis_multi_ui import Application, AdminServer, WorkspaceLock
+from my_jarvis_multi import Refusal
+import my_jarvis_agent as wire
 
 
 class GuidedTests(unittest.TestCase):
@@ -39,7 +39,7 @@ class GuidedTests(unittest.TestCase):
     def admin_call(self, action, data=None, token=True, origin=True):
         headers = {'Content-Type': 'application/json'}
         if token:
-            headers['X-Proxtrace-Admin'] = self.app.token
+            headers['X-MyJarvis-Admin'] = self.app.token
         if origin:
             headers['Origin'] = self.url
         request = urllib.request.Request(self.url + '/api/' + action, data=json.dumps(data or {}).encode(), headers=headers)
@@ -81,7 +81,7 @@ class GuidedTests(unittest.TestCase):
         self.start()
         # Admin secret must not authorize administration over the PUBLIC worker socket.
         request = urllib.request.Request(self.worker + '/api/state', data=b'{}', headers={
-            'Origin': self.url, 'X-Proxtrace-Admin': self.app.token})
+            'Origin': self.url, 'X-MyJarvis-Admin': self.app.token})
         with self.assertRaises(urllib.error.HTTPError) as error:
             urllib.request.urlopen(request, timeout=5)
         self.assertNotEqual(error.exception.code, 200)
@@ -110,7 +110,7 @@ class GuidedTests(unittest.TestCase):
 
     def test_invitation_token_cannot_be_parsed_as_a_cli_option(self):
         self.start()
-        with patch('proxtrace_multi_ui.secrets.token_urlsafe', return_value='-leading-dash'):
+        with patch('my_jarvis_multi_ui.secrets.token_urlsafe', return_value='-leading-dash'):
             invitation = self.admin_call('invite')[1]['result']['invitation']
         self.assertIn('--invitation=pxi_-leading-dash', invitation)
         self.assertIn('pxi_-leading-dash', self.app.board.invitations)

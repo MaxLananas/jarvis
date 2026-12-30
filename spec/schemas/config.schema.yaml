@@ -1,13 +1,13 @@
-# Proxtrace config.schema.yaml — annotated schema + example for `config.yaml`
+# My Jarvis config.schema.yaml — annotated schema + example for `config.yaml`
 #
-# Location:  %APPDATA%\proxtrace\config.yaml   (user)
-#            ./proxtrace.yaml                  (project override, opt-in via --project)
-# Env:       PROXTRACE_<SECTION>_<KEY>          (e.g. PROXTRACE_SERVER_PORT)
+# Location:  %APPDATA%\my-jarvis\config.yaml   (user)
+#            ./my-jarvis.yaml                  (project override, opt-in via --project)
+# Env:       MY_JARVIS_<SECTION>_<KEY>          (e.g. MY_JARVIS_SERVER_PORT)
 # CLI:       highest precedence.
 #
 # Precedence:  CLI  >  env  >  project  >  user  >  built-in defaults
 # Parsing:     strict. Unknown keys are ERRORS (ADR-012), reported with line numbers.
-# Validation: `proxtrace config validate [path]` runs the exact code the app runs.
+# Validation: `my-jarvis config validate [path]` runs the exact code the app runs.
 
 version: 1                      # required, integer, must equal 1
 
@@ -26,7 +26,7 @@ tunnel:
   mode: quick                   # quick | named (named reserved for M6+)
   # No --allowed-mail support by design: it needs an interactive browser. See ADR-009.
   no_autoupdate: true
-  binary_path: null             # null = %LOCALAPPDATA%\proxtrace\bin\cloudflared.exe, then PATH
+  binary_path: null             # null = %LOCALAPPDATA%\my-jarvis\bin\cloudflared.exe, then PATH
   pinned_version: "2026.11.0"   # informational; checksum is baked into the binary
   verify_checksum: true         # refuse to run a mismatched cloudflared
   health_interval_s: 5
@@ -63,7 +63,7 @@ ratelimit:
     decay_per_min: 0.1
     escalation_min: [15, 60, 360, 1440]
   persist: true
-  state_path: null               # null = %LOCALAPPDATA%\proxtrace\state\ratelimit.yaml
+  state_path: null               # null = %LOCALAPPDATA%\my-jarvis\state\ratelimit.yaml
   trust_forwarded_ip: true       # CF-Connecting-IP; only because we bind loopback
 
 tools:
@@ -93,7 +93,7 @@ fs:
   recycle_bin_delete: true       # soft delete unless the call sets hard:true (approval-gated)
 
 audit:
-  path: null                     # null = %LOCALAPPDATA%\proxtrace\audit\
+  path: null                     # null = %LOCALAPPDATA%\my-jarvis\audit\
   mode: strict                   # strict (fsync per record) | fast (batched)
   retention_days: 30
   max_file_mb: 100

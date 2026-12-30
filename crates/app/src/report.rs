@@ -17,7 +17,7 @@
 use std::path::Path;
 
 /// The place a report goes. One URL, written down once.
-pub const ISSUES: &str = "https://github.com/goldggs/Proxtrace/issues/new";
+pub const ISSUES: &str = "https://github.com/MaxLananas/jarvis/issues/new";
 
 /// The sentence that has to be true of every report this function returns, and is tested rather than asserted.
 pub const PROMISE: &str =
@@ -25,7 +25,7 @@ pub const PROMISE: &str =
 
 pub fn build(app_dir: &Path, note: &str) -> String {
     let mut out = String::new();
-    out.push_str("proxtrace report\n");
+    out.push_str("my-jarvis report\n");
     out.push_str("================\n\n");
     out.push_str(PROMISE);
     out.push_str("\n\n");
@@ -89,7 +89,7 @@ pub fn build(app_dir: &Path, note: &str) -> String {
     // Kinds and nothing else. A detail holds a path or the text of an operation, and both are the user's.
     let mut kinds: Vec<String> = Vec::new();
     for line in sessions.iter().flat_map(|path| read_lines(path)).rev().take(20) {
-        if let Ok(record) = serde_json::from_str::<proxtrace_core::audit::Record>(&line) {
+        if let Ok(record) = serde_json::from_str::<my_jarvis_core::audit::Record>(&line) {
             if kinds.len() < 6 {
                 kinds.push(record.kind);
             }
@@ -125,7 +125,7 @@ fn count_lines(path: &Path) -> usize {
 /// The name a report gets by default: the version and a stamp, in the folder the person is standing in. Not the
 /// Desktop, not a temporary folder, and nothing is ever overwritten.
 pub fn default_path(dir: &Path, at_ms: u64) -> std::path::PathBuf {
-    dir.join(format!("proxtrace-report-{}.txt", at_ms))
+    dir.join(format!("my-jarvis-report-{}.txt", at_ms))
 }
 
 #[cfg(test)]
@@ -133,7 +133,7 @@ mod tests {
     use super::*;
 
     fn a_dir(name: &str) -> std::path::PathBuf {
-        let base = std::env::temp_dir().join(format!("proxtrace-report-{}-{}", name, std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-report-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("audit")).unwrap();
         base

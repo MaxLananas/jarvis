@@ -107,7 +107,7 @@ fn too_small(size: Size) -> Frame {
 }
 
 fn header(frame: &mut Frame, view: &View, shape: Breakpoint) {
-    let name = format!("{}proxtrace{} ", ACCENT, RESET);
+    let name = format!("{}my-jarvis{} ", ACCENT, RESET);
     let state = format!(" {} ", capitalised(&view.state));
     let state_width = 12;
     let room = frame.width();
@@ -719,8 +719,8 @@ fn footer(frame: &mut Frame, view: &View, shape: Breakpoint, row: usize) {
             Tab::Session => "C copy the note   1-4 Tabs   Up Down move   Q quit",
             Tab::Policy => "[ ] section   Up Down row   A S D what a tool does   R W read and write   G I X add, keep out, remove   Q quit",
             // O-10 item 5: Enter no longer opens a row, so the guide says where the hash actually is — the one thing
-            // the detail under a row used to be the only place for. `proxtrace tools` prints it in full.
-            Tab::Tools => "A approve   X take off the list   R read the folder again   hashes are in proxtrace tools   Q quit",
+            // the detail under a row used to be the only place for. `my-jarvis tools` prints it in full.
+            Tab::Tools => "A approve   X take off the list   R read the folder again   hashes are in my-jarvis tools   Q quit",
             Tab::Settings => "[ ] section   P M S A switches   K key   H helper   X export   Q quit",
         }
         .to_string()
@@ -746,7 +746,7 @@ mod tests {
 
     fn sample() -> View {
         let mut view = View::default();
-        view.workspace = "C:\\Users\\owner\\proxtrace-workspace".to_string();
+        view.workspace = "C:\\Users\\owner\\my-jarvis-workspace".to_string();
         view.state = "admitted".to_string();
         view.address = Some("https://quiet-marble-otter.trycloudflare.com".to_string());
         view.feed = vec![
@@ -1117,7 +1117,7 @@ mod tests {
         assert!(wide.contains("https://quiet-marble-otter"), "{}", wide);
         // The address is the first thing to go: a person who has a tunnel knows they have one.
         assert!(!narrow.contains("trycloudflare"), "{}", narrow);
-        assert!(narrow.contains("proxtrace"), "{}", narrow);
+        assert!(narrow.contains("my-jarvis"), "{}", narrow);
         // Capitalised, because a state is a label and labels are read by people.
         assert!(narrow.contains("Admitted"), "{}", narrow);
     }

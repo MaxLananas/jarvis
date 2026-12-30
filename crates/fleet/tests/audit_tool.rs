@@ -2,12 +2,12 @@
 //! troncature d'un journal réel écrit sur disque.
 
 use ed25519_dalek::SigningKey;
-use proxtrace_core::audit::{anchor_batch, Chain};
+use my_jarvis_core::audit::{anchor_batch, Chain};
 use std::process::Command;
 
 #[derive(Clone, Default)]
 struct Share(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
-impl proxtrace_core::audit::Sink for Share {
+impl my_jarvis_core::audit::Sink for Share {
     fn append(&mut self, line: &str) -> Result<(), String> { self.0.lock().unwrap().push(line.to_string()); Ok(()) }
     fn flush(&mut self) -> Result<(), String> { Ok(()) }
 }
@@ -20,7 +20,7 @@ fn offline_verifier_accepts_a_clean_journal_and_refuses_tampering_and_truncation
     let journal = dir.join("journal.jsonl");
     let anchors_path = dir.join("anchors.json");
     let seed = [42u8; 32];
-    let public = proxtrace_core::auth::b64_encode(&SigningKey::from_bytes(&seed).verifying_key().to_bytes());
+    let public = my_jarvis_core::auth::b64_encode(&SigningKey::from_bytes(&seed).verifying_key().to_bytes());
 
     let share = Share::default();
     let mut chain = Chain::new(Box::new(share.clone()));
@@ -43,7 +43,7 @@ fn offline_verifier_accepts_a_clean_journal_and_refuses_tampering_and_truncation
 
     // Restoring and editing one record's detail is also caught.
     std::fs::write(&journal, lines.join("\n") + "\n").unwrap();
-    let mut edited: proxtrace_core::audit::Record = serde_json::from_str(&lines[2]).unwrap();
+    let mut edited: my_jarvis_core::audit::Record = serde_json::from_str(&lines[2]).unwrap();
     edited.detail = "forged.txt".into();
     let mut tampered = lines.clone();
     tampered[2] = serde_json::to_string(&edited).unwrap();

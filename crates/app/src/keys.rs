@@ -125,7 +125,7 @@ pub fn remember(app_dir: &Path, fingerprint: &str) -> Result<(), String> {
 /// order that reads as a change, and says what to do rather than only that something is wrong.
 pub fn changed_sentence(from: &str, to: &str) -> String {
     format!(
-        "this update is signed by a different key ({} rather than {}). accept it only if you checked the new one on the project's own channel, then run proxtrace key trust {} --yes",
+        "this update is signed by a different key ({} rather than {}). accept it only if you checked the new one on the project's own channel, then run my-jarvis key trust {} --yes",
         to, from, to
     )
 }
@@ -135,7 +135,7 @@ mod tests {
     use super::*;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("proxtrace-keys-{}-{}", name, std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-keys-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

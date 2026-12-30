@@ -19,7 +19,7 @@ param(
     [string]$From = 'target/release',
     # Put empty files where the programs would be, so the staging and the link check can run on Linux.
     [switch]$FakeExes,
-    [string]$Name = 'proxtrace-x86_64-pc-windows-msvc'
+    [string]$Name = 'my-jarvis-x86_64-pc-windows-msvc'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,11 +32,11 @@ New-Item -ItemType Directory -Force $Dist | Out-Null
 $tools = @('px-find', 'px-edit', 'px-run', 'px-pwsh', 'px-shot', 'px-pull', 'px-push')
 
 if ($FakeExes) {
-    New-Item -ItemType File -Force (Join-Path $Dist 'proxtrace.exe') | Out-Null
+    New-Item -ItemType File -Force (Join-Path $Dist 'my-jarvis-cli.exe') | Out-Null
     foreach ($tool in $tools) { New-Item -ItemType File -Force (Join-Path $Dist "$tool.exe") | Out-Null }
     Write-Host "staged with placeholder programs: this run checks the archive, not the build"
 } else {
-    Copy-Item (Join-Path $From 'proxtrace.exe') $Dist
+    Copy-Item (Join-Path $From 'my-jarvis-cli.exe') $Dist
     # The tool pack, beside the program. Each is a separate program on purpose: approving a tool approves one program,
     # and a single binary that could act as all seven would mean approving `pwsh` by approving `edit`.
     foreach ($tool in $tools) { Copy-Item (Join-Path $From "$tool.exe") $Dist }
@@ -44,16 +44,16 @@ if ($FakeExes) {
 
 # Complete Windows builds include the runtime, never a dependency on system Python.
 if (-not $FakeExes) {
-    $runtime = 'target/multi-runtime/proxtrace-multi'
-    if (-not (Test-Path (Join-Path $runtime 'proxtrace-multi.exe'))) {
+    $runtime = 'target/multi-runtime/my-jarvis-multi'
+    if (-not (Test-Path (Join-Path $runtime 'my-jarvis-multi.exe'))) {
         throw 'Missing autonomous multi-agent runtime. Run spec/tools/build-multi.ps1 before packaging.'
     }
     Copy-Item -Recurse $runtime (Join-Path $Dist 'multi-agent')
 }
 
-# The agent's side, in the same archive: a working client, so connecting is a command rather than an essay. `proxtrace
+# The agent's side, in the same archive: a working client, so connecting is a command rather than an essay. `my-jarvis
 # guide` explains the same protocol in prose, and the two name each other.
-foreach ($client in @('proxtrace_agent.py', 'proxtrace_multi.py', 'proxtrace_harness.py', 'requirements-multi.txt')) {
+foreach ($client in @('my_jarvis_agent.py', 'my_jarvis_multi.py', 'my_jarvis_harness.py', 'requirements-multi.txt')) {
     Copy-Item (Join-Path 'clients' $client) $Dist
 }
 # Optional browser source only: never bundle node_modules, caches, browser profiles or binaries.

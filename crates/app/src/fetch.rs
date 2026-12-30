@@ -1,7 +1,7 @@
 //! Fetching the tunnel helper from inside the window.
 //!
 //! The helper is the one thing without which this program does nothing at all: no helper, no tunnel, no agent, and a
-//! folder open to nobody. It used to be reachable only as `proxtrace helper add` or as a yes/no prompt in the printed
+//! folder open to nobody. It used to be reachable only as `my-jarvis helper add` or as a yes/no prompt in the printed
 //! mode, which is fine for a terminal and useless for somebody who double-clicked an icon — they would find out the
 //! program was pointless only after pairing failed.
 //!
@@ -95,13 +95,13 @@ pub fn spawn(app_dir: PathBuf) -> Receiver<Progress> {
                 return;
             }
         };
-        let blake3 = proxtrace_tunnel::verify::hash(&bytes);
+        let blake3 = my_jarvis_tunnel::verify::hash(&bytes);
         let _ = sender.send(Progress::Read { bytes: bytes.len(), blake3: blake3.clone() });
         // The attempt is written down before the file is placed, exactly as the command does it, so the record says
         // what was about to happen even if placing it fails.
         let _ = crate::ledger(&app_dir, "helper.install.asked", &format!("{} from {}", blake3, source));
         let version = format!("downloaded {}", blake3.chars().take(12).collect::<String>());
-        match crate::install::place(&bytes, &version, &app_dir, proxtrace_server::now_ms()) {
+        match crate::install::place(&bytes, &version, &app_dir, my_jarvis_server::now_ms()) {
             Ok(installed) => {
                 let _ = sender.send(Progress::Installed {
                     version: installed.version,
@@ -122,7 +122,7 @@ mod tests {
     use super::*;
 
     fn a_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("proxtrace-fetch-{}-{}", name, std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-fetch-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

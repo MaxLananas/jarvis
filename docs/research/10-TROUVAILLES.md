@@ -38,7 +38,7 @@ Le prix du marché est déjà observable : `agent-audit-logger-mcp` (MIT) donne
 ([PyPI](https://pypi.org/project/agent-audit-logger-mcp/), 2026-06-27).
 
 **Preuve** : `spikes/px1_attestation/spike.py` importe le **vrai**
-`clients/proxtrace_agent.py` du dépôt : 500 entrées, **0,14 ms/entrée** de
+`clients/my_jarvis_agent.py` du dépôt : 500 entrées, **0,14 ms/entrée** de
 vérification hors ligne, **1,02 ms** d'ancre Merkle, falsification avec
 réécriture de chaîne **détectée à 100 %**. → **ADOPTER + DÉTOURNER**.
 

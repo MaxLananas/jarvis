@@ -13,14 +13,14 @@ use crate::settings::{self, Settings, WorkspacePolicy, ENFORCED};
 use crate::fetch::{self, Helper, Progress};
 use crate::toolbox_folder;
 use std::path::Path;
-use proxtrace_core::kernel::Kernel;
-use proxtrace_core::perm::{Mode, ToolPerms};
-use proxtrace_server::ask::{Answer, AskDesk};
-use proxtrace_screen::hint::HintBox;
-use proxtrace_screen::{FeedLine, Key, PolicyRow, Screen, SettingRow, Tab, View};
-use proxtrace_server::pairing::Notice;
-use proxtrace_server::Server;
-use proxtrace_tunnel::{ProcessLauncher, Supervisor, TunnelEvent};
+use my_jarvis_core::kernel::Kernel;
+use my_jarvis_core::perm::{Mode, ToolPerms};
+use my_jarvis_server::ask::{Answer, AskDesk};
+use my_jarvis_screen::hint::HintBox;
+use my_jarvis_screen::{FeedLine, Key, PolicyRow, Screen, SettingRow, Tab, View};
+use my_jarvis_server::pairing::Notice;
+use my_jarvis_server::Server;
+use my_jarvis_tunnel::{ProcessLauncher, Supervisor, TunnelEvent};
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -99,7 +99,7 @@ fn said(read: bool, write: bool) -> &'static str {
 
 pub struct Live {
     pub server: Arc<Mutex<Server>>,
-    pub host: Arc<Mutex<proxtrace_server::host::Host>>,
+    pub host: Arc<Mutex<my_jarvis_server::host::Host>>,
     pub notices: Receiver<Notice>,
     pub supervisor: Option<Supervisor<ProcessLauncher>>,
     pub feed: Vec<FeedLine>,
@@ -129,7 +129,7 @@ pub struct Live {
     /// Where the last problem report went, if one has been written this session.
     pub reported: Option<PathBuf>,
     /// The contents of the tools folder, as last read. Refreshed by `r` and once when the session starts.
-    pub tool_rows: Vec<proxtrace_screen::ToolRow>,
+    pub tool_rows: Vec<my_jarvis_screen::ToolRow>,
     /// Whether there is a tunnel helper, and a fetch of one while it is running.
     pub helper: Helper,
     /// What the jail keeps out: the person's policy list with the folder's own `.harnessignore` merged into it. This
@@ -164,7 +164,7 @@ pub struct Live {
     /// and the status line count from.
     pub agents: Vec<String>,
     /// Whether a correct pairing code is the whole door. Shared with the server, which asks when it is not.
-    pub admission: Arc<Mutex<proxtrace_core::perm::Admission>>,
+    pub admission: Arc<Mutex<my_jarvis_core::perm::Admission>>,
     /// Where a request is waiting for a person. Shared with the server thread that is holding the request.
     pub desk: AskDesk,
     /// What each tool does unasked. Shared with the server for the same reason the desk is.
@@ -226,7 +226,7 @@ impl Live {
         perms: Arc<Mutex<ToolPerms>>,
         kernel: Arc<Mutex<Kernel>>,
         agent_name: Option<String>,
-        admission: Arc<Mutex<proxtrace_core::perm::Admission>>,
+        admission: Arc<Mutex<my_jarvis_core::perm::Admission>>,
     ) -> Live {
         // A session with no tunnel still has an address, and it is this machine. Saying so once at the start means
         // nobody waits for an agent that cannot arrive.
@@ -352,7 +352,7 @@ impl Live {
 
         // The app copies it; the person pastes. This is the window doing something for the person in front of it, not
         // a capability an agent has: `clip.write` is still not built and still does not answer.
-        let copied = proxtrace_platform::clipboard::set_text(&self.handoff_note);
+        let copied = my_jarvis_platform::clipboard::set_text(&self.handoff_note);
         self.output.push(if copied {
             format!(
                 "handoff: the note is on the clipboard{}. paste it to the agent, then read it the code when it asks.",
@@ -378,7 +378,7 @@ impl Live {
     /// What a tool started from this window may use. Read from the machine's settings every time rather than kept as a
     /// copy, so a limit changed in the settings file applies to the next program that starts rather than the next
     /// launch of the app.
-    fn limits(&self) -> proxtrace_platform::limits::JobLimits {
+    fn limits(&self) -> my_jarvis_platform::limits::JobLimits {
         self.settings.limits.to_job_limits()
     }
 
@@ -399,7 +399,7 @@ impl Live {
                     // One switch for the sound, on the machine's settings: a person who has turned it off has said
                     // so, and an app that beeps anyway is not listening.
                     let said = if self.settings.sound {
-                        proxtrace_platform::notice::tell().to_string()
+                        my_jarvis_platform::notice::tell().to_string()
                     } else {
                         "sound off".to_string()
                     };
@@ -442,7 +442,7 @@ impl Live {
     }
 
     fn pump_tunnel(&mut self) {
-        let now = proxtrace_server::now_ms();
+        let now = my_jarvis_server::now_ms();
         let Some(supervisor) = self.supervisor.as_mut() else { return };
         for event in supervisor.poll(now) {
             match event {
@@ -517,7 +517,7 @@ impl Live {
     }
 
     /// The tool list as the window shows it, with the mode that is in force now.
-    pub fn tool_modes(&self) -> Vec<proxtrace_core::perm::Row> {
+    pub fn tool_modes(&self) -> Vec<my_jarvis_core::perm::Row> {
         let perms = self.perms.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         perms.rows()
     }
@@ -734,7 +734,7 @@ impl Live {
         let text = settings::export(&self.settings, Some(&self.policy));
         // YAML, like every other file a person may read (O-12): an export is the one of them most likely to be pasted
         // somewhere, and a comment at the top survives that.
-        let name = format!("export-{}.yaml", proxtrace_server::now_ms());
+        let name = format!("export-{}.yaml", my_jarvis_server::now_ms());
         let path = self.app_dir.join(&name);
         match std::fs::write(&path, text) {
             Ok(()) => {
@@ -768,7 +768,7 @@ impl Live {
             }
             Err(reason) => {
                 self.hint.set(format!(
-                    "some of it could not be deleted ({}). run `proxtrace uninstall --yes` once this window is closed.",
+                    "some of it could not be deleted ({}). run `my-jarvis uninstall --yes` once this window is closed.",
                     reason
                 ));
             }
@@ -801,12 +801,12 @@ impl Live {
     /// there it is what a person expects: a typo in a path makes a grant that covers nothing, and nobody has to
     /// remember where a folder is.
     pub fn grant_by_picking(&mut self) {
-        if !proxtrace_platform::picker::available() {
+        if !my_jarvis_platform::picker::available() {
             self.typing = Some(Typing::Grant { text: String::new(), read: true, write: true });
             return;
         }
-        match proxtrace_platform::picker::pick(proxtrace_platform::picker::Ask::Folder) {
-            Some(chosen) => match proxtrace_platform::picker::relative_to(&chosen, Path::new(&self.workspace)) {
+        match my_jarvis_platform::picker::pick(my_jarvis_platform::picker::Ask::Folder) {
+            Some(chosen) => match my_jarvis_platform::picker::relative_to(&chosen, Path::new(&self.workspace)) {
                 Some(relative) if relative.is_empty() => {
                     self.hint.set("that is the folder itself")
                 }
@@ -820,12 +820,12 @@ impl Live {
     /// The same for the list of things the agent may not touch: the pattern is the path it chose, relative to the
     /// folder, which is exactly what a person would have typed.
     pub fn keep_out_by_picking(&mut self) {
-        if !proxtrace_platform::picker::available() {
+        if !my_jarvis_platform::picker::available() {
             self.typing = Some(Typing::KeptOut(String::new()));
             return;
         }
-        match proxtrace_platform::picker::pick(proxtrace_platform::picker::Ask::File) {
-            Some(chosen) => match proxtrace_platform::picker::relative_to(&chosen, Path::new(&self.workspace)) {
+        match my_jarvis_platform::picker::pick(my_jarvis_platform::picker::Ask::File) {
+            Some(chosen) => match my_jarvis_platform::picker::relative_to(&chosen, Path::new(&self.workspace)) {
                 Some(relative) if !relative.is_empty() => {
                     let pattern = relative.clone();
                     self.ignore(&pattern, true);
@@ -845,11 +845,11 @@ impl Live {
     /// the keyboard is still there, unchanged, because a key that opens nothing would be worse than the typing it
     /// replaced.
     pub fn import_by_picking(&mut self) {
-        if !proxtrace_platform::picker::available() {
+        if !my_jarvis_platform::picker::available() {
             self.typing = Some(Typing::ImportPath(String::new()));
             return;
         }
-        match proxtrace_platform::picker::pick(proxtrace_platform::picker::Ask::File) {
+        match my_jarvis_platform::picker::pick(my_jarvis_platform::picker::Ask::File) {
             Some(chosen) => self.import(&chosen.to_string_lossy()),
             None => {}
         }
@@ -1068,7 +1068,7 @@ impl Live {
                     // Turning it on makes the sound once, right now, on purpose. "I do not think the sound works" is
                     // otherwise unanswerable from inside this window: the beep only happens when an agent asks while
                     // the machine is quiet, which is exactly the situation somebody cannot arrange to test.
-                    let made = proxtrace_platform::notice::beep();
+                    let made = my_jarvis_platform::notice::beep();
                     self.hint.set(if made {
                         "sound on"
                     } else {
@@ -1081,8 +1081,8 @@ impl Live {
             "admission" => {
                 let mut held = self.admission.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                 *held = match *held {
-                    proxtrace_core::perm::Admission::Auto => proxtrace_core::perm::Admission::Manual,
-                    proxtrace_core::perm::Admission::Manual => proxtrace_core::perm::Admission::Auto,
+                    my_jarvis_core::perm::Admission::Auto => my_jarvis_core::perm::Admission::Manual,
+                    my_jarvis_core::perm::Admission::Manual => my_jarvis_core::perm::Admission::Auto,
                 };
                 self.settings.pairing = *held;
             }
@@ -1146,26 +1146,26 @@ impl Live {
     pub fn rescan_tools(&mut self) {
         let describing = self.tab == Tab::Tools;
         let found = toolbox_folder::scan(&self.app_dir, Path::new(&self.workspace), describing, self.limits());
-        let mut rows: Vec<proxtrace_screen::ToolRow> = proxtrace_core::caps::BUILTIN
+        let mut rows: Vec<my_jarvis_screen::ToolRow> = my_jarvis_core::caps::BUILTIN
             .iter()
-            .map(|tool| proxtrace_screen::ToolRow {
+            .map(|tool| my_jarvis_screen::ToolRow {
                 name: tool.name.to_string(),
                 caps: tool.caps.iter().map(|cap| cap.as_str()).collect::<Vec<_>>().join(","),
                 note: tool.summary.to_string(),
-                state: proxtrace_screen::ToolState::Builtin,
+                state: my_jarvis_screen::ToolState::Builtin,
             })
             .collect();
         for each in found {
-            rows.push(proxtrace_screen::ToolRow {
+            rows.push(my_jarvis_screen::ToolRow {
                 name: each.name.clone(),
                 caps: String::new(),
                 note: if each.summary.is_empty() { each.path.clone() } else { each.summary.clone() },
                 state: match each.state {
-                    toolbox_folder::State::Ready => proxtrace_screen::ToolState::Ready,
-                    toolbox_folder::State::NeedsApproval => proxtrace_screen::ToolState::NeedsApproval,
-                    toolbox_folder::State::Changed => proxtrace_screen::ToolState::Changed,
-                    toolbox_folder::State::Gone => proxtrace_screen::ToolState::Missing,
-                    toolbox_folder::State::NotATool => proxtrace_screen::ToolState::NotATool,
+                    toolbox_folder::State::Ready => my_jarvis_screen::ToolState::Ready,
+                    toolbox_folder::State::NeedsApproval => my_jarvis_screen::ToolState::NeedsApproval,
+                    toolbox_folder::State::Changed => my_jarvis_screen::ToolState::Changed,
+                    toolbox_folder::State::Gone => my_jarvis_screen::ToolState::Missing,
+                    toolbox_folder::State::NotATool => my_jarvis_screen::ToolState::NotATool,
                 },
             });
         }
@@ -1249,7 +1249,7 @@ impl Live {
     /// is unreachable from anywhere else, which is the one way this could be worse than nothing.
     pub fn copy_door(&mut self) {
         let Some(text) = self.door_lines() else { return };
-        if proxtrace_platform::clipboard::set_text(&text) {
+        if my_jarvis_platform::clipboard::set_text(&text) {
             self.output
                 .push("pairing: the address, the code and the session are on the clipboard, as three lines.".to_string());
         } else {
@@ -1278,7 +1278,7 @@ impl Live {
     /// says what it is, and a key that says "yes, that one" is the whole ceremony.
     pub fn approve_selected_tool(&mut self) {
         let found = toolbox_folder::scan(&self.app_dir, Path::new(&self.workspace), true, self.limits());
-        let builtin = proxtrace_core::caps::BUILTIN.len();
+        let builtin = my_jarvis_core::caps::BUILTIN.len();
         let Some(row) = self.tool_rows.get(self.selected).cloned() else { return };
         if self.selected < builtin {
             self.hint.set("a built-in; nothing to approve");
@@ -1289,7 +1289,7 @@ impl Live {
             self.hint.set("not in the folder any more");
             return;
         }
-        match toolbox_folder::approve(each, &self.app_dir, proxtrace_server::now_ms()) {
+        match toolbox_folder::approve(each, &self.app_dir, my_jarvis_server::now_ms()) {
             Ok(()) => {
                 self.hint.set(format!(
                     "{} is approved at {}. it starts with the next session; this one was built before you said yes.",
@@ -1303,7 +1303,7 @@ impl Live {
     }
 
     pub fn forget_selected_tool(&mut self) {
-        let builtin = proxtrace_core::caps::BUILTIN.len();
+        let builtin = my_jarvis_core::caps::BUILTIN.len();
         if self.selected < builtin {
             self.hint.set("a built-in; it cannot be taken off the list");
             return;
@@ -1391,7 +1391,7 @@ impl Live {
         self.host.lock().unwrap_or_else(|p| p.into_inner()).emergency();
         self.desk.close();
         let mut kernel = self.kernel.lock().unwrap_or_else(|p| p.into_inner());
-        kernel.set_state(proxtrace_core::session::State::Revoked);
+        kernel.set_state(my_jarvis_core::session::State::Revoked);
         let _ = kernel.note(crate::now_ms(), "session.emergency", "access revoked; controlled processes cancelled");
         self.done = true;
     }
@@ -1549,8 +1549,8 @@ impl Screen for Live {
             state,
             agent,
             address: self.address.clone(),
-            modes: self.tool_modes().iter().map(proxtrace_screen::ModeRow::from_row).collect(),
-            ask: self.desk.head().map(|ask| proxtrace_screen::AskRow {
+            modes: self.tool_modes().iter().map(my_jarvis_screen::ModeRow::from_row).collect(),
+            ask: self.desk.head().map(|ask| my_jarvis_screen::AskRow {
                 tool: ask.tool.clone(),
                 summary: ask.summary.clone(),
                 detail: ask.detail.clone(),
@@ -1566,7 +1566,7 @@ impl Screen for Live {
                 .policy
                 .grants
                 .iter()
-                .map(|grant| proxtrace_screen::GrantRow {
+                .map(|grant| my_jarvis_screen::GrantRow {
                     path: grant.path.clone(),
                     read: grant.read,
                     write: grant.write,
@@ -1591,9 +1591,9 @@ impl Screen for Live {
             busy: self.helper_bar.map(|(got, total)| {
                 format!(
                     "cloudflared  {}  {} of {}",
-                    proxtrace_screen::cells::bar(got, total, 24),
-                    proxtrace_screen::cells::humans(got),
-                    total.map(proxtrace_screen::cells::humans).unwrap_or_else(|| "?".to_string())
+                    my_jarvis_screen::cells::bar(got, total, 24),
+                    my_jarvis_screen::cells::humans(got),
+                    total.map(my_jarvis_screen::cells::humans).unwrap_or_else(|| "?".to_string())
                 )
             }),
             motion: self.settings.motion,
@@ -1667,7 +1667,7 @@ impl Screen for Live {
                 self.selected = self
                     .tool_rows
                     .iter()
-                    .position(|row| !matches!(row.state, proxtrace_screen::ToolState::Builtin))
+                    .position(|row| !matches!(row.state, my_jarvis_screen::ToolState::Builtin))
                     .unwrap_or(0);
             }
             Key::Character('4') => {
@@ -1710,7 +1710,7 @@ impl Screen for Live {
                 if self.handoff_note.is_empty() {
                     self.hand_over();
                 } else {
-                    let copied = proxtrace_platform::clipboard::set_text(&self.handoff_note);
+                    let copied = my_jarvis_platform::clipboard::set_text(&self.handoff_note);
                     self.hint.set(if copied {
                         "note copied"
                     } else {
@@ -1868,13 +1868,13 @@ mod tests {
     }
 
     fn a_window(tag: &str) -> (Live, AskDesk) {
-        use proxtrace_core::audit::Chain;
-        use proxtrace_core::jail::Jail;
-        use proxtrace_core::kernel::Kernel;
-        use proxtrace_core::policy::{Cap, Policy};
-        use proxtrace_server::pairing::PairingRoom;
-        use proxtrace_core::tool::Manifest;
-        use proxtrace_server::tools::ToolHost;
+        use my_jarvis_core::audit::Chain;
+        use my_jarvis_core::jail::Jail;
+        use my_jarvis_core::kernel::Kernel;
+        use my_jarvis_core::policy::{Cap, Policy};
+        use my_jarvis_server::pairing::PairingRoom;
+        use my_jarvis_core::tool::Manifest;
+        use my_jarvis_server::tools::ToolHost;
 
         struct NoTools;
         impl ToolHost for NoTools {
@@ -1886,20 +1886,20 @@ mod tests {
                 _tool: &str,
                 _command: &str,
                 _args: &serde_json::Map<String, serde_json::Value>,
-            ) -> Result<serde_json::Value, proxtrace_core::errors::ToolError> {
+            ) -> Result<serde_json::Value, my_jarvis_core::errors::ToolError> {
                 Ok(serde_json::json!({}))
             }
         }
 
-        let base = std::env::temp_dir().join(format!("proxtrace-live-{}", tag));
+        let base = std::env::temp_dir().join(format!("my-jarvis-live-{}", tag));
         std::fs::remove_dir_all(&base).ok();
         std::fs::create_dir_all(base.join("ws")).unwrap();
         let root = base.join("ws").to_string_lossy().to_string();
         let kernel = Kernel::new(
             Jail::new(&root, false),
             Policy::deny_all().allowing(Cap::Read).allowing(Cap::Write),
-            Chain::new(Box::new(proxtrace_core::audit::VecSink::default())),
-            Box::new(proxtrace_platform::ThisMachine),
+            Chain::new(Box::new(my_jarvis_core::audit::VecSink::default())),
+            Box::new(my_jarvis_platform::ThisMachine),
             10,
         );
         let (notices, inbox) = std::sync::mpsc::channel();
@@ -1925,7 +1925,7 @@ mod tests {
             perms,
             kernel,
             None,
-            Arc::new(Mutex::new(proxtrace_core::perm::Admission::default())),
+            Arc::new(Mutex::new(my_jarvis_core::perm::Admission::default())),
         );
         (live, desk)
     }
@@ -2054,11 +2054,11 @@ mod tests {
     fn a_tool_row_is_a_target_for_a_and_x_and_enter_does_not_open_it() {
         let (mut live, _desk) = a_window("notools-open");
         live.tab = Tab::Tools;
-        live.tool_rows = vec![proxtrace_screen::ToolRow {
+        live.tool_rows = vec![my_jarvis_screen::ToolRow {
             name: "fs.write".to_string(),
             caps: "write".to_string(),
             note: "replace a file whole".to_string(),
-            state: proxtrace_screen::ToolState::Builtin,
+            state: my_jarvis_screen::ToolState::Builtin,
         }];
         live.selected = 0;
 
@@ -2237,9 +2237,9 @@ mod tests {
         live.key(Key::Character('r'));
         assert!(live.hint.text().is_empty(), "r still does something: {}", live.hint.text());
         let view = live.view();
-        let frame = proxtrace_screen::render::render(&view, proxtrace_screen::Size::new(110, 30), 0);
+        let frame = my_jarvis_screen::render::render(&view, my_jarvis_screen::Size::new(110, 30), 0);
         let all: String =
-            (0..30).map(|row| proxtrace_screen::cells::plain(frame.line(row))).collect::<Vec<_>>().join("\n");
+            (0..30).map(|row| my_jarvis_screen::cells::plain(frame.line(row))).collect::<Vec<_>>().join("\n");
         assert!(!all.contains("open the folder this program is in"), "the false guide line is still drawn:\n{}", all);
     }
 
@@ -2295,9 +2295,9 @@ mod tests {
         }
         assert_eq!(live.view().active_section(), Some(3), "three jumps did not reach the last section");
         let view = live.view();
-        let frame = proxtrace_screen::render::render(&view, proxtrace_screen::Size::new(100, 40), 0);
+        let frame = my_jarvis_screen::render::render(&view, my_jarvis_screen::Size::new(100, 40), 0);
         let all: String =
-            (0..40).map(|row| proxtrace_screen::cells::plain(frame.line(row))).collect::<Vec<_>>().join("\n");
+            (0..40).map(|row| my_jarvis_screen::cells::plain(frame.line(row))).collect::<Vec<_>>().join("\n");
         assert!(all.contains("what each tool does without asking"), "no heading for the page:\n{}", all);
         assert!(all.contains("fs.write"), "the page does not show the tools:\n{}", all);
         // And the three sections that are not on this page are not on this page.
@@ -2554,7 +2554,7 @@ mod tests {
     }
     #[test]
     fn conversation_commands_preserve_audit_and_close_cleanly() {
-        use proxtrace_screen::Panel;
+        use my_jarvis_screen::Panel;
         let (mut live, _desk) = a_window("chat-ui");
         let count = live.feed.len();
         {
@@ -2563,9 +2563,9 @@ mod tests {
                 for c in command.chars() { chat.key(Key::Character(c)); }
                 chat.key(Key::Enter);
             }
-            let frame = chat.frame(proxtrace_screen::Size::new(100, 24), 0);
+            let frame = chat.frame(my_jarvis_screen::Size::new(100, 24), 0);
             assert!(frame.text().contains("Commande inconnue"));
-            let tiny = chat.frame(proxtrace_screen::Size::new(20, 5), 0);
+            let tiny = chat.frame(my_jarvis_screen::Size::new(20, 5), 0);
             assert_eq!(tiny.height(), 5);
             for c in "/quit".chars() { chat.key(Key::Character(c)); }
             chat.key(Key::Enter);
@@ -2576,9 +2576,9 @@ mod tests {
 
     #[test]
     fn conversation_routes_real_messages_and_opens_existing_panels() {
-        use proxtrace_screen::Panel;
+        use my_jarvis_screen::Panel;
         let (mut live, _desk) = a_window("chat-routing");
-        live.kernel.lock().unwrap().set_state(proxtrace_core::session::State::Admitted);
+        live.kernel.lock().unwrap().set_state(my_jarvis_core::session::State::Admitted);
         let transport = live.server.lock().unwrap().chat();
         let mut ui = crate::conversation::Conversation::new(&mut live);
         for c in "Bonjour à l’agent".chars() { ui.key(Key::Character(c)); }
@@ -2586,20 +2586,20 @@ mod tests {
         assert_eq!(transport.lock().unwrap().poll(0, "test").unwrap(), vec![(1, "Bonjour à l’agent".into())]);
         transport.lock().unwrap().receive("Réponse vraiment distante".into(), "Distant".into()).unwrap();
         ui.tick();
-        assert!(ui.frame(proxtrace_screen::Size::new(120, 30), 0).text().contains("Distant · Réponse vraiment distante"));
+        assert!(ui.frame(my_jarvis_screen::Size::new(120, 30), 0).text().contains("Distant · Réponse vraiment distante"));
         for command in ["/permissions", "/journal", "/pair"] {
             for c in command.chars() { ui.key(Key::Character(c)); }
             ui.key(Key::Enter);
-            let frame = ui.frame(proxtrace_screen::Size::new(120, 30), 0);
+            let frame = ui.frame(my_jarvis_screen::Size::new(120, 30), 0);
             assert!(frame.text().contains("Policy"));
             ui.key(Key::Escape);
-            assert!(ui.frame(proxtrace_screen::Size::new(120, 30), 0).text().contains("chat-v1 requis"));
+            assert!(ui.frame(my_jarvis_screen::Size::new(120, 30), 0).text().contains("chat-v1 requis"));
         }
     }
 
     #[test]
     fn conversation_emergency_outranks_text_and_revokes_authority() {
-        use proxtrace_screen::Panel;
+        use my_jarvis_screen::Panel;
         let (mut live, desk) = a_window("host-stop");
         let host = live.host.clone();
         host.lock().unwrap().grant().unwrap();
@@ -2612,14 +2612,14 @@ mod tests {
         assert!(desk.is_closed());
         assert!(host.lock().unwrap().ticket().is_none());
         assert!(host.lock().unwrap().grant().is_err());
-        assert_eq!(live.kernel.lock().unwrap().state(), proxtrace_core::session::State::Revoked);
+        assert_eq!(live.kernel.lock().unwrap().state(), my_jarvis_core::session::State::Revoked);
     }
 
     #[test]
     fn conversation_access_requires_warning_confirmation_and_is_revocable() {
-        use proxtrace_screen::Panel;
+        use my_jarvis_screen::Panel;
         let (mut live, _desk) = a_window("host-confirm");
-        live.kernel.lock().unwrap().set_state(proxtrace_core::session::State::Admitted);
+        live.kernel.lock().unwrap().set_state(my_jarvis_core::session::State::Admitted);
         let host = live.host.clone();
         let mut ui = crate::conversation::Conversation::new(&mut live);
         let send = |ui: &mut crate::conversation::Conversation<'_>, text: &str| {
@@ -2631,16 +2631,16 @@ mod tests {
         send(&mut ui, "/access request-execution");
         assert!(host.lock().unwrap().ticket().is_none());
         send(&mut ui, "/access confirm-execution");
-        assert_eq!(host.lock().unwrap().ticket().is_some(), !proxtrace_platform::controlled::elevated().unwrap());
+        assert_eq!(host.lock().unwrap().ticket().is_some(), !my_jarvis_platform::controlled::elevated().unwrap());
         ui.key(Key::RevokeHost);
         assert!(host.lock().unwrap().ticket().is_none());
     }
 
     #[test]
     fn conversation_full_profile_requires_explicit_confirmation_and_revoke_clears_pending() {
-        use proxtrace_screen::Panel;
+        use my_jarvis_screen::Panel;
         let (mut live, _desk) = a_window("host-full-confirm");
-        live.kernel.lock().unwrap().set_state(proxtrace_core::session::State::Admitted);
+        live.kernel.lock().unwrap().set_state(my_jarvis_core::session::State::Admitted);
         let host = live.host.clone();
         let mut ui = crate::conversation::Conversation::new(&mut live);
         let send = |ui: &mut crate::conversation::Conversation<'_>, text: &str| {
@@ -2656,16 +2656,16 @@ mod tests {
         assert!(host.lock().unwrap().ticket().is_none());
         send(&mut ui, "/access full 60");
         send(&mut ui, "/access confirm-profile");
-        let elevated = proxtrace_platform::controlled::elevated().unwrap();
+        let elevated = my_jarvis_platform::controlled::elevated().unwrap();
         assert_eq!(host.lock().unwrap().ticket().is_some(), !elevated);
-        if !elevated { assert_eq!(host.lock().unwrap().rule(), proxtrace_core::access::Rule::Auto); }
+        if !elevated { assert_eq!(host.lock().unwrap().rule(), my_jarvis_core::access::Rule::Auto); }
         ui.key(Key::Emergency);
         assert!(host.lock().unwrap().ticket().is_none());
     }
 
     #[test]
     fn editor_history_roundtrips_capped_and_missing_is_empty() {
-        let dir = std::env::temp_dir().join(format!("proxtrace-history-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-history-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("conversation-history.txt");
         assert!(load_history(&path).is_empty(), "a first run has no history file and must not invent one");
@@ -2683,9 +2683,9 @@ mod tests {
 
     #[test]
     fn conversation_setup_and_dashboard_are_real_local_controls_not_remote_consent() {
-        use proxtrace_screen::{Panel, Size};
+        use my_jarvis_screen::{Panel, Size};
         let (mut live, _desk) = a_window("product-dashboard");
-        live.kernel.lock().unwrap().set_state(proxtrace_core::session::State::Admitted);
+        live.kernel.lock().unwrap().set_state(my_jarvis_core::session::State::Admitted);
         let host = live.host.clone();
         let mut ui = crate::conversation::Conversation::new(&mut live);
         let send = |ui: &mut crate::conversation::Conversation<'_>, text: &str| {
@@ -2694,7 +2694,7 @@ mod tests {
         send(&mut ui, "/setup"); send(&mut ui, "3"); send(&mut ui, "60");
         assert!(host.lock().unwrap().ticket().is_none(), "wizard must not silently activate");
         send(&mut ui, "/access confirm-profile");
-        assert_eq!(host.lock().unwrap().ticket().is_some(), !proxtrace_platform::controlled::elevated().unwrap());
+        assert_eq!(host.lock().unwrap().ticket().is_some(), !my_jarvis_platform::controlled::elevated().unwrap());
         send(&mut ui, "/dashboard");
         let frame = ui.frame(Size { columns: 100, rows: 30 }, 0);
         assert!(frame.line(0).contains("POSTE DE CONTRÔLE"));

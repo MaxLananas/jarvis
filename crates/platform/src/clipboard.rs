@@ -35,7 +35,7 @@ mod tests {
     /// exists so the call cannot start panicking on a machine without a clipboard.
     #[test]
     fn copying_answers_without_panicking() {
-        let copied = set_text("proxtrace test");
+        let copied = set_text("my-jarvis test");
         #[cfg(not(windows))]
         assert!(
             !copied,

@@ -11,7 +11,7 @@
 use crate::limits::JobLimits;
 use crate::verbatim::strip_verbatim;
 use crate::PlatformError;
-use proxtrace_core::kernel::GuardedError;
+use my_jarvis_core::kernel::GuardedError;
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::AsRawHandle;
@@ -218,7 +218,7 @@ pub fn write_guarded(
     // 2. A fresh file, unique to this process, so nothing existing can be overwritten while we decide.
     let stamp = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
     let temp = format!(
-        "{}\\.proxtrace-{}-{}.tmp",
+        "{}\\.my-jarvis-{}-{}.tmp",
         parent,
         std::process::id(),
         stamp

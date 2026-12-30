@@ -5,11 +5,11 @@
 //! allows inside that same folder goes through even when writing is off everywhere else. Two directions, because a
 //! rule that only works in the tightening direction is half a rule.
 
-use proxtrace_core::audit::{Chain, Sink};
-use proxtrace_core::jail::Jail;
-use proxtrace_core::kernel::{Kernel, Platform};
-use proxtrace_core::policy::{Cap, Grant, Policy};
-use proxtrace_core::session::State;
+use my_jarvis_core::audit::{Chain, Sink};
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::kernel::{Kernel, Platform};
+use my_jarvis_core::policy::{Cap, Grant, Policy};
+use my_jarvis_core::session::State;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 

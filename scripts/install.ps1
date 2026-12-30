@@ -11,4 +11,4 @@ if (-not $Asset) { throw 'No Windows release asset found.' }
 $ZipPath = Join-Path $env:TEMP $Asset.name
 Invoke-WebRequest -Uri $Asset.browser_download_url -OutFile $ZipPath
 Expand-Archive -Path $ZipPath -DestinationPath $InstallDir -Force
-Write-Host "JARVIS installed! Run: $InstallDir\proxtrace.exe" -ForegroundColor Green
+Write-Host "JARVIS installed! Run: $InstallDir\my-jarvis-cli.exe" -ForegroundColor Green

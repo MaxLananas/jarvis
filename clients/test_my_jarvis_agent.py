@@ -6,7 +6,7 @@ import unittest
 import tempfile
 import os
 from unittest.mock import patch
-import proxtrace_agent as agent
+import my_jarvis_agent as agent
 
 
 class HostClientTests(unittest.TestCase):

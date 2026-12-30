@@ -22,12 +22,12 @@
 
 $ErrorActionPreference = 'SilentlyContinue'
 $mods    = Split-Path -Parent $PSScriptRoot
-$exe     = Join-Path $mods 'target\release\proxtrace-jarvis.exe'
+$exe     = Join-Path $mods 'target\release\my-jarvis.exe'
 $log     = Join-Path $mods 'notes\gardien.log'
 $lock    = Join-Path $mods 'notes\maj-en-cours.lock'
 $tunnel  = Join-Path $mods 'notes\tunnel.txt'
 $canal   = 'https://ntfy.sh/jarvis-maxence-6x2vq9tp'
-$reglages = Join-Path $env:APPDATA 'proxtrace\jarvis\gardien.json'
+$reglages = Join-Path $env:APPDATA 'my-jarvis\jarvis\gardien.json'
 $curl    = 'C:\Windows\System32\curl.exe'
 
 function Note([string]$m) {
@@ -100,7 +100,7 @@ while ($true) {
     }
 
     $relances = $relances | Where-Object { ($maintenant - $_).TotalMinutes -lt 60 }
-    $vivant = Get-Process -Name 'proxtrace-jarvis' -ErrorAction SilentlyContinue
+    $vivant = Get-Process -Name 'my-jarvis' -ErrorAction SilentlyContinue
 
     # ---- 1. application absente -------------------------------------------------
     if (-not $vivant) {

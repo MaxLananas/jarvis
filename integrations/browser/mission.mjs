@@ -98,7 +98,7 @@ export async function serve(input = process.stdin, output = process.stdout, laun
   let last = 0, turns = 0, buffer = '';
   const decoder = new StringDecoder('utf8');
   try {
-    send({ protocol: 'proxtrace.browser.session.v1', state: 'ready' });
+    send({ protocol: 'my-jarvis.browser.session.v1', state: 'ready' });
     for await (const chunk of input) {
       buffer += decoder.write(chunk);
       if (Buffer.byteLength(buffer) > 32768) throw Error('input buffer exceeded');
@@ -124,7 +124,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     if (process.argv[2] === '--session') { await serve(); } else {
     const plan = JSON.parse(process.argv[2] ?? 'null');
-    const options = process.env.PROXTRACE_BROWSER_EXECUTABLE ? { executablePath: process.env.PROXTRACE_BROWSER_EXECUTABLE } : {};
+    const options = process.env.MY_JARVIS_BROWSER_EXECUTABLE ? { executablePath: process.env.MY_JARVIS_BROWSER_EXECUTABLE } : {};
     const result = await run(plan, options);
     process.stdout.write(JSON.stringify(result));
     process.exitCode = result.ok ? 0 : 1;

@@ -2,11 +2,11 @@
 //! journal everything, replay the journal, and account the cost — the
 //! whole harness in one offline test.
 
-use proxtrace_harness::clock::FakeClock;
-use proxtrace_harness::journal::{Journal, JournalEvent};
-use proxtrace_harness::planner::{decompose, Executor};
-use proxtrace_harness::provider::{CostLedger, FakeProvider, ModelPrice, ModelRouter};
-use proxtrace_harness::tools::{builtin_registry, replay};
+use my_jarvis_harness::clock::FakeClock;
+use my_jarvis_harness::journal::{Journal, JournalEvent};
+use my_jarvis_harness::planner::{decompose, Executor};
+use my_jarvis_harness::provider::{CostLedger, FakeProvider, ModelPrice, ModelRouter};
+use my_jarvis_harness::tools::{builtin_registry, replay};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
@@ -23,7 +23,7 @@ fn full_run_decompose_execute_journal_replay_account() {
         {"id":"w","title":"write","tool":{"name":"fs_write","args":{"path":"g.txt","text":"hi there"}},"verify":{"kind":"file_contains","path":"g.txt","needle":"hi"}},
         {"id":"r","title":"read back","tool":{"name":"fs_read","args":{"path":"g.txt"}},"verify":{"kind":"output_contains","needle":"hi there"}}
     ]}"#;
-    let provider = Arc::new(FakeProvider::new(vec![proxtrace_harness::provider::CompletionResponse::text_only(
+    let provider = Arc::new(FakeProvider::new(vec![my_jarvis_harness::provider::CompletionResponse::text_only(
         plan_json, "big",
     )]));
     let router = ModelRouter::new("big", "small");
@@ -43,7 +43,7 @@ fn full_run_decompose_execute_journal_replay_account() {
     // prompt step would be accounted; this plan is tool-only.
     let ex = ex.with_model(provider.clone(), router.clone(), ledger.clone());
     let cancel = Arc::new(AtomicBool::new(false));
-    let report = ex.run(&plan, "e2e", &proxtrace_harness::planner::Budget::default(), &cancel, None, &dir);
+    let report = ex.run(&plan, "e2e", &my_jarvis_harness::planner::Budget::default(), &cancel, None, &dir);
     assert!(report.ok, "{}", report.detail);
     assert_eq!(std::fs::read_to_string(dir.join("g.txt")).unwrap(), "hi there");
 

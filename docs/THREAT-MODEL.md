@@ -1,4 +1,4 @@
-# Modèle de menace — JARVIS / Proxtrace (px1 + flotte)
+# Modèle de menace — JARVIS / My Jarvis (px1 + flotte)
 
 > Méthode : STRIDE + revue des frontières de confiance (`threat-modeling`, UnitOneAI/SecuritySkills, MIT),
 > `secure-code-review` (OWASP ASVS 4.0.3 / CWE Top 25), `crypto-protocol-diagram` (trailofbits/skills),
@@ -122,7 +122,7 @@ allégation, pas une parade.
   altéré, `cargo install` non vérifié.
 - **Impact** : exécution de code arbitraire dans le processus qui détient les clés.
 - **Parade** : `Cargo.lock` + `--locked`, `cargo audit`, `cargo deny` (licences + sources), SBOM
-  CycloneDX généré de `cargo metadata`, Politique vérifiable par script, signature offline `sign_manifest` + helper minisign libre, SHA-256, pin des actions GitHub par commit, aucun `unsafe` dans `proxtrace-core`.
+  CycloneDX généré de `cargo metadata`, Politique vérifiable par script, signature offline `sign_manifest` + helper minisign libre, SHA-256, pin des actions GitHub par commit, aucun `unsafe` dans `my-jarvis-core`.
 - **Test** : CI `security.yml`, `scripts/check-licenses.py`, `scripts/sbom.py`, `scripts/scan-secrets.py`.
 
 ### T9 — Déni de service sur le pairing (STRIDE D)

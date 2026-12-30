@@ -1,6 +1,6 @@
 //! Time behind a trait, so budgets, deadlines and eval timings are testable
 //! without sleeping or depending on the wall clock (pattern taken from
-//! `proxtrace-core::time`, ideas also in pi-mono's runtime — MIT).
+//! `my-jarvis-core::time`, ideas also in pi-mono's runtime — MIT).
 
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};

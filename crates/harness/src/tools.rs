@@ -18,7 +18,7 @@
 use crate::clock::{Clock, SystemClock};
 use crate::journal::{Journal, JournalEvent};
 use crate::schema;
-use proxtrace_core::jail::Jail;
+use my_jarvis_core::jail::Jail;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -387,7 +387,7 @@ fn obj(properties: Value, required: &[&str]) -> Value {
     json!({"type": "object", "properties": properties, "required": required, "additionalProperties": false})
 }
 
-/// The jail: lexical admission (reused from proxtrace-core) gives a
+/// The jail: lexical admission (reused from my-jarvis-core) gives a
 /// backslash-relative path; we re-join it under the platform root and, when
 /// the target exists, verify the canonical path is still inside.
 /// Public jail admission for tool modules (returns the absolute path).

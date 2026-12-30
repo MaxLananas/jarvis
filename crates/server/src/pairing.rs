@@ -14,9 +14,9 @@
 //! One request at a time, a few minutes to act, and a cooldown after a wrong guess, all of which live in the core
 //! pairing desk rather than here.
 
-use proxtrace_core::pairing::{PairError, PairingDesk};
-use proxtrace_core::rng::OsRng;
-use proxtrace_core::time::{Clock, SystemClock};
+use my_jarvis_core::pairing::{PairError, PairingDesk};
+use my_jarvis_core::rng::OsRng;
+use my_jarvis_core::time::{Clock, SystemClock};
 
 /// What the screen needs to know. Only the app ever sees these.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -123,11 +123,11 @@ impl PairingRoom {
         Ok(code)
     }
 
-    /// Admit an agent that already proved itself with a pre-shared gateway code (the Proxtrace Jarvis
+    /// Admit an agent that already proved itself with a pre-shared gateway code (the My Jarvis
     /// pairing block). Same roster rules as a normal pairing: a valid name, room for one more seat,
     /// and no duplicate key. The code itself is checked by the caller before this is reached.
     pub fn admit(&mut self, name: &str, public: [u8; 32]) -> Result<PairedAgent, PairError> {
-        proxtrace_core::pairing::check_name(name)?;
+        my_jarvis_core::pairing::check_name(name)?;
         if self.is_paired(&public) || self.paired.len() >= MAX_AGENTS {
             return Err(PairError::PendingExists);
         }
@@ -203,7 +203,7 @@ mod tests {
     fn an_asker_gets_a_code_and_does_not_get_in() {
         let mut desk = room();
         let code = desk.begin("laptop", [1u8; 32]).unwrap();
-        assert_eq!(code.chars().count(), proxtrace_core::pairing::CODE_LEN);
+        assert_eq!(code.chars().count(), my_jarvis_core::pairing::CODE_LEN);
         assert!(desk.paired().is_none());
         assert_eq!(desk.candidate_name(), Some("laptop"));
     }

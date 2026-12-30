@@ -289,7 +289,7 @@ impl Controlled {
         self.guard.kill();
         #[cfg(target_os = "linux")]
         unsafe {
-            // The group was created by Command::process_group, never inherited from Proxtrace.
+            // The group was created by Command::process_group, never inherited from My Jarvis.
             libc::kill(-(self.child.id() as i32), libc::SIGKILL);
         }
         let _ = self.child.kill();

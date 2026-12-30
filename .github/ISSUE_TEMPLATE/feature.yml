@@ -33,7 +33,7 @@ body:
     attributes:
       label: The spec section it touches
       description: |
-        `spec/PROXTRACE-SPEC.md` is organised by section number. If you are not sure, say so — "I could not find where
+        `spec/MY-JARVIS-SPEC.md` is organised by section number. If you are not sure, say so — "I could not find where
         this is decided" is a useful answer.
       placeholder: 8.2zz, or "no idea"
 

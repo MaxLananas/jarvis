@@ -1,7 +1,7 @@
 //! Live probe (manual): real providers collaborating on one night cycle, temp DB only.
 use std::sync::Arc;
-use proxtrace_jarvis_lib::nightengine::{enqueue, list_queue, run_cycle, detect_disagreement, FakeVerifier, LiveModel, Model, Role};
-use proxtrace_jarvis_lib::AppState;
+use my_jarvis_lib::nightengine::{enqueue, list_queue, run_cycle, detect_disagreement, FakeVerifier, LiveModel, Model, Role};
+use my_jarvis_lib::AppState;
 
 fn trunc(s: &str, n: usize) -> String { s.chars().take(n).collect::<String>().replace('\n', " ") }
 

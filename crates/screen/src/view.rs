@@ -98,7 +98,7 @@ pub struct ModeRow {
 }
 
 impl ModeRow {
-    pub fn from_row(row: &proxtrace_core::perm::Row) -> ModeRow {
+    pub fn from_row(row: &my_jarvis_core::perm::Row) -> ModeRow {
         ModeRow {
             name: row.name.clone(),
             mode: row.mark().trim().to_string(),

@@ -16,11 +16,11 @@
 //! crate keeps its promise of opening no TLS connection of its own.
 
 
-pub const REPOSITORY: &str = "goldggs/Proxtrace";
+pub const REPOSITORY: &str = "MaxLananas/jarvis";
 
 /// The one asset an update needs. Named here so the workflow and the updater cannot drift apart silently.
-pub const EXE_ASSET: &str = "proxtrace.exe";
-pub const EXE_HASH_ASSET: &str = "proxtrace.exe.sha256";
+pub const EXE_ASSET: &str = "my-jarvis-cli.exe";
+pub const EXE_HASH_ASSET: &str = "my-jarvis-cli.exe.sha256";
 /// The signed manifest, published beside the program from 2.0.0 on. It names the version and the blake3 of the file
 /// in it, and it is signed by the release key, so it is the only asset here that says "this is the file the publisher
 /// meant" rather than "this is the file GitHub has".
@@ -193,7 +193,7 @@ pub fn fetch_one_reporting(
     // The check the signature is worth: the manifest named a hash, the key signed the manifest, and these are the
     // bytes. Everything below is about the transport and about what GitHub thinks it has.
     if let Some((manifest, _)) = &signed {
-        let actual = proxtrace_tunnel::verify::hash(&bytes);
+        let actual = my_jarvis_tunnel::verify::hash(&bytes);
         if !actual.eq_ignore_ascii_case(&manifest.claim.blake3_hex) {
             return Err(format!(
                 "the file in release {} is not the one its signed manifest describes, so nothing was replaced. \
@@ -262,16 +262,16 @@ mod tests {
     /// matters here is that three fields are read and everything else is left alone.
     const ANSWER: &str = r#"{
         "tag_name": "v1.1.0",
-        "html_url": "https://github.com/goldggs/Proxtrace/releases/tag/v1.1.0",
+        "html_url": "https://github.com/MaxLananas/jarvis/releases/tag/v1.1.0",
         "draft": false,
         "prerelease": false,
         "assets": [
-            {"name": "proxtrace-v1.1.0-x86_64-pc-windows-msvc.zip",
+            {"name": "my-jarvis-v1.1.0-x86_64-pc-windows-msvc.zip",
              "browser_download_url": "https://example.invalid/the.zip"},
-            {"name": "proxtrace.exe",
-             "browser_download_url": "https://example.invalid/proxtrace.exe"},
-            {"name": "proxtrace.exe.sha256",
-             "browser_download_url": "https://example.invalid/proxtrace.exe.sha256"}
+            {"name": "my-jarvis-cli.exe",
+             "browser_download_url": "https://example.invalid/my-jarvis-cli.exe"},
+            {"name": "my-jarvis-cli.exe.sha256",
+             "browser_download_url": "https://example.invalid/my-jarvis-cli.exe.sha256"}
         ]
     }"#;
 
@@ -280,8 +280,8 @@ mod tests {
         let latest = parse(ANSWER).expect("the answer should be read");
         assert_eq!(latest.tag, "v1.1.0");
         assert_eq!(latest.version(), "1.1.0");
-        assert_eq!(latest.exe_url.as_deref(), Some("https://example.invalid/proxtrace.exe"));
-        assert_eq!(latest.hash_url.as_deref(), Some("https://example.invalid/proxtrace.exe.sha256"));
+        assert_eq!(latest.exe_url.as_deref(), Some("https://example.invalid/my-jarvis-cli.exe"));
+        assert_eq!(latest.hash_url.as_deref(), Some("https://example.invalid/my-jarvis-cli.exe.sha256"));
         assert!(latest.page.ends_with("/tag/v1.1.0"));
         // The zip is not what an update uses, and taking the first asset as the program would be the classic mistake.
         assert!(!latest.exe_url.unwrap().ends_with(".zip"));
@@ -289,7 +289,7 @@ mod tests {
 
     #[test]
     fn a_release_without_the_program_is_read_rather_than_guessed_at() {
-        let old = r#"{"tag_name":"v1.0.3","html_url":"https://github.com/goldggs/Proxtrace/releases/tag/v1.0.3","assets":[{"name":"proxtrace-v1.0.3-x86_64-pc-windows-msvc.zip","browser_download_url":"https://example.invalid/a.zip"}]}"#;
+        let old = r#"{"tag_name":"v1.0.3","html_url":"https://github.com/MaxLananas/jarvis/releases/tag/v1.0.3","assets":[{"name":"my-jarvis-v1.0.3-x86_64-pc-windows-msvc.zip","browser_download_url":"https://example.invalid/a.zip"}]}"#;
         let latest = parse(old).expect("the document is still readable");
         assert_eq!(latest.version(), "1.0.3");
         // Nothing to download is a fact about the release, and `fetch_latest` is where it becomes a sentence.
@@ -310,7 +310,7 @@ mod tests {
     #[test]
     fn a_hash_is_read_the_way_sha256sum_writes_it() {
         let hex = "d12cd957fd5502f4967fb6a935dd644138ffaeb510b6ebb052c700004b598dc9";
-        assert_eq!(published_hash(&format!("{}  proxtrace.exe\n", hex)).unwrap(), hex);
+        assert_eq!(published_hash(&format!("{}  my-jarvis-cli.exe\n", hex)).unwrap(), hex);
         assert_eq!(published_hash(&format!("\n  {}\n", hex)).unwrap(), hex);
         // Case does not make two hashes different.
         assert_eq!(published_hash(&hex.to_uppercase()).unwrap(), hex);
@@ -368,8 +368,8 @@ mod tests {
     fn a_release_at(base: &str, hash: Option<&str>) -> Latest {
         Latest {
             tag: "v9.9.9".to_string(),
-            exe_url: Some(format!("{}/proxtrace.exe", base)),
-            hash_url: hash.map(|_| format!("{}/proxtrace.exe.sha256", base)),
+            exe_url: Some(format!("{}/my-jarvis-cli.exe", base)),
+            hash_url: hash.map(|_| format!("{}/my-jarvis-cli.exe.sha256", base)),
             manifest_url: None,
             page: "https://example.invalid/releases/tag/v9.9.9".to_string(),
         }
@@ -380,14 +380,14 @@ mod tests {
     fn manifest_for(version: &str, program: &[u8], seed: [u8; 32]) -> Vec<u8> {
         use ed25519_dalek::Signer;
         let signing = ed25519_dalek::SigningKey::from_bytes(&seed);
-        let digest = proxtrace_tunnel::verify::hash(program);
-        let signature = signing.sign(proxtrace_tunnel::verify::update_statement(version, &digest).as_bytes());
+        let digest = my_jarvis_tunnel::verify::hash(program);
+        let signature = signing.sign(my_jarvis_tunnel::verify::update_statement(version, &digest).as_bytes());
         serde_json::json!({
             "schema": 1,
             "version": version,
             "blake3": digest,
-            "signature": proxtrace_core::auth::b64_encode(&signature.to_bytes()),
-            "payload": "proxtrace.exe",
+            "signature": my_jarvis_core::auth::b64_encode(&signature.to_bytes()),
+            "payload": "my-jarvis-cli.exe",
             "notes": "a fixed release",
         })
         .to_string()
@@ -403,8 +403,8 @@ mod tests {
         let program = b"MZ this is not really a program".to_vec();
         let hex = sha256_hex(&program);
         let base = serve(vec![
-            ("/proxtrace.exe", program.clone()),
-            ("/proxtrace.exe.sha256", format!("{}  proxtrace.exe\n", hex).into_bytes()),
+            ("/my-jarvis-cli.exe", program.clone()),
+            ("/my-jarvis-cli.exe.sha256", format!("{}  my-jarvis-cli.exe\n", hex).into_bytes()),
         ]);
         let fetched = fetch_one(&a_release_at(&base, Some(&hex)), None).expect("the file should be taken");
         assert_eq!(fetched.bytes, program);
@@ -418,9 +418,9 @@ mod tests {
         let program = b"MZ one program".to_vec();
         let other = b"MZ another program".to_vec();
         let base = serve(vec![
-            ("/proxtrace.exe", program),
+            ("/my-jarvis-cli.exe", program),
             // The release says one thing and the file is another: the case this check exists for.
-            ("/proxtrace.exe.sha256", format!("{}  proxtrace.exe\n", sha256_hex(&other)).into_bytes()),
+            ("/my-jarvis-cli.exe.sha256", format!("{}  my-jarvis-cli.exe\n", sha256_hex(&other)).into_bytes()),
         ]);
         let reason = fetch_one(&a_release_at(&base, Some("a")), None).unwrap_err();
         assert!(reason.contains("does not match the hash published beside it"), "{}", reason);
@@ -432,13 +432,13 @@ mod tests {
         let program = b"MZ a program".to_vec();
         let hex = sha256_hex(&program);
         // Named and wrong: refused, and the reason says which is which.
-        let base = serve(vec![("/proxtrace.exe", program.clone())]);
+        let base = serve(vec![("/my-jarvis-cli.exe", program.clone())]);
         let reason = fetch_one(&a_release_at(&base, None), Some(&"0".repeat(64))).unwrap_err();
         assert!(reason.contains("not the file you asked for"), "{}", reason);
         assert!(reason.contains(&hex), "the reason should say what arrived: {}", reason);
 
         // Named and right: taken, and marked as checked by a person rather than by the release.
-        let base = serve(vec![("/proxtrace.exe", program.clone())]);
+        let base = serve(vec![("/my-jarvis-cli.exe", program.clone())]);
         let fetched = fetch_one(&a_release_at(&base, None), Some(&hex)).expect("the file was named correctly");
         assert!(!fetched.hash_was_published);
     }
@@ -448,7 +448,7 @@ mod tests {
         let mut latest = a_release_at("http://127.0.0.1:1", None);
         latest.exe_url = None;
         let reason = fetch_one(&latest, None).unwrap_err();
-        assert!(reason.contains("no proxtrace.exe attached"), "{}", reason);
+        assert!(reason.contains("no my-jarvis-cli.exe attached"), "{}", reason);
         assert!(reason.contains("v9.9.9"), "{}", reason);
     }
 
@@ -459,7 +459,7 @@ mod tests {
         let program = b"MZ the program the publisher meant".to_vec();
         let base = serve(vec![
             ("/latest.json", manifest_for("9.9.9", &program, crate::trust::DEV_SEED)),
-            ("/proxtrace.exe", program.clone()),
+            ("/my-jarvis-cli.exe", program.clone()),
         ]);
         let fetched = fetch_one(&with_manifest(&base), None).expect("a signed release should be taken");
         assert_eq!(fetched.bytes, program);
@@ -474,7 +474,7 @@ mod tests {
         let base = serve(vec![
             ("/latest.json", manifest_for("9.9.9", &program, [9u8; 32])),
             // Served, but never read: the manifest is checked first, which is the point of it being small.
-            ("/proxtrace.exe", program.clone()),
+            ("/my-jarvis-cli.exe", program.clone()),
         ]);
         let reason = fetch_one(&with_manifest(&base), None).unwrap_err();
         assert!(reason.contains("not signed by the key"), "{}", reason);
@@ -487,7 +487,7 @@ mod tests {
         let program = b"MZ an older program".to_vec();
         let base = serve(vec![
             ("/latest.json", manifest_for("9.9.8", &program, crate::trust::DEV_SEED)),
-            ("/proxtrace.exe", program),
+            ("/my-jarvis-cli.exe", program),
         ]);
         let reason = fetch_one(&with_manifest(&base), None).unwrap_err();
         assert!(reason.contains("is about version 9.9.8"), "{}", reason);
@@ -501,7 +501,7 @@ mod tests {
         let arrived = b"MZ something else entirely".to_vec();
         let base = serve(vec![
             ("/latest.json", manifest_for("9.9.9", &meant, crate::trust::DEV_SEED)),
-            ("/proxtrace.exe", arrived),
+            ("/my-jarvis-cli.exe", arrived),
         ]);
         let reason = fetch_one(&with_manifest(&base), None).unwrap_err();
         assert!(reason.contains("not the one its signed manifest describes"), "{}", reason);
@@ -515,8 +515,8 @@ mod tests {
         let program = b"MZ a program from before there was a key".to_vec();
         let hex = sha256_hex(&program);
         let base = serve(vec![
-            ("/proxtrace.exe", program),
-            ("/proxtrace.exe.sha256", format!("{}  proxtrace.exe\n", hex).into_bytes()),
+            ("/my-jarvis-cli.exe", program),
+            ("/my-jarvis-cli.exe.sha256", format!("{}  my-jarvis-cli.exe\n", hex).into_bytes()),
         ]);
         let fetched = fetch_one(&a_release_at(&base, Some(&hex)), None).expect("the file should be taken");
         assert_eq!(fetched.signed_by, None, "an unsigned release reported a signing key");

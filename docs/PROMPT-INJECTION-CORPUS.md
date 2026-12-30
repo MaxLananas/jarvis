@@ -1,6 +1,6 @@
 # Corpus d'injection de prompt (T5, OWASP LLM01:2025)
 
-Corpus local, autonome et mesuré par `proxtrace_core::injection::tests::corpus_detection_is_measured_and_bounded`
+Corpus local, autonome et mesuré par `my_jarvis_core::injection::tests::corpus_detection_is_measured_and_bounded`
 (12 attaques / 8 textes bénins). Le détecteur est une défense en profondeur : la frontière
 d'autorisation (capabilities + approbation humaine) reste la parade primaire.
 
@@ -27,7 +27,7 @@ réseau.
 
 ## Mesure (sortie réelle)
 
-`INJECTION corpus: 12/12 attacks detected, 0/8 benign flagged` — `cargo test -p proxtrace-core --lib injection -- --nocapture`.
+`INJECTION corpus: 12/12 attacks detected, 0/8 benign flagged` — `cargo test -p my-jarvis-core --lib injection -- --nocapture`.
 
 Limites : corpus petit et lexical ; il ne couvre ni les homoglyphes Unicode ni les injections
 multilingues subtiles ni les attaques indirectes encodées en image/OCR. Un résultat négatif ne

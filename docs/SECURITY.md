@@ -18,7 +18,7 @@ and the person can take any single act back by refusing it.** The rest of this p
 | **Somebody who has the address** | to act as the agent | needs the agent's **private key**, the **session id**, a fresh clock and an unused nonce. Any of those missing is one refusal |
 | **The agent, including a prompt-injected agent** | to do something you did not agree to | this is the assumed adversary. It is inside the gate and must be defended against by the folder line, the policy and the record, not by the gate |
 | **A malicious tool program** | your machine | a tool runs with your rights. It is defended against only by *not being installed*: the approval list is the whole boundary, and it is by hash |
-| **A local process** | your machine's Proxtrace state | it can write to `%APPDATA%\proxtrace` and approve tools, read the record, or run the program as you. There is no privilege boundary between you and it, and this program does not pretend to make one |
+| **A local process** | your machine's My Jarvis state | it can write to `%APPDATA%\my-jarvis` and approve tools, read the record, or run the program as you. There is no privilege boundary between you and it, and this program does not pretend to make one |
 | **Hostile environment** | nothing | disk full, clock jump, sleep/resume, antivirus lock, tunnel flap, 1×1 terminal, unicode names. These are treated as adversaries too, because a program that panics when the disk fills is a program that lost the record |
 
 The design assumption is the third row: **the agent is inside**. Everything that matters is arranged so that an agent
@@ -27,7 +27,7 @@ that is trying to escape the folder has nothing to try it with.
 ## 2. The defences, in the order a request meets them
 
 **(1) Loopback, and only loopback.** The server binds `127.0.0.1`. It never binds `0.0.0.0`, there is no setting that
-makes it, and the tunnel is the only way in from outside. A firewall prompt is expected once; Proxtrace never adds a
+makes it, and the tunnel is the only way in from outside. A firewall prompt is expected once; My Jarvis never adds a
 firewall rule itself.
 
 **(2) A bounded parser.** 8 KiB of headers, 1 MiB of body, one request per connection, no chunked-plus-length ambiguity,
@@ -66,15 +66,15 @@ with `px1.budget.exhausted` rather than a full disk.
 
 **(10) A record written before the act.** Two lines per act — intent, then outcome — chained: each line carries `seq`,
 the hash of the previous line and its own blake3. The chain is in the app's own folder, outside the workspace, so the
-agent cannot read it or edit it. `crates/core/src/audit.rs`, verified by `proxtrace report`.
+agent cannot read it or edit it. `crates/core/src/audit.rs`, verified by `my-jarvis report`.
 
 **(11) Nothing outlives the window.** cloudflared and every tool process run in Win32 job objects with
 `KILL_ON_JOB_CLOSE`: closing the window kills the tunnel and the tools, and no orphan tunnel survives a crash. There is
 no service, no driver, no scheduled task and no autostart.
 
-**(12) A signed release.** `latest.json` names the version and the blake3 of `proxtrace.exe` and is signed by a key
+**(12) A signed release.** `latest.json` names the version and the blake3 of `my-jarvis-cli.exe` and is signed by a key
 whose public half is compiled into the app. An update signed by a key this machine has not seen is refused with both
-fingerprints named, and can only be accepted deliberately with `proxtrace key trust`. The release workflow cannot sign:
+fingerprints named, and can only be accepted deliberately with `my-jarvis key trust`. The release workflow cannot sign:
 it does not hold the private half.
 
 ## 3. What is **not** defended
@@ -116,7 +116,7 @@ defence is that you approved it by hash — so approve programs you have read, a
 same way you would treat "a program somebody sent me", because it is the same thing.
 
 **The release key is one key, held by one person.** There is no threshold signature, no HSM, and no separate signing
-machine. If the private half is lost, a new key means `proxtrace key trust` on every machine by hand (which is the
+machine. If the private half is lost, a new key means `my-jarvis key trust` on every machine by hand (which is the
 deliberate friction). If it is stolen, the theft is detectable only by the fingerprint changing — which is why that
 change is refused loudly rather than accepted quietly.
 
@@ -128,7 +128,7 @@ file arrived, not who built it. Cloudflare's release is a third-party program th
 never been through a professional pentest. `spec/RED-TEAM.md` is a program of adversarial tests, and
 [`spec/RED-TEAM.md`](../spec/RED-TEAM.md) is honest about how much of it is actually implemented.
 
-**A deleted workspace is deleted.** `proxtrace delete DIR` removes a folder the person opened, everything in it and the
+**A deleted workspace is deleted.** `my-jarvis delete DIR` removes a folder the person opened, everything in it and the
 rules for it, with no undo. It refuses a folder too close to the root of the drive, and it asks once without `--yes`.
 
 ## 4. The scenarios, worked through
@@ -143,7 +143,7 @@ rules for it, with no undo. It refuses a folder too close to the root of the dri
 | A malicious tool is dropped in the tools folder | it is listed as *not approved*, and does not run | nothing. Discovery is not permission |
 | The person walks away mid-session | the session stays open, asks time out after 120 s | refuses rather than allows. Nothing unanswered ever becomes a yes |
 | The laptop is stolen, mid-session | the tunnel dies with the process | nothing: nothing survives the process, and the next start is unpaired |
-| The record is edited afterwards | `proxtrace report` reports the break | the agent's acts are still there; a break is loud rather than silent |
+| The record is edited afterwards | `my-jarvis report` reports the break | the agent's acts are still there; a break is loud rather than silent |
 | A release is published by somebody else | the update is refused, both fingerprints named | nothing: the manifest signature does not verify against the key in the binary |
 
 ## 5. The cryptography, plainly
@@ -160,9 +160,9 @@ rules for it, with no undo. It refuses a folder too close to the root of the dri
 
 ```bash
 cargo test --workspace                     # 627 tests; the security ones are named after what they refuse
-cargo test -p proxtrace-core jail          # the folder line, kind by kind
-cargo test -p proxtrace-core auth          # signatures, skew, replay
-cargo test -p proxtrace-server --test server   # the gate, the questions, the refusals
+cargo test -p my-jarvis-core jail          # the folder line, kind by kind
+cargo test -p my-jarvis-core auth          # signatures, skew, replay
+cargo test -p my-jarvis-server --test server   # the gate, the questions, the refusals
 grep -rn "px1.jail" crates/core/src/jail.rs    # the twelve refusals and their codes
 ```
 

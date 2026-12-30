@@ -12,10 +12,10 @@
 //! person's `overwrite`. An agent that pushes over a file it never read is an agent that has just deleted somebody's
 //! work while saying it updated it.
 
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::tool::Manifest;
-use proxtrace_tools::place::{flag, hash_of, optional_text, text, Place};
-use proxtrace_tools::protocol::{serve, Tool};
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::tool::Manifest;
+use my_jarvis_tools::place::{flag, hash_of, optional_text, text, Place};
+use my_jarvis_tools::protocol::{serve, Tool};
 use serde_json::{json, Map, Value};
 use std::io::BufReader;
 
@@ -55,7 +55,7 @@ impl Push {
         let content = text(args, "content")?;
         let encoding = optional_text(args, "encoding").unwrap_or_else(|| "text".to_string());
         let bytes = match encoding.to_ascii_lowercase().as_str() {
-            "base64" | "b64" => proxtrace_core::auth::b64_decode(content.trim()).ok_or_else(|| {
+            "base64" | "b64" => my_jarvis_core::auth::b64_decode(content.trim()).ok_or_else(|| {
                 ToolError::new(BAD_BASE64, "push: the content is not base64".to_string())
                     .hint("pull returns base64 for a file that is not text; pass that string back unchanged")
             })?,
@@ -103,7 +103,7 @@ impl Push {
         Ok(json!({
             "path": path.to_string_lossy(),
             "bytes": bytes.len(),
-            "blake3": proxtrace_tools::place::proxtrace_tunnel_hash(&bytes),
+            "blake3": my_jarvis_tools::place::my_jarvis_tunnel_hash(&bytes),
             "created": !existed,
             "encoding": if encoding.eq_ignore_ascii_case("base64") { "base64" } else { "text" },
         }))
@@ -151,10 +151,10 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proxtrace_core::tool::Access;
+    use my_jarvis_core::tool::Access;
 
     fn workspace(tag: &str) -> (Push, std::path::PathBuf) {
-        let base = std::env::temp_dir().join(format!("proxtrace-push-{}-{}", tag, std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-push-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         (Push { place: Place::new("push", &base.to_string_lossy()).unwrap() }, base)
@@ -184,7 +184,7 @@ mod tests {
         assert_eq!(std::fs::read(dir.join("a/note.md")).unwrap(), b"# hi\n");
 
         let binary: Vec<u8> = vec![0x89, b'P', b'N', b'G', 0x00, 0xff];
-        let encoded = proxtrace_core::auth::b64_encode(&binary);
+        let encoded = my_jarvis_core::auth::b64_encode(&binary);
         push.call("file", &args(&[
             ("path", json!("a/blob.bin")),
             ("content", json!(encoded)),

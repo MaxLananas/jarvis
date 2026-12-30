@@ -147,7 +147,7 @@ fn promised_length(url: &str) -> Option<u64> {
 fn get_https_reporting(url: &str, told: &mut dyn FnMut(u64, Option<u64>)) -> Result<Vec<u8>, String> {
     let total = promised_length(url);
     let path = std::env::temp_dir().join(format!(
-        "proxtrace-download-{}-{}.part",
+        "my-jarvis-download-{}-{}.part",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -158,7 +158,7 @@ fn get_https_reporting(url: &str, told: &mut dyn FnMut(u64, Option<u64>)) -> Res
         Ok(child) => child,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             return Err(format!(
-                "{} is an https address and there is no curl on this machine to fetch it. open it in your browser, save the file, and give proxtrace the path instead. the file is checked the same way either way.",
+                "{} is an https address and there is no curl on this machine to fetch it. open it in your browser, save the file, and give my-jarvis the path instead. the file is checked the same way either way.",
                 url
             ))
         }
@@ -215,7 +215,7 @@ fn get(url: &str) -> Result<Vec<u8>, String> {
                     .ok_or_else(|| format!("{} redirected to {}, which is not an address this can follow", current, location))?;
                 if current.starts_with("https://") {
                     return Err(format!(
-                        "{} redirected to an https address, which this build cannot download. open that address in your browser and give proxtrace the path to the saved file.",
+                        "{} redirected to an https address, which this build cannot download. open that address in your browser and give my-jarvis the path to the saved file.",
                         url
                     ));
                 }
@@ -240,7 +240,7 @@ fn once(url: &str) -> Result<(u16, Option<String>, Vec<u8>), String> {
         TcpStream::connect(addressed.as_str()).map_err(|e| format!("{} cannot be reached: {}", addressed, e))?;
     let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
     let request = format!(
-        "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: proxtrace\r\nAccept: */*\r\nConnection: close\r\n\r\n",
+        "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: my-jarvis\r\nAccept: */*\r\nConnection: close\r\n\r\n",
         path, authority
     );
     stream

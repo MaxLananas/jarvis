@@ -1,10 +1,10 @@
 //! MCP client proven against the fake stdio server binary built from
 //! `src/bin/fake_mcp_server.rs` — real processes, real JSON-RPC.
 
-use proxtrace_harness::clock::FakeClock;
-use proxtrace_harness::journal::Journal;
-use proxtrace_harness::mcp::{connect_all, McpServerConfig};
-use proxtrace_harness::tools::{builtin_registry, ToolCall};
+use my_jarvis_harness::clock::FakeClock;
+use my_jarvis_harness::journal::Journal;
+use my_jarvis_harness::mcp::{connect_all, McpServerConfig};
+use my_jarvis_harness::tools::{builtin_registry, ToolCall};
 use serde_json::json;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;

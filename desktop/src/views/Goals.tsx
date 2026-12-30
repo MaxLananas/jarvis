@@ -14,7 +14,7 @@ export function Goals() {
     {
       id: "g1",
       title: "Harden Computer-Use OS",
-      finishLine: "cargo test -p proxtrace-platform -p proxtrace-server green on Linux & Windows MSVC",
+      finishLine: "cargo test -p my-jarvis-platform -p my-jarvis-server green on Linux & Windows MSVC",
       status: "completed",
       progress: 100,
       nightEngine: true,

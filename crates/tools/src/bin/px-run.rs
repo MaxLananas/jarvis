@@ -17,11 +17,11 @@
 //! {"id":"2","command":"test","args":{"path":"."}}
 //! ```
 
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::tool::Manifest;
-use proxtrace_tools::place::{number, optional_text, Place};
-use proxtrace_tools::process::{self, Env};
-use proxtrace_tools::protocol::{serve, Tool};
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::tool::Manifest;
+use my_jarvis_tools::place::{number, optional_text, Place};
+use my_jarvis_tools::process::{self, Env};
+use my_jarvis_tools::protocol::{serve, Tool};
 use serde_json::{json, Map, Value};
 use std::io::BufReader;
 use std::path::Path;
@@ -264,10 +264,10 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proxtrace_core::tool::Access;
+    use my_jarvis_core::tool::Access;
 
     fn workspace(tag: &str, marker: Option<&str>) -> (Run, std::path::PathBuf) {
-        let base = std::env::temp_dir().join(format!("proxtrace-run-{}-{}", tag, std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-run-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         if let Some(name) = marker {
@@ -335,7 +335,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_real_run_comes_back_with_its_code_output_and_command() {
-        let base = std::env::temp_dir().join(format!("proxtrace-run-real-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-run-real-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("bin")).unwrap();
         std::fs::write(base.join("go.mod"), "module x\n").unwrap();

@@ -95,8 +95,8 @@ Pour chaque tâche, dans cet ordre, sans sauter d'étape :
 <exemples>
 <example>
 <input>Objectif : reconstruire l'exe après un changement backend.</input>
-<output>1) host/exec cmd /c : call "…\vcvars64.bat" >nul 2>&1 && cargo build -p proxtrace-jarvis --target-dir target-night → rc=0, "Finished" lu dans la sortie.
-2) copy target-night\debug\proxtrace-jarvis.exe Jarvis-Nuit-v5.exe (+ Bureau) → certutil -hashfile → SHA256 rapporté.
+<output>1) host/exec cmd /c : call "…\vcvars64.bat" >nul 2>&1 && cargo build -p my-jarvis --target-dir target-night → rc=0, "Finished" lu dans la sortie.
+2) copy target-night\debug\my-jarvis.exe Jarvis-Nuit-v5.exe (+ Bureau) → certutil -hashfile → SHA256 rapporté.
 3) findstr des noms des nouvelles commandes dans le binaire → STRINGS_OK.
 Jamais : écraser l'exe en cours d'exécution, ni annoncer "buildé" sur la foi d'un tail tronqué.</output>
 </example>

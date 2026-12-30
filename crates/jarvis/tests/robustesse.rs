@@ -1,7 +1,7 @@
 //! Le banc d'épreuve de la robustesse : chaque test casse quelque chose exprès et vérifie que
 //! l'application s'en remet. Ce sont des tests de comportement, pas de forme.
 
-use proxtrace_jarvis_lib::store::Store;
+use my_jarvis_lib::store::Store;
 use std::path::PathBuf;
 
 fn scratch(name: &str) -> PathBuf {
@@ -36,14 +36,14 @@ fn a_healthy_database_is_never_touched() {
     let first = Store::open(&path).expect("open");
     {
         let conn = first.lock();
-        proxtrace_jarvis_lib::store::kv_set(&conn, "marqueur", "garde-moi").unwrap();
+        my_jarvis_lib::store::kv_set(&conn, "marqueur", "garde-moi").unwrap();
     }
     drop(first);
 
     let again = Store::open(&path).expect("reopen");
     let kept = {
         let conn = again.lock();
-        proxtrace_jarvis_lib::store::kv_get(&conn, "marqueur")
+        my_jarvis_lib::store::kv_get(&conn, "marqueur")
     };
     assert_eq!(kept.as_deref(), Some("garde-moi"), "the data must survive a reopen");
     let _ = std::fs::remove_dir_all(&dir);
@@ -51,7 +51,7 @@ fn a_healthy_database_is_never_touched() {
 
 #[test]
 fn settings_survive_a_write_that_is_interrupted_before_it_lands() {
-    use proxtrace_jarvis_lib::robust;
+    use my_jarvis_lib::robust;
 
     let dir = scratch("interrupt");
     let target = dir.join("state.json");

@@ -29,7 +29,7 @@ use std::sync::Mutex;
 /// What the file at the top of every YAML this program writes says about itself. It survives a round trip (a comment
 /// is not data) and it is the only place the file explains that editing it by hand is expected rather than tolerated.
 pub const SAYS: &str = "\
-# proxtrace. this file is meant to be read and edited by hand.
+# my-jarvis. this file is meant to be read and edited by hand.
 # it is rewritten whole when the window saves; comments are lost then, and nothing else is.
 ";
 
@@ -119,7 +119,7 @@ mod tests {
     use super::*;
 
     fn a_dir(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("proxtrace-config-{}-{}", tag, std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-config-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -132,7 +132,7 @@ mod tests {
         let path = dir.join("settings.yaml");
         write(&path, &value).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
-        assert!(text.starts_with("# proxtrace."), "the file does not say what it is:\n{}", text);
+        assert!(text.starts_with("# my-jarvis."), "the file does not say what it is:\n{}", text);
         assert!(text.contains("sound: true"), "the value was not written as yaml:\n{}", text);
         let back = read(&path, &dir.join("settings.json")).unwrap().unwrap();
         assert_eq!(back, value, "a yaml file did not come back as the same value");

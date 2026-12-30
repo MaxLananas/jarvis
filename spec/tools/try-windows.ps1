@@ -1,7 +1,7 @@
 <# Local, visible preflight and opt-in setup. No service, scheduled task or automatic access grant. #>
 [CmdletBinding()]
 param(
-    [string]$Workspace = (Join-Path $env:USERPROFILE 'ProxtraceWork'),
+    [string]$Workspace = (Join-Path $env:USERPROFILE 'My JarvisWork'),
     [switch]$Build,
     [switch]$InstallBrowser,
     [switch]$Run
@@ -15,12 +15,12 @@ function Checked([string]$Program, [string[]]$Arguments) {
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identity)
 $elevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-Write-Host "Proxtrace preflight | elevated token: $elevated"
+Write-Host "My Jarvis preflight | elevated token: $elevated"
 if ($elevated) { throw 'Use a normal, non-administrator PowerShell. PC endpoints deliberately refuse an elevated server.' }
 Push-Location $root
 try {
     Write-Host 'Emergency stop: Ctrl-X. PC revoke: Ctrl-R. No access enabled by this script.'
-    if ($Build) { Checked 'cargo' @('build', '-p', 'proxtrace-app', '--locked') }
+    if ($Build) { Checked 'cargo' @('build', '-p', 'my-jarvis-cli', '--locked') }
     if ($InstallBrowser) {
         Push-Location (Join-Path $root 'integrations\browser')
         try {
@@ -30,7 +30,7 @@ try {
     }
     Write-Host 'Setup: /setup | Session dashboard: /dashboard | Evidence summary: /recap'
     if ($Run) {
-        $exe = Join-Path $root 'target\debug\proxtrace.exe'
+        $exe = Join-Path $root 'target\debug\my-jarvis-cli.exe'
         if (-not (Test-Path $exe)) { throw 'Executable missing. Retry with -Build, or read VISION.md.' }
         if (-not (Test-Path $Workspace -PathType Container)) { throw 'Create the chosen shared folder yourself, then retry -Workspace PATH.' }
         Checked $exe @('--workspace', $Workspace)

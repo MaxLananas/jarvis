@@ -1,6 +1,6 @@
 //! Where a request stops and waits for a person.
 //!
-//! A tool in [`Mode::Ask`](proxtrace_core::perm::Mode::Ask) is not refused and it is not run: it is *held*. This module
+//! A tool in [`Mode::Ask`](my_jarvis_core::perm::Mode::Ask) is not refused and it is not run: it is *held*. This module
 //! is the holding place. The wire thread raises an ask and blocks; the window (or a terminal, in the printed mode)
 //! reads it with [`AskDesk::open`] and answers with [`AskDesk::answer`]. Nothing else can answer, and there is no path
 //! where an unanswered ask becomes a yes.

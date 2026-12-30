@@ -1307,7 +1307,7 @@ impl Verifier for RealVerifier {
                     log: "rejected: proposed change touches a protected file or secret path".into(),
                 });
             }
-            match st.setting("proxtrace.repo") {
+            match st.repo_setting() {
                 Some(repo) => {
                     // Verifier Lab (default on): apply the proposed patch in an isolated
                     // worktree and run the real proof ladder. `verifier_lab=off` falls
@@ -1345,16 +1345,16 @@ impl Verifier for RealVerifier {
                                 let vcvars = "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat";
                                 if std::path::Path::new(vcvars).exists() {
                                     let mut c = std::process::Command::new("cmd");
-                                    c.args(["/c", &format!("call \"{vcvars}\" >nul 2>&1 && cargo check -p proxtrace-jarvis")]);
+                                    c.args(["/c", &format!("call \"{vcvars}\" >nul 2>&1 && cargo check -p my-jarvis")]);
                                     c
                                 } else {
                                     let mut c = std::process::Command::new("cargo");
-                                    c.args(["check", "-p", "proxtrace-jarvis"]);
+                                    c.args(["check", "-p", "my-jarvis"]);
                                     c
                                 }
                             } else {
                                 let mut c = std::process::Command::new("cargo");
-                                c.args(["check", "-p", "proxtrace-jarvis"]);
+                                c.args(["check", "-p", "my-jarvis"]);
                                 c
                             };
                             let status = cmd

@@ -382,18 +382,18 @@ pub fn default_steps(_repo: &Path, patch: Option<&str>, full: bool) -> Vec<StepS
     // cannot prove lib.rs/main.rs changes safe for untouched modules.
     let core = patch.map(crate::forge::patch_touches_core).unwrap_or(false);
     if full || core {
-        steps.push(cargo_step("cargo check", &["check", "-p", "proxtrace-jarvis"], 900));
+        steps.push(cargo_step("cargo check", &["check", "-p", "my-jarvis"], 900));
         steps.push(cargo_step(
             "cargo test --lib",
-            &["test", "-p", "proxtrace-jarvis", "--lib"],
+            &["test", "-p", "my-jarvis", "--lib"],
             900,
         ));
     } else if !filters.is_empty() {
-        let mut args: Vec<&str> = vec!["test", "-p", "proxtrace-jarvis", "--lib", "--"];
+        let mut args: Vec<&str> = vec!["test", "-p", "my-jarvis", "--lib", "--"];
         args.extend(filters.iter().map(|f| f.as_str()));
         steps.push(cargo_step("cargo test (predictive)", &args, 900));
     } else {
-        steps.push(cargo_step("cargo check", &["check", "-p", "proxtrace-jarvis"], 900));
+        steps.push(cargo_step("cargo check", &["check", "-p", "my-jarvis"], 900));
     }
     let touches_frontend = patch.map(|p| p.contains("desktop/")).unwrap_or(false);
     if touches_frontend {
@@ -427,8 +427,8 @@ pub async fn verifier_run(
     full: Option<bool>,
 ) -> Result<Value, String> {
     let repo = state
-        .setting("proxtrace.repo")
-        .ok_or_else(|| "repo non configuré (setting proxtrace.repo)".to_string())?;
+        .repo_setting()
+        .ok_or_else(|| "repo non configuré (setting my-jarvis.repo)".to_string())?;
     let job_id = crate::store::new_id("vrfy");
     let steps = default_steps(Path::new(&repo), Some(&patch), full.unwrap_or(false));
     let verdict = run_pipeline(

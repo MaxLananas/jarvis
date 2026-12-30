@@ -8,10 +8,10 @@
 //! a process is involved.
 
 use crate::runner::ToolRunner;
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::tool::Manifest;
-use proxtrace_platform::limits::JobLimits;
-use proxtrace_server::tools::ToolHost;
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::tool::Manifest;
+use my_jarvis_platform::limits::JobLimits;
+use my_jarvis_server::tools::ToolHost;
 use serde_json::{Map, Value};
 use std::path::Path;
 

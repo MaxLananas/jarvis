@@ -17,10 +17,10 @@
 //! {"id":"2","command":"file","args":{"path":"big.log","offset":65536,"max_bytes":65536}}
 //! ```
 
-use proxtrace_core::errors::ToolError;
-use proxtrace_core::tool::Manifest;
-use proxtrace_tools::place::{number, optional_text, text, Place};
-use proxtrace_tools::protocol::{serve, Tool};
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_core::tool::Manifest;
+use my_jarvis_tools::place::{number, optional_text, text, Place};
+use my_jarvis_tools::protocol::{serve, Tool};
 use serde_json::{json, Map, Value};
 use std::io::BufReader;
 
@@ -87,15 +87,15 @@ impl Pull {
         let content = if as_text {
             String::from_utf8_lossy(page).to_string()
         } else {
-            proxtrace_core::auth::b64_encode(page)
+            my_jarvis_core::auth::b64_encode(page)
         };
         Ok(json!({
             "path": path.to_string_lossy(),
             "total_bytes": total,
             "offset": from,
             "bytes": page.len(),
-            "blake3": proxtrace_tools::place::proxtrace_tunnel_hash(&bytes[from..to]),
-            "blake3_whole": proxtrace_tools::place::proxtrace_tunnel_hash(&bytes),
+            "blake3": my_jarvis_tools::place::my_jarvis_tunnel_hash(&bytes[from..to]),
+            "blake3_whole": my_jarvis_tools::place::my_jarvis_tunnel_hash(&bytes),
             "encoding": if as_text { "text" } else { "base64" },
             "content": content,
             "next_offset": if to < bytes.len() { Value::from(to) } else { Value::Null },
@@ -113,7 +113,7 @@ impl Pull {
             "path": path.to_string_lossy(),
             "total_bytes": bytes.len(),
             "looks_like": if std::str::from_utf8(&bytes).is_ok() { "text" } else { "binary" },
-            "blake3": proxtrace_tools::place::proxtrace_tunnel_hash(&bytes),
+            "blake3": my_jarvis_tools::place::my_jarvis_tunnel_hash(&bytes),
             "pages": (bytes.len() as u64 + 65535) / 65536,
         }))
     }
@@ -161,10 +161,10 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proxtrace_core::tool::Access;
+    use my_jarvis_core::tool::Access;
 
     fn workspace(tag: &str) -> (Pull, std::path::PathBuf) {
-        let base = std::env::temp_dir().join(format!("proxtrace-pull-{}-{}", tag, std::process::id()));
+        let base = std::env::temp_dir().join(format!("my-jarvis-pull-{}-{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         (Pull { place: Place::new("pull", &base.to_string_lossy()).unwrap() }, base)
@@ -208,7 +208,7 @@ mod tests {
         std::fs::write(dir.join("blob.bin"), &bytes).unwrap();
         let said = pull.call("file", &args(&[("path", json!("blob.bin"))])).unwrap();
         assert_eq!(said["encoding"], "base64");
-        let decoded = proxtrace_core::auth::b64_decode(said["content"].as_str().unwrap()).unwrap();
+        let decoded = my_jarvis_core::auth::b64_decode(said["content"].as_str().unwrap()).unwrap();
         assert_eq!(decoded, bytes);
     }
 

@@ -21,7 +21,7 @@ use std::process::Command;
 const DEV_SEED: [u8; 32] = [0x50; 32];
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("proxtrace-edge-{}-{}", name, std::process::id()));
+    let dir = std::env::temp_dir().join(format!("my-jarvis-edge-{}-{}", name, std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -44,7 +44,7 @@ impl Outcome {
 }
 
 fn run(app_dir: &Path, args: &[&str]) -> Outcome {
-    run_program(Path::new(env!("CARGO_BIN_EXE_proxtrace")), app_dir, args)
+    run_program(Path::new(env!("CARGO_BIN_EXE_my-jarvis-cli")), app_dir, args)
 }
 
 /// The same, with the program given rather than assumed. Uninstalling deletes the program it is running from, so the
@@ -55,7 +55,7 @@ fn run_program(program: &Path, app_dir: &Path, args: &[&str]) -> Outcome {
     // The error is `ExecutableFileBusy` and it goes away on the next attempt, so it is retried rather than explained.
     let mut attempt = 0;
     let output = loop {
-        match Command::new(program).env("PROXTRACE_APP_DIR", app_dir).args(args).output() {
+        match Command::new(program).env("MY_JARVIS_APP_DIR", app_dir).args(args).output() {
             Ok(output) => break output,
             Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && attempt < 40 => {
                 attempt += 1;
@@ -72,18 +72,18 @@ fn run_program(program: &Path, app_dir: &Path, args: &[&str]) -> Outcome {
 }
 
 fn blake3_of(bytes: &[u8]) -> String {
-    proxtrace_tunnel::verify::hash(bytes)
+    my_jarvis_tunnel::verify::hash(bytes)
 }
 
 fn pinned(version: &str, bytes: &[u8], seed: [u8; 32]) -> serde_json::Value {
     let signing = SigningKey::from_bytes(&seed);
     let digest = blake3_of(bytes);
-    let signature = signing.sign(proxtrace_tunnel::verify::statement(version, &digest).as_bytes());
+    let signature = signing.sign(my_jarvis_tunnel::verify::statement(version, &digest).as_bytes());
     serde_json::json!({
         "schema": 1,
         "version": version,
         "blake3": digest,
-        "signature": proxtrace_core::auth::b64_encode(&signature.to_bytes()),
+        "signature": my_jarvis_core::auth::b64_encode(&signature.to_bytes()),
     })
 }
 
@@ -93,12 +93,12 @@ fn pinned(version: &str, bytes: &[u8], seed: [u8; 32]) -> serde_json::Value {
 fn signed_update(version: &str, bytes: &[u8], seed: [u8; 32]) -> serde_json::Value {
     let signing = SigningKey::from_bytes(&seed);
     let digest = blake3_of(bytes);
-    let signature = signing.sign(proxtrace_tunnel::verify::update_statement(version, &digest).as_bytes());
+    let signature = signing.sign(my_jarvis_tunnel::verify::update_statement(version, &digest).as_bytes());
     serde_json::json!({
         "schema": 1,
         "version": version,
         "blake3": digest,
-        "signature": proxtrace_core::auth::b64_encode(&signature.to_bytes()),
+        "signature": my_jarvis_core::auth::b64_encode(&signature.to_bytes()),
     })
 }
 
@@ -160,7 +160,7 @@ fn a_file_that_matches_its_pin_is_installed() {
     assert_eq!(lines.len(), 2, "{}", ledger);
     assert!(ledger.contains("helper.install.asked"), "{}", ledger);
     assert!(ledger.contains("helper.install.done"), "{}", ledger);
-    assert!(proxtrace_core::audit::verify(&lines).is_ok(), "the record of the install does not verify:\n{}", ledger);
+    assert!(my_jarvis_core::audit::verify(&lines).is_ok(), "the record of the install does not verify:\n{}", ledger);
 }
 
 #[test]
@@ -284,7 +284,7 @@ fn a_newer_update_is_checked_and_not_applied_when_asked_only_to_check() {
     assert!(outcome.said("checked only"), "{}", outcome.everything());
     assert!(outcome.said("starts faster"), "{}", outcome.everything());
     // The check did not touch the program that ran it.
-    assert!(!Path::new(env!("CARGO_BIN_EXE_proxtrace")).with_extension("old").exists());
+    assert!(!Path::new(env!("CARGO_BIN_EXE_my-jarvis-cli")).with_extension("old").exists());
 }
 
 #[test]
@@ -315,7 +315,7 @@ fn an_update_that_answers_no_ends_there() {
     let outcome = run(&app, &["update", "--from", path.to_str().unwrap()]);
     assert_eq!(outcome.code, 0, "{}", outcome.everything());
     assert!(outcome.said("left alone"), "{}", outcome.everything());
-    assert!(!Path::new(env!("CARGO_BIN_EXE_proxtrace")).with_extension("old").exists());
+    assert!(!Path::new(env!("CARGO_BIN_EXE_my-jarvis-cli")).with_extension("old").exists());
 }
 
 /// The http client, over a socket that is really there. Nothing leaves the machine: the address is loopback and the
@@ -401,8 +401,8 @@ fn an_installed_helper_is_used_without_being_named_and_the_note_follows_the_addr
 
     let workspace = app.join("ws");
     std::fs::create_dir_all(&workspace).unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_proxtrace"))
-        .env("PROXTRACE_APP_DIR", &app)
+    let mut child = Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"))
+        .env("MY_JARVIS_APP_DIR", &app)
         .args(["serve", "--workspace", workspace.to_str().unwrap(), "--port", "0"])
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -444,8 +444,8 @@ fn with_no_tunnel_the_note_says_the_address_is_local() {
     let app = scratch("localnote");
     let workspace = app.join("ws");
     std::fs::create_dir_all(&workspace).unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_proxtrace"))
-        .env("PROXTRACE_APP_DIR", &app)
+    let mut child = Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"))
+        .env("MY_JARVIS_APP_DIR", &app)
         .args(["serve", "--workspace", workspace.to_str().unwrap(), "--port", "0"])
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -490,7 +490,7 @@ fn a_command_the_app_does_not_know_is_said_plainly() {
     let app = scratch("unknown");
     let outcome = run(&app, &["helper", "install"]);
     assert_eq!(outcome.code, 1, "{}", outcome.everything());
-    assert!(outcome.said("proxtrace helper does not know install"), "{}", outcome.everything());
+    assert!(outcome.said("my-jarvis helper does not know install"), "{}", outcome.everything());
 }
 
 #[test]
@@ -543,7 +543,7 @@ fn an_install_with_no_pin_fetches_puts_the_file_in_place_and_says_what_the_hash_
     let ledger = std::fs::read_to_string(app.join("audit/installs.jsonl")).unwrap();
     let lines: Vec<String> = ledger.lines().map(|line| line.to_string()).collect();
     assert_eq!(lines.len(), 2, "{}", ledger);
-    assert!(proxtrace_core::audit::verify(&lines).is_ok(), "{}", ledger);
+    assert!(my_jarvis_core::audit::verify(&lines).is_ok(), "{}", ledger);
 }
 
 /// Start `serve`, read the lines up to the point a person would have to do something, and stop it. The printed mode
@@ -551,9 +551,9 @@ fn an_install_with_no_pin_fetches_puts_the_file_in_place_and_says_what_the_hash_
 fn serve_until(app_dir: &Path, workspace: &Path, extra: &[&str], path_env: Option<&Path>) -> String {
     use std::io::{BufRead, BufReader};
 
-    let mut command = Command::new(env!("CARGO_BIN_EXE_proxtrace"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"));
     command
-        .env("PROXTRACE_APP_DIR", app_dir)
+        .env("MY_JARVIS_APP_DIR", app_dir)
         .arg("serve")
         .arg("--workspace")
         .arg(workspace)
@@ -641,7 +641,7 @@ fn with_nobody_to_answer_the_app_says_what_to_run_and_fetches_nothing() {
     // line that comes back is the instruction rather than a question nobody can answer.
     let text = serve_until(&app, &ws, &[], Some(&empty));
     assert!(text.contains("tunnel: none"), "{}", text);
-    assert!(text.contains("proxtrace helper add"), "{}", text);
+    assert!(text.contains("my-jarvis helper add"), "{}", text);
     assert!(!text.contains("y or n"), "a question was asked with nobody to answer:\n{}", text);
     assert!(!app.join("helper").exists(), "something was downloaded without a yes");
 }
@@ -669,7 +669,7 @@ fn a_report_is_written_where_it_was_asked_for_and_leaves_nothing_personal_in_it(
     );
     assert_eq!(outcome.code, 0, "{}", outcome.everything());
     assert!(outcome.said("nothing has been sent"), "{}", outcome.everything());
-    assert!(outcome.said("https://github.com/goldggs/Proxtrace/issues/new"), "{}", outcome.everything());
+    assert!(outcome.said("https://github.com/MaxLananas/jarvis/issues/new"), "{}", outcome.everything());
 
     let text = std::fs::read_to_string(&out).unwrap();
     assert!(text.contains("the window came up garbled"), "the person's own words belong in it:\n{}", text);
@@ -697,8 +697,8 @@ fn uninstalling_without_an_answer_leaves_everything_alone() {
     std::fs::write(app.join("settings.json"), b"{}").unwrap();
     std::fs::write(app.join("audit/0123456789abcdef/session.jsonl"), b"a\n").unwrap();
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_proxtrace"))
-        .env("PROXTRACE_APP_DIR", &app)
+    let mut child = Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"))
+        .env("MY_JARVIS_APP_DIR", &app)
         .arg("uninstall")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -723,14 +723,14 @@ fn uninstalling_without_an_answer_leaves_everything_alone() {
 #[test]
 fn uninstalling_deletes_the_apps_own_folder_and_never_a_workspace() {
     let app = scratch("uninstallyes");
-    let exe = app.join(if cfg!(windows) { "proxtrace.exe" } else { "proxtrace" });
-    copy_program(env!("CARGO_BIN_EXE_proxtrace"), &exe);
+    let exe = app.join(if cfg!(windows) { "my-jarvis-cli.exe" } else { "my-jarvis" });
+    copy_program(env!("CARGO_BIN_EXE_my-jarvis-cli"), &exe);
     std::fs::create_dir_all(app.join("audit/0123456789abcdef")).unwrap();
     std::fs::write(app.join("settings.json"), br#"{"privacy":"open"}"#).unwrap();
     std::fs::write(app.join("audit/0123456789abcdef/session.jsonl"), b"one\n").unwrap();
 
     // Two folders that belong to the person, one of which the app has a policy for.
-    let workspace = std::env::temp_dir().join(format!("proxtrace-keep-{}", std::process::id()));
+    let workspace = std::env::temp_dir().join(format!("my-jarvis-keep-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&workspace);
     std::fs::create_dir_all(workspace.join("src")).unwrap();
     std::fs::write(workspace.join("src/main.rs"), b"fn main() {}\n").unwrap();
@@ -774,10 +774,10 @@ fn with_no_arguments_and_no_terminal_it_says_what_it_needs_and_leaves() {
     let app = scratch("noargs");
     let outcome = run(&app, &[]);
     assert_eq!(outcome.code, 0, "{}", outcome.everything());
-    assert!(outcome.said("proxtrace --workspace DIR"), "{}", outcome.everything());
+    assert!(outcome.said("my-jarvis --workspace DIR"), "{}", outcome.everything());
     assert!(outcome.said("with a terminal it shows a window"), "{}", outcome.everything());
     // The usage is still all there, because that is the answer to "what can this do".
-    assert!(outcome.said("proxtrace uninstall"), "{}", outcome.everything());
+    assert!(outcome.said("my-jarvis uninstall"), "{}", outcome.everything());
 }
 
 /// And with a terminal attached, which is what a double-click is, there is a window: the folders this machine has
@@ -804,9 +804,9 @@ fn with_no_arguments_and_a_terminal_the_window_offers_the_folders_it_knows() {
 
     let output = Command::new("script")
         .arg("-qec")
-        .arg(env!("CARGO_BIN_EXE_proxtrace"))
+        .arg(env!("CARGO_BIN_EXE_my-jarvis-cli"))
         .arg("/dev/null")
-        .env("PROXTRACE_APP_DIR", &app)
+        .env("MY_JARVIS_APP_DIR", &app)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -860,7 +860,7 @@ fn a_tool_whose_bytes_changed_is_no_longer_approved() {
         "approved": [{
             "name": "a-program",
             "path": program.display().to_string(),
-            "blake3": proxtrace_tunnel::verify::hash(b"version one"),
+            "blake3": my_jarvis_tunnel::verify::hash(b"version one"),
             "at_ms": 1,
         }],
     });
@@ -971,7 +971,7 @@ fn a_policy_file_that_asks_for_lending_is_loaded_without_it_and_the_reason_is_pr
     assert!(!again.said("lending was removed"), "{}", again.everything());
 }
 
-/// The fingerprint of the development key this build carries, as `proxtrace key` prints it.
+/// The fingerprint of the development key this build carries, as `my-jarvis key` prints it.
 const DEV_FINGERPRINT: &str = "3EF0 8959";
 
 #[test]
@@ -1056,7 +1056,7 @@ fn an_old_json_settings_file_is_converted_rather_than_refused_or_lost() {
     assert!(!app.join("settings.json").exists(), "the old file is still under the name that looks live");
     assert!(kept.exists(), "the old file was thrown away rather than kept");
     let text = std::fs::read_to_string(&yaml).unwrap();
-    assert!(text.starts_with("# proxtrace."), "the new file does not say what it is:\n{}", text);
+    assert!(text.starts_with("# my-jarvis."), "the new file does not say what it is:\n{}", text);
     assert!(text.contains("privacy: full"), "{}", text);
     // And it says so, once, in the place a person reads.
     assert!(first.said("settings.json was read and written as settings.yaml"), "{}", first.everything());

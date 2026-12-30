@@ -21,7 +21,7 @@ fn client() -> std::path::PathBuf {
         .and_then(|crates| crates.parent())
         .expect("the test crate is inside the repository")
         .join("clients")
-        .join("proxtrace_agent.py")
+        .join("my_jarvis_agent.py")
 }
 
 /// python3 that can import blake3, or the reason there is none.
@@ -45,8 +45,8 @@ struct Running {
 
 impl Running {
     fn start(app_dir: &std::path::Path, workspace: &std::path::Path) -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_proxtrace"))
-            .env("PROXTRACE_APP_DIR", app_dir)
+        let mut child = Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"))
+            .env("MY_JARVIS_APP_DIR", app_dir)
             .arg("serve")
             .arg("--workspace")
             .arg(workspace)
@@ -108,7 +108,7 @@ fn the_shipped_client_pairs_with_the_real_app_and_reads_a_file() {
             return;
         }
     };
-    let base = std::env::temp_dir().join(format!("proxtrace-client-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-client-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(base.join("app")).unwrap();
     std::fs::create_dir_all(base.join("ws")).unwrap();

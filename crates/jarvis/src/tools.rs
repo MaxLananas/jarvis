@@ -877,7 +877,7 @@ pub async fn execute(state: &Arc<AppState>, name: &str, args: &Value) -> Result<
                 .get("contains")
                 .and_then(Value::as_str)
                 .map(|s| s.to_lowercase());
-            let mut rows: Vec<Value> = proxtrace_platform::inspect::processes()
+            let mut rows: Vec<Value> = my_jarvis_platform::inspect::processes()
                 .into_iter()
                 .filter(|row| {
                     needle
@@ -935,7 +935,7 @@ pub async fn execute(state: &Arc<AppState>, name: &str, args: &Value) -> Result<
         }
         "windows_list" => {
             let report =
-                proxtrace_platform::desktop::perform(&proxtrace_platform::desktop::Action::Windows)
+                my_jarvis_platform::desktop::perform(&my_jarvis_platform::desktop::Action::Windows)
                     .map_err(|e| format!("cannot enumerate windows: {e}"))?;
             let windows: Vec<Value> = report
                 .windows
@@ -946,7 +946,7 @@ pub async fn execute(state: &Arc<AppState>, name: &str, args: &Value) -> Result<
         }
         "screenshot" => {
             let report =
-                proxtrace_platform::desktop::perform(&proxtrace_platform::desktop::Action::Capture)
+                my_jarvis_platform::desktop::perform(&my_jarvis_platform::desktop::Action::Capture)
                     .map_err(|e| format!("cannot capture the screen: {e}"))?;
             let capture = report
                 .capture
@@ -982,7 +982,7 @@ pub async fn execute(state: &Arc<AppState>, name: &str, args: &Value) -> Result<
             Ok(out)
         }
         "desktop_action" => {
-            use proxtrace_platform::desktop::Action;
+            use my_jarvis_platform::desktop::Action;
             let explain = args.get("explain").and_then(Value::as_str).unwrap_or("");
             if explain.trim().is_empty() {
                 return Err("explain is required before a desktop action is shown to the owner".into());
@@ -1030,7 +1030,7 @@ pub async fn execute(state: &Arc<AppState>, name: &str, args: &Value) -> Result<
                 ),
                 other => return Err(format!("unknown desktop action: {other}")),
             };
-            proxtrace_platform::desktop::perform(&action)
+            my_jarvis_platform::desktop::perform(&action)
                 .map_err(|e| format!("desktop action failed: {e}"))?;
             let conn = state.store.lock();
             log_activity(
@@ -1050,7 +1050,7 @@ pub async fn execute(state: &Arc<AppState>, name: &str, args: &Value) -> Result<
             if text.len() > 64 * 1024 {
                 return Err("clipboard text is too large".into());
             }
-            let ok = proxtrace_platform::clipboard::set_text(text);
+            let ok = my_jarvis_platform::clipboard::set_text(text);
             Ok(json!({"copied": ok, "bytes": text.len()}))
         }
         "process_run" => {
@@ -1479,19 +1479,19 @@ mod tests {
             let state = state.clone();
             async move { (name, execute(&state, name, &args).await) }
         };
-        let (_, r) = exec("fs_write", json!({"path": "probe/hello.txt", "text": "bonjour proxtrace"})).await;
+        let (_, r) = exec("fs_write", json!({"path": "probe/hello.txt", "text": "bonjour my-jarvis"})).await;
         eprintln!("TOOL fs_write | {:?}", r);
         let (_, r) = exec("fs_read", json!({"path": "probe/hello.txt"})).await;
         eprintln!("TOOL fs_read | {:?}", r);
         let (_, r) = exec("fs_list", json!({"path": "probe"})).await;
         eprintln!("TOOL fs_list | {:?}", r);
-        let (_, r) = exec("fs_search", json!({"needle": "proxtrace", "path": "."})).await;
+        let (_, r) = exec("fs_search", json!({"needle": "my-jarvis", "path": "."})).await;
         eprintln!("TOOL fs_search | {:?}", r);
         let (_, r) = exec("fs_delete", json!({"path": "probe/hello.txt"})).await;
         eprintln!("TOOL fs_delete | {:?}", r);
         let (_, r) = exec("fs_read", json!({"path": "probe/hello.txt"})).await;
         eprintln!("TOOL fs_read_after_delete | {:?}", r);
-        let (_, r) = exec("clipboard_write", json!({"text": "proxtrace-clip-probe"})).await;
+        let (_, r) = exec("clipboard_write", json!({"text": "my-jarvis-clip-probe"})).await;
         eprintln!("TOOL clipboard_write | {:?}", r);
         let (_, r) = exec("system_info", json!({})).await;
         eprintln!("TOOL system_info | {:?}", r);

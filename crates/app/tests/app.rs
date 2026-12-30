@@ -4,7 +4,7 @@
 //! and talks to it over a socket. The code the human would read out is taken from the app's own output, which is
 //! the only place it exists.
 
-use proxtrace_core::auth::{b64_encode, AgentKey, SignedRequest};
+use my_jarvis_core::auth::{b64_encode, AgentKey, SignedRequest};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver};
@@ -20,9 +20,9 @@ struct Running {
 
 impl Running {
     fn start(app_dir: &std::path::Path, workspace: &std::path::Path, helper: Option<&std::path::Path>) -> Self {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_proxtrace"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"));
         command
-            .env("PROXTRACE_APP_DIR", app_dir)
+            .env("MY_JARVIS_APP_DIR", app_dir)
             .arg("serve")
             .arg("--workspace")
             .arg(workspace)
@@ -127,7 +127,7 @@ fn session_record(app: &std::path::Path) -> String {
 }
 
 fn setup(tag: &str) -> (std::path::PathBuf, std::path::PathBuf) {
-    let base = std::env::temp_dir().join(format!("proxtrace-app-{}-{}", tag, std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-cli-{}-{}", tag, std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let app = base.join("app");
     let workspace = base.join("ws");
@@ -138,7 +138,7 @@ fn setup(tag: &str) -> (std::path::PathBuf, std::path::PathBuf) {
 }
 
 fn request(key: &AgentKey, method: &str, target: &str, body: &[u8], session: &str, nonce: &str) -> Vec<u8> {
-    let mut signed = SignedRequest::new(method, target, body, proxtrace_server::now_ms(), nonce, session);
+    let mut signed = SignedRequest::new(method, target, body, my_jarvis_server::now_ms(), nonce, session);
     key.sign(&mut signed);
     let mut raw = format!(
         "{} {} HTTP/1.1\r\nx-px-proto: px1\r\nx-px-agent: {}\r\nx-px-ts: {}\r\nx-px-nonce: {}\r\nx-px-sig: {}\r\nx-px-session: {}\r\ncontent-length: {}\r\n\r\n",
@@ -194,7 +194,7 @@ fn nothing_is_answered_until_a_human_hands_over_the_code() {
     let begin = b"{\"name\":\"laptop\"}".to_vec();
     let (status, reply) = ask(
         &address,
-        &request(&agent, "POST", "/px1/pair/begin", &begin, proxtrace_server::PAIR_SESSION, "n2"),
+        &request(&agent, "POST", "/px1/pair/begin", &begin, my_jarvis_server::PAIR_SESSION, "n2"),
     );
     assert_eq!(status, 200, "{}", reply);
     assert!(!reply.contains("the code is"), "the code went out over the wire: {}", reply);
@@ -208,14 +208,14 @@ fn nothing_is_answered_until_a_human_hands_over_the_code() {
     let stolen = format!("{{\"code\":\"{}\"}}", code).into_bytes();
     let (status, _) = ask(
         &address,
-        &request(&thief, "POST", "/px1/pair/prove", &stolen, proxtrace_server::PAIR_SESSION, "n3"),
+        &request(&thief, "POST", "/px1/pair/prove", &stolen, my_jarvis_server::PAIR_SESSION, "n3"),
     );
     assert_eq!(status, 401, "a stranger redeemed the code");
 
     // The agent it was meant for can.
     let (status, reply) = ask(
         &address,
-        &request(&agent, "POST", "/px1/pair/prove", &stolen, proxtrace_server::PAIR_SESSION, "n4"),
+        &request(&agent, "POST", "/px1/pair/prove", &stolen, my_jarvis_server::PAIR_SESSION, "n4"),
     );
     assert_eq!(status, 200, "{}", reply);
     // The admission carries the session id, because every request from here on is signed with it and there is no
@@ -264,7 +264,7 @@ fn nothing_is_answered_until_a_human_hands_over_the_code() {
 /// this is the test that keeps it fixed.
 #[test]
 fn one_folders_admission_is_not_anothers() {
-    let base = std::env::temp_dir().join(format!("proxtrace-app-separate-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-cli-separate-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let app = base.join("app");
     let first = base.join("one");
@@ -283,14 +283,14 @@ fn one_folders_admission_is_not_anothers() {
         let begin = b"{\"name\":\"laptop\"}".to_vec();
         let (status, reply) = ask(
             &address,
-            &request(&agent, "POST", "/px1/pair/begin", &begin, proxtrace_server::PAIR_SESSION, "n1"),
+            &request(&agent, "POST", "/px1/pair/begin", &begin, my_jarvis_server::PAIR_SESSION, "n1"),
         );
         assert_eq!(status, 200, "{}", reply);
         let code = running.code_on_screen();
         let prove = format!("{{\"code\":\"{}\"}}", code).into_bytes();
         let (status, reply) = ask(
             &address,
-            &request(&agent, "POST", "/px1/pair/prove", &prove, proxtrace_server::PAIR_SESSION, "n2"),
+            &request(&agent, "POST", "/px1/pair/prove", &prove, my_jarvis_server::PAIR_SESSION, "n2"),
         );
         assert_eq!(status, 200, "{}", reply);
         let (status, _) = ask(&address, &request(&agent, "GET", "/px1/hello", &[], &session, "n3"));
@@ -340,13 +340,13 @@ fn a_wrong_code_leaves_the_app_closed() {
     let agent = AgentKey::from_seed(&[9u8; 32]);
 
     let begin = b"{\"name\":\"laptop\"}".to_vec();
-    ask(&address, &request(&agent, "POST", "/px1/pair/begin", &begin, proxtrace_server::PAIR_SESSION, "n1"));
+    ask(&address, &request(&agent, "POST", "/px1/pair/begin", &begin, my_jarvis_server::PAIR_SESSION, "n1"));
     running.code_on_screen();
 
     let wrong = b"{\"code\":\"ZZZZZZZZZZZZ\"}".to_vec();
     let (status, reply) = ask(
         &address,
-        &request(&agent, "POST", "/px1/pair/prove", &wrong, proxtrace_server::PAIR_SESSION, "n2"),
+        &request(&agent, "POST", "/px1/pair/prove", &wrong, my_jarvis_server::PAIR_SESSION, "n2"),
     );
     assert_eq!(status, 401, "{}", reply);
 
@@ -403,14 +403,14 @@ fn reopening_a_folder_starts_unpaired_even_though_it_was_paired_before() {
         let begin = b"{\"name\":\"laptop\"}".to_vec();
         let (status, reply) = ask(
             &address,
-            &request(&agent, "POST", "/px1/pair/begin", &begin, proxtrace_server::PAIR_SESSION, "n1"),
+            &request(&agent, "POST", "/px1/pair/begin", &begin, my_jarvis_server::PAIR_SESSION, "n1"),
         );
         assert_eq!(status, 200, "{}", reply);
         let code = running.code_on_screen();
         let prove = format!("{{\"code\":\"{}\"}}", code).into_bytes();
         let (status, reply) = ask(
             &address,
-            &request(&agent, "POST", "/px1/pair/prove", &prove, proxtrace_server::PAIR_SESSION, "n2"),
+            &request(&agent, "POST", "/px1/pair/prove", &prove, my_jarvis_server::PAIR_SESSION, "n2"),
         );
         assert_eq!(status, 200, "{}", reply);
         let session = running.expect("session:");

@@ -1,16 +1,16 @@
 //! Tranche A : capabilities signées sur px1 (vue publique, atténuation, révocation, reçu humain).
 
-use proxtrace_core::auth::{b64_encode, AgentKey};
-use proxtrace_core::audit::{Chain, VecSink};
-use proxtrace_core::capabilities::Capability;
-use proxtrace_core::jail::Jail;
-use proxtrace_core::kernel::Kernel;
-use proxtrace_core::perm::ToolPerms;
-use proxtrace_core::policy::{Cap, Policy};
-use proxtrace_core::session::State;
-use proxtrace_server::ask::{Answer, AskDesk};
-use proxtrace_server::pairing::PairingRoom;
-use proxtrace_server::{Server, CAP_HEADER};
+use my_jarvis_core::auth::{b64_encode, AgentKey};
+use my_jarvis_core::audit::{Chain, VecSink};
+use my_jarvis_core::capabilities::Capability;
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::kernel::Kernel;
+use my_jarvis_core::perm::ToolPerms;
+use my_jarvis_core::policy::{Cap, Policy};
+use my_jarvis_core::session::State;
+use my_jarvis_server::ask::{Answer, AskDesk};
+use my_jarvis_server::pairing::PairingRoom;
+use my_jarvis_server::{Server, CAP_HEADER};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 
@@ -18,7 +18,7 @@ const SESSION: &str = "ses_cap_test";
 const NOW: u64 = 1_700_000_000_000;
 
 fn envelope(key: &AgentKey, method: &str, target: &str, body: &[u8], ts: u64, nonce: &str, cap: Option<&str>) -> Vec<u8> {
-    use proxtrace_core::auth::SignedRequest;
+    use my_jarvis_core::auth::SignedRequest;
     let mut req = SignedRequest::new(method, target, body, ts, nonce, SESSION);
     key.sign(&mut req);
     let mut raw = format!(
@@ -52,15 +52,15 @@ fn server(tag: &str) -> (Server, AgentKey, std::path::PathBuf) {
 }
 
 struct NoTools;
-impl proxtrace_server::tools::ToolHost for NoTools {
-    fn list(&self) -> Vec<proxtrace_core::tool::Manifest> { vec![] }
-    fn call(&mut self, _name: &str, _command: &str, _args: &serde_json::Map<String, Value>) -> Result<Value, proxtrace_core::errors::ToolError> {
-        Err(proxtrace_core::errors::ToolError::new("px1.tool.unknown_tool", "no tools"))
+impl my_jarvis_server::tools::ToolHost for NoTools {
+    fn list(&self) -> Vec<my_jarvis_core::tool::Manifest> { vec![] }
+    fn call(&mut self, _name: &str, _command: &str, _args: &serde_json::Map<String, Value>) -> Result<Value, my_jarvis_core::errors::ToolError> {
+        Err(my_jarvis_core::errors::ToolError::new("px1.tool.unknown_tool", "no tools"))
     }
 }
 
 struct TestMachine;
-impl proxtrace_core::kernel::Platform for TestMachine {
+impl my_jarvis_core::kernel::Platform for TestMachine {
     fn canonical(&self, absolute: &str) -> Result<String, String> {
         std::fs::canonicalize(absolute).map(|p| p.to_string_lossy().to_string()).map_err(|e| e.to_string())
     }
@@ -69,7 +69,7 @@ impl proxtrace_core::kernel::Platform for TestMachine {
     fn list(&self, _absolute: &str) -> Result<Vec<String>, String> { Err("unused".into()) }
 }
 
-fn body_of(r: &proxtrace_server::http1::Response) -> Value {
+fn body_of(r: &my_jarvis_server::http1::Response) -> Value {
     serde_json::from_slice(&r.body).unwrap_or(json!({}))
 }
 
@@ -87,7 +87,7 @@ fn self_exposes_public_capability_view_without_any_secret() {
 
 #[test]
 fn approval_mints_a_receipt_and_a_scoped_token_that_enforces_its_scope() {
-    use proxtrace_core::auth::b64_decode;
+    use my_jarvis_core::auth::b64_decode;
     let (mut srv, key, base) = server("approve");
     let req = json!({"tool":"fs.write","path":"notes.txt","cap":"write","ttl_ms":60_000}).to_string();
     let r = srv.handle(&envelope(&key, "POST", "/px1/capabilities/approve", req.as_bytes(), NOW, "c2", None), NOW);

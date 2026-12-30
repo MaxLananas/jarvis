@@ -17,7 +17,7 @@
 //! the old file back by hand, because it is still there.
 
 use crate::install::{explain, Claim};
-use proxtrace_tunnel::verify::verify_update_claim;
+use my_jarvis_tunnel::verify::verify_update_claim;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -92,7 +92,7 @@ pub fn check(manifest: &Manifest, key: [u8; 32], current: &str) -> Result<Decisi
 pub fn key_that_signed(manifest: &Manifest) -> Result<[u8; 32], String> {
     let keys = crate::trust::accepted_keys();
     if keys.is_empty() {
-        return Err("this build carries no key, so a signed manifest cannot be checked. run proxtrace update with no --from to fetch the newest release instead.".to_string());
+        return Err("this build carries no key, so a signed manifest cannot be checked. run my-jarvis update with no --from to fetch the newest release instead.".to_string());
     }
     for key in &keys {
         if verify_update_claim(&manifest.claim.version, &manifest.claim.blake3_hex, &manifest.claim.signature_b64, key)
@@ -146,7 +146,7 @@ pub fn previous_path(current: &Path) -> PathBuf {
 }
 
 fn beside(current: &Path, suffix: &str) -> PathBuf {
-    let name = current.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "proxtrace".to_string());
+    let name = current.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "my-jarvis".to_string());
     let dir = current.parent().map(PathBuf::from).unwrap_or_default();
     dir.join(format!("{}.{}", name, suffix))
 }
@@ -194,8 +194,8 @@ pub fn clean(current: &Path) {
 mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
-    use proxtrace_core::auth::b64_encode;
-    use proxtrace_tunnel::verify::{hash, update_statement};
+    use my_jarvis_core::auth::b64_encode;
+    use my_jarvis_tunnel::verify::{hash, update_statement};
 
     fn manifest_signed_by(seed: u8, version: &str, payload_bytes: &[u8]) -> (Manifest, [u8; 32]) {
         let signing = SigningKey::from_bytes(&[seed; 32]);
@@ -209,7 +209,7 @@ mod tests {
         (
             Manifest {
                 claim,
-                payload: "proxtrace-new".to_string(),
+                payload: "my-jarvis-new".to_string(),
                 notes: "a fixed thing".to_string(),
             },
             signing.verifying_key().to_bytes(),
@@ -217,7 +217,7 @@ mod tests {
     }
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("proxtrace-update-{}-{}", name, std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-update-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -277,7 +277,7 @@ mod tests {
     #[test]
     fn swapping_keeps_the_old_program_until_something_starts() {
         let dir = scratch("swap");
-        let current = dir.join("proxtrace");
+        let current = dir.join("my-jarvis");
         std::fs::write(&current, b"the old program").unwrap();
 
         let previous = swap(&current, b"the new program").unwrap();
@@ -293,7 +293,7 @@ mod tests {
     #[test]
     fn swapping_over_something_missing_says_so_and_changes_nothing() {
         let dir = scratch("noswap");
-        let current = dir.join("proxtrace");
+        let current = dir.join("my-jarvis");
         assert!(swap(&current, b"the new program").is_err());
         assert!(!current.exists());
     }

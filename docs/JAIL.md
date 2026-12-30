@@ -5,7 +5,7 @@ returns a real path inside the workspace, or a refusal.** It is the only way a n
 own operations go through it, and the app checks a tool's path arguments through it before the tool ever sees them.
 
 Source: `crates/core/src/jail.rs` (the lexical half and the refusal table), `crates/platform` (the real half: asking
-Win32 where a file actually landed). Tests: `cargo test -p proxtrace-core jail`.
+Win32 where a file actually landed). Tests: `cargo test -p my-jarvis-core jail`.
 
 ## Two halves, both required
 

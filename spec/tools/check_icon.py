@@ -5,7 +5,7 @@
 with an icon group in its resource section: the resource compiler can be absent, the `.ico` can be unreadable, and the
 build can still succeed with nothing attached. This reads the PE file and says what is in it.
 
-    python3 spec/tools/check_icon.py proxtrace.exe
+    python3 spec/tools/check_icon.py my-jarvis-cli.exe
 
 It prints the whole resource tree, every type by id and size, because the interesting failure is not "no icon" but
 "an icon with the wrong shape": one bitmap instead of a group, a group whose frames are all 256, a group under a name
@@ -119,7 +119,7 @@ def group_frames(data, at, size):
 
 def main():
     if len(sys.argv) != 2:
-        print("usage: check_icon.py <proxtrace.exe>")
+        print("usage: check_icon.py <my-jarvis-cli.exe>")
         return 2
     path = sys.argv[1]
     try:

@@ -168,10 +168,10 @@ fn night_forge_recent_count(conn: &Connection) -> i64 {
 // Repo root & jail
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The browsable repo: `proxtrace.repo` setting when set, else the Jarvis workspace.
+/// The browsable repo: `my-jarvis.repo` setting when set, else the Jarvis workspace.
 /// NOTE: `setting()` locks the store internally — call this BEFORE taking a store guard.
 pub fn repo_root(state: &Arc<AppState>) -> PathBuf {
-    if let Some(p) = state.setting("proxtrace.repo") {
+    if let Some(p) = state.repo_setting() {
         let t = p.trim();
         if !t.is_empty() {
             return PathBuf::from(t);
@@ -1360,7 +1360,7 @@ fn ci_command(state: &Arc<AppState>) -> String {
         .setting("forge.ci_command")
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| {
-            r#"call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 && cargo test -p proxtrace-jarvis --lib"#.to_string()
+            r#"call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 && cargo test -p my-jarvis --lib"#.to_string()
         })
 }
 
@@ -1554,7 +1554,7 @@ pub fn run_local_ci_for(state: &Arc<AppState>, root: &Path, patch: Option<&str>)
     }
     let filter_args = filters.join(" ");
     let cmdline = format!(
-        r#"call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 && cargo test -p proxtrace-jarvis --lib --target-dir target-night -- {filter_args}"#
+        r#"call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 && cargo test -p my-jarvis --lib --target-dir target-night -- {filter_args}"#
     );
     let mut res = run_ci_command(state, root, &cmdline);
     let passed = res.get("passed").and_then(|v| v.as_bool()).unwrap_or(false);

@@ -257,7 +257,7 @@
    Compiling hyper v1.13.1
    Compiling mime_guess v2.0.5
    Compiling dirs v7.0.0
-   Compiling proxtrace-core v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\core)
+   Compiling my-jarvis-core v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\core)
    Compiling tauri-winres v0.3.7
    Compiling futures-channel v0.3.34
    Compiling cargo_toml v1.0.1
@@ -268,7 +268,7 @@
    Compiling static_vcruntime v3.0.0
    Compiling tower-layer v0.3.3
    Compiling tower v0.5.3
-   Compiling proxtrace-platform v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\platform)
+   Compiling my-jarvis-platform v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\platform)
    Compiling hyper-util v0.1.22
    Compiling serialize-to-javascript v0.1.2
    Compiling tauri-plugin v2.8.1
@@ -303,14 +303,14 @@
    Compiling base64 v0.22.1
    Compiling fallible-iterator v0.3.0
    Compiling tracing-subscriber v0.3.24
-   Compiling proxtrace-server v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\server)
+   Compiling my-jarvis-server v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\server)
    Compiling reqwest v0.12.28
-   Compiling proxtrace-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\tunnel)
+   Compiling my-jarvis-tunnel v2.2.9 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\tunnel)
    Compiling rusqlite v0.32.1
    Compiling tauri v2.13.1
    Compiling tauri-plugin-global-shortcut v2.4.1
    Compiling tauri-macros v2.8.1
-   Compiling proxtrace-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\Proxtrace\Mods\crates\jarvis)
+   Compiling my-jarvis v3.0.0 (C:\Users\MAXENCE\Documents\My Jarvis\Mods\crates\jarvis)
    Compiling tao v0.38.0
    Compiling webview2-com v0.39.1
 warning: value assigned to `produced` is never read
@@ -338,10 +338,10 @@ warning: unused variable: `start`
     |
     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
-warning: `proxtrace-jarvis` (lib test) generated 3 warnings (2 duplicates) (run `cargo fix --lib -p proxtrace-jarvis --tests` to apply 1 suggestion)
-warning: `proxtrace-jarvis` (lib) generated 2 warnings
+warning: `my-jarvis` (lib test) generated 3 warnings (2 duplicates) (run `cargo fix --lib -p my-jarvis --tests` to apply 1 suggestion)
+warning: `my-jarvis` (lib) generated 2 warnings
     Finished `test` profile [unoptimized] target(s) in 3m 11s
-     Running unittests src\lib.rs (target\debug\deps\proxtrace_jarvis_lib-23e3e8f5289ad4b9.exe)
+     Running unittests src\lib.rs (target\debug\deps\my_jarvis_lib-23e3e8f5289ad4b9.exe)
 
 running 120 tests
 test agenda::tests::un_evenement_hors_fenetre_ne_produit_rien ... ok
@@ -467,7 +467,7 @@ test robust::tests::a_failing_operation_is_retried ... ok
 
 test result: ok. 117 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.69s
 
-     Running unittests src\main.rs (target\debug\deps\proxtrace_jarvis-fe7403c471e50492.exe)
+     Running unittests src\main.rs (target\debug\deps\my_jarvis_jarvis-fe7403c471e50492.exe)
 
 running 0 tests
 
@@ -493,7 +493,7 @@ test a_corrupt_database_is_set_aside_and_replaced ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-   Doc-tests proxtrace_jarvis_lib
+   Doc-tests my_jarvis_lib
 
 running 0 tests
 

@@ -1,9 +1,9 @@
 //! Exécution courte déterministe des 4 cibles cargo-fuzz, sans libFuzzer (offline).
 //! Les cibles `fuzz/fuzz_targets/*.rs` appellent exactement les mêmes invariants.
 
-use proxtrace_core::auth::{b64_decode, canonical, well_formed, NonceCache, SignedRequest};
-use proxtrace_core::jail::Jail;
-use proxtrace_core::policy::{Cap, Policy};
+use my_jarvis_core::auth::{b64_decode, canonical, well_formed, NonceCache, SignedRequest};
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::policy::{Cap, Policy};
 
 fn bytes(seed: u64, len: usize) -> Vec<u8> {
     let mut x = seed | 1;
@@ -33,25 +33,25 @@ fn short_fuzz_run_covers_all_four_targets_without_panicking() {
         let _ = well_formed(&req);
         let _ = b64_decode(&text);
         let _ = cache.seen("nonce", 1_700_000_000_000 + seed);
-        let _ = proxtrace_core::injection::scan(&text);
+        let _ = my_jarvis_core::injection::scan(&text);
 
         // tunnel_address
-        if let Some(url) = proxtrace_tunnel::address::extract(&text) {
+        if let Some(url) = my_jarvis_tunnel::address::extract(&text) {
             assert!(url.starts_with("https://"));
-            assert!(url.ends_with(proxtrace_tunnel::address::HOST_SUFFIX));
+            assert!(url.ends_with(my_jarvis_tunnel::address::HOST_SUFFIX));
             assert!(!url.contains('\n') && !url.contains('\r'));
         }
-        let _ = proxtrace_tunnel::address::host(&text);
+        let _ = my_jarvis_tunnel::address::host(&text);
 
         // http1_parse
-        if let Ok(parsed) = proxtrace_server::http1::parse(&data) {
+        if let Ok(parsed) = my_jarvis_server::http1::parse(&data) {
             assert!(parsed.body.len() <= 1024 * 1024);
         }
 
         // jail_paths
         let _ = jail.admit(&text);
         let _ = policy.decide_path(Cap::Read, &text);
-        let _ = proxtrace_core::capabilities::request_hash("ses", "fs.read", &text, "read");
+        let _ = my_jarvis_core::capabilities::request_hash("ses", "fs.read", &text, "read");
     }
     eprintln!("FUZZ short run: {} deterministic inputs x 4 targets, 0 panics", ITERATIONS);
 }

@@ -2,7 +2,7 @@
 //!
 //! Two commands, both of which say exactly what they touched.
 //!
-//! `register` adds one entry under the current user's `Uninstall` key, which is what puts "Proxtrace" in Settings →
+//! `register` adds one entry under the current user's `Uninstall` key, which is what puts "My Jarvis" in Settings →
 //! Apps → Installed apps with a version, an icon and an uninstall button. It is not done on first run. A program that
 //! writes itself into the system the first time it starts is the thing this project says it is not, and an entry
 //! nobody asked for is not a feature.
@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 
 /// Where the entry lives. The current user, because the program was never installed for anybody else.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Proxtrace";
+pub const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\My Jarvis";
 
 /// The commands that put the entry there, each one an argument list.
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -27,9 +27,9 @@ pub fn register_commands(exe: &Path, version: &str) -> Vec<Vec<String>> {
     let exe_text = exe.to_string_lossy().to_string();
     let folder = exe.parent().map(|parent| parent.to_string_lossy().to_string()).unwrap_or_default();
     let values: Vec<(&str, String)> = vec![
-        ("DisplayName", "Proxtrace".to_string()),
+        ("DisplayName", "My Jarvis".to_string()),
         ("DisplayVersion", version.to_string()),
-        ("Publisher", "Proxtrace".to_string()),
+        ("Publisher", "My Jarvis".to_string()),
         ("InstallLocation", folder),
         ("DisplayIcon", exe_text.clone()),
         ("UninstallString", format!("\"{}\" uninstall", exe_text)),
@@ -75,7 +75,7 @@ pub fn register(exe: &Path, version: &str) -> Result<(), String> {
                 return Err(format!("the entry could not be written: {}", said.trim()));
             }
         }
-        println!("registered: Proxtrace appears in settings, apps, installed apps");
+        println!("registered: My Jarvis appears in settings, apps, installed apps");
         println!("uninstalling from there runs this program's uninstall, which asks before it deletes anything.");
         Ok(())
     }
@@ -230,7 +230,7 @@ pub fn remove(app_dir: &Path, exe: &Path) -> Result<PathBuf, String> {
         // A running program cannot delete its own file, and a folder holding a locked file cannot be deleted either,
         // so the program is moved out of the way first: out of the folder entirely if it lives there.
         let aside = if inside {
-            std::env::temp_dir().join(format!("proxtrace-gone-{}.exe", std::process::id()))
+            std::env::temp_dir().join(format!("my-jarvis-gone-{}.exe", std::process::id()))
         } else {
             exe.with_extension("exe.gone")
         };
@@ -256,7 +256,7 @@ mod tests {
 
     #[test]
     fn the_uninstall_entry_points_at_this_program_and_says_which_version() {
-        let exe = PathBuf::from(r"C:\Users\someone\bin\proxtrace.exe");
+        let exe = PathBuf::from(r"C:\Users\someone\bin\my-jarvis-cli.exe");
         let commands = register_commands(&exe, "1.1.0");
         let flat: Vec<String> = commands.iter().map(|args| args.join(" ")).collect();
         let all = flat.join("\n");
@@ -264,7 +264,7 @@ mod tests {
         assert!(all.contains("DisplayVersion "), "{}", all);
         assert!(all.contains("1.1.0"), "{}", all);
         // The button in installed apps has to run something that knows how to undo the install.
-        assert!(all.contains(r#""C:\Users\someone\bin\proxtrace.exe" uninstall"#), "{}", all);
+        assert!(all.contains(r#""C:\Users\someone\bin\my-jarvis-cli.exe" uninstall"#), "{}", all);
         // And the quiet one, for anything that removes programs without a person watching.
         assert!(all.contains("uninstall --yes"), "{}", all);
         // Every command is a complete argument list, and none of them is a shell string.
@@ -273,13 +273,13 @@ mod tests {
 
     #[test]
     fn what_uninstall_would_delete_is_listed_before_it_is_deleted() {
-        let dir = std::env::temp_dir().join(format!("proxtrace-removal-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-removal-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("audit")).unwrap();
         std::fs::create_dir_all(dir.join("workspaces")).unwrap();
         std::fs::write(dir.join("settings.json"), b"{}").unwrap();
         std::fs::write(dir.join("audit/session.jsonl"), b"one\ntwo\n").unwrap();
-        let exe = dir.join("proxtrace.exe");
+        let exe = dir.join("my-jarvis-cli.exe");
         std::fs::write(&exe, b"pretend").unwrap();
 
         let listed = will_delete(&dir, &exe);

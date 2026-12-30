@@ -1,22 +1,22 @@
 //! Tests d'intégration des parades du modèle de menace (T1, T2, T6, T7, T9) sur les modules réels.
 
 use ed25519_dalek::SigningKey;
-use proxtrace_core::audit::{anchor_batch, verify_with_anchors, Chain};
-use proxtrace_core::auth::{b64_encode, b64_decode, AgentKey, NonceCache, SignedRequest, DEFAULT_SKEW_MS, NONCE_TTL_MS};
-use proxtrace_core::capabilities::{Authority, CapError};
-use proxtrace_core::injection;
-use proxtrace_core::pairing::{PairError, PairingDesk};
-use proxtrace_core::policy::Cap;
-use proxtrace_core::rng::SeededRng;
-use proxtrace_core::time::FakeClock;
-use proxtrace_fleet::{identity::NodeIdentity, net::validate_endpoint, sync::reject_secrets};
+use my_jarvis_core::audit::{anchor_batch, verify_with_anchors, Chain};
+use my_jarvis_core::auth::{b64_encode, b64_decode, AgentKey, NonceCache, SignedRequest, DEFAULT_SKEW_MS, NONCE_TTL_MS};
+use my_jarvis_core::capabilities::{Authority, CapError};
+use my_jarvis_core::injection;
+use my_jarvis_core::pairing::{PairError, PairingDesk};
+use my_jarvis_core::policy::Cap;
+use my_jarvis_core::rng::SeededRng;
+use my_jarvis_core::time::FakeClock;
+use my_jarvis_fleet::{identity::NodeIdentity, net::validate_endpoint, sync::reject_secrets};
 
 #[test]
 fn t1_delegation_attenuates_and_revocation_cascades() {
     use ed25519_dalek::SigningKey;
     let mut authority = Authority::new(&[1u8; 32]);
     let subject_seed = [2u8; 32];
-    let subject = proxtrace_core::ids::agent_id(&SigningKey::from_bytes(&subject_seed).verifying_key().to_bytes());
+    let subject = my_jarvis_core::ids::agent_id(&SigningKey::from_bytes(&subject_seed).verifying_key().to_bytes());
     let root = authority.issue(&subject, "ses_1", "fs.write", vec![Cap::Read, Cap::Write, Cap::Delete],
         vec!["notes.txt".into(), "secret.txt".into()], 1_000, 60_000, None).unwrap();
     let child = authority.delegate(&root, &subject, "fs.write", vec![Cap::Read],
@@ -33,7 +33,7 @@ fn t1_delegation_attenuates_and_revocation_cascades() {
 fn t2_canonical_fields_and_base64_and_persistent_nonces() {
     let a = SignedRequest::new("GET", "/px1/hello", b"", 1000, "a\nb", "c");
     let b = SignedRequest::new("GET", "/px1/hello", b"", 1000, "a", "b\nc");
-    assert_ne!(proxtrace_core::auth::canonical(&a), proxtrace_core::auth::canonical(&b));
+    assert_ne!(my_jarvis_core::auth::canonical(&a), my_jarvis_core::auth::canonical(&b));
     assert_eq!(b64_decode("AA=AA==="), None);
     let mut cache = NonceCache::new();
     assert!(!cache.seen("n1", 1_000));
@@ -44,7 +44,7 @@ fn t2_canonical_fields_and_base64_and_persistent_nonces() {
     let key = AgentKey::from_seed(&[9u8; 32]);
     let mut req = SignedRequest::new("GET", "/px1/self", b"", 1_000, "n2", "ses_1");
     key.sign(&mut req);
-    assert!(proxtrace_core::auth::verify(&key.public(), "ses_1", &req, 1_000, DEFAULT_SKEW_MS, &mut cache).is_ok());
+    assert!(my_jarvis_core::auth::verify(&key.public(), "ses_1", &req, 1_000, DEFAULT_SKEW_MS, &mut cache).is_ok());
     let _ = NONCE_TTL_MS;
 }
 
@@ -59,21 +59,21 @@ fn t6_ssrf_endpoints_are_restricted_to_public_https() {
 #[test]
 fn t7_no_secret_survives_in_crdt_or_offline_queue() {
     let node = NodeIdentity::from_seed(&[17u8; 32]);
-    let mut replica = proxtrace_fleet::crdt::Replica::default();
+    let mut replica = my_jarvis_fleet::crdt::Replica::default();
     replica.trust(&node);
-    let op = proxtrace_fleet::crdt::PointerOp::set(&node, "task-1", b"-----BEGIN PRIVATE KEY-----", 1_000).unwrap();
+    let op = my_jarvis_fleet::crdt::PointerOp::set(&node, "task-1", b"-----BEGIN PRIVATE KEY-----", 1_000).unwrap();
     assert!(replica.merge(op));
     let dump = serde_json::to_string(&replica.get("task-1")).unwrap();
     assert!(dump.contains("\"") && !dump.contains("PRIVATE KEY"));
     assert!(!reject_secrets(b"x-px-sig: deadbeef"));
     assert!(reject_secrets(b"only a task hash"));
-    let mut queue = proxtrace_fleet::queue::OfflineQueue::default();
+    let mut queue = my_jarvis_fleet::queue::OfflineQueue::default();
     let node_id = node.node_id();
-    assert!(!queue.enqueue(proxtrace_fleet::queue::Envelope {
+    assert!(!queue.enqueue(my_jarvis_fleet::queue::Envelope {
         id: "e1".into(), to: node_id.clone(), kind: "task".into(),
         payload: b"-----BEGIN PRIVATE KEY-----".to_vec(),
     }));
-    assert!(queue.enqueue(proxtrace_fleet::queue::Envelope {
+    assert!(queue.enqueue(my_jarvis_fleet::queue::Envelope {
         id: "e2".into(), to: node_id, kind: "task".into(), payload: b"hash-only".to_vec(),
     }));
 }
@@ -95,7 +95,7 @@ fn t9_pairing_rate_limit_and_audit_anchors_work_together() {
     let public = SigningKey::from_bytes(&seed).verifying_key().to_bytes();
     #[derive(Clone, Default)]
     struct Share(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
-    impl proxtrace_core::audit::Sink for Share {
+    impl my_jarvis_core::audit::Sink for Share {
         fn append(&mut self, line: &str) -> Result<(), String> { self.0.lock().unwrap().push(line.to_string()); Ok(()) }
         fn flush(&mut self) -> Result<(), String> { Ok(()) }
     }

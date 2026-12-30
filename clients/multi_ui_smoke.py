@@ -11,11 +11,11 @@ import threading
 import urllib.error
 import urllib.request
 
-import proxtrace_agent as wire
+import my_jarvis_agent as wire
 
 
 def run():
-    from proxtrace_multi_ui import Application, AdminServer
+    from my_jarvis_multi_ui import Application, AdminServer
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp) / 'work'
         root.mkdir()
@@ -28,7 +28,7 @@ def run():
         base = 'http://127.0.0.1:%d' % admin.server_port
         def ask(action, data=None):
             req = urllib.request.Request(base + '/api/' + action, data=json.dumps(data or {}).encode(),
-                                         headers={'Origin': base, 'X-Proxtrace-Admin': app.token, 'Content-Type': 'application/json'})
+                                         headers={'Origin': base, 'X-MyJarvis-Admin': app.token, 'Content-Type': 'application/json'})
             with urllib.request.urlopen(req, timeout=10) as response:
                 return json.load(response)['result']
         try:

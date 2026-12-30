@@ -3,11 +3,11 @@
 //! with verification gates). Numbers are deterministic (fake provider +
 //! fake clock), so this output is safe to paste into a PR.
 //!
-//! Run: cargo run -p proxtrace-harness --example eval_demo
+//! Run: cargo run -p my-jarvis-harness --example eval_demo
 
-use proxtrace_harness::evals::{regressions_vs, run_evals, starter_suite, Gate};
-use proxtrace_harness::planner::Budget;
-use proxtrace_harness::tools::builtin_registry;
+use my_jarvis_harness::evals::{regressions_vs, run_evals, starter_suite, Gate};
+use my_jarvis_harness::planner::Budget;
+use my_jarvis_harness::tools::builtin_registry;
 
 fn main() {
     let before = run_evals("starter@attempts=1", &starter_suite(1), &|r| builtin_registry(r), &Budget::default())

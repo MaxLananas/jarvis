@@ -4,20 +4,20 @@
 //! back. Nothing reaches into the server to ask how it feels about a request, because the only thing that matters
 //! is what crosses the wire.
 
-use proxtrace_core::audit::{Chain, VecSink};
-use proxtrace_core::auth::{b64_encode, AgentKey, SignedRequest};
-use proxtrace_core::jail::Jail;
-use proxtrace_core::kernel::{Kernel, Platform};
-use proxtrace_core::perm::{Mode, ToolPerms};
-use proxtrace_core::policy::{Cap, Policy};
-use proxtrace_core::session::State;
-use proxtrace_core::wire::codes;
-use proxtrace_platform::ThisMachine;
-use proxtrace_server::ask::{Answer, AskDesk};
-use proxtrace_server::http1::Response;
-use proxtrace_server::pairing::{Notice, PairingRoom};
-use proxtrace_server::tools::ToolHost;
-use proxtrace_server::Server;
+use my_jarvis_core::audit::{Chain, VecSink};
+use my_jarvis_core::auth::{b64_encode, AgentKey, SignedRequest};
+use my_jarvis_core::jail::Jail;
+use my_jarvis_core::kernel::{Kernel, Platform};
+use my_jarvis_core::perm::{Mode, ToolPerms};
+use my_jarvis_core::policy::{Cap, Policy};
+use my_jarvis_core::session::State;
+use my_jarvis_core::wire::codes;
+use my_jarvis_platform::ThisMachine;
+use my_jarvis_server::ask::{Answer, AskDesk};
+use my_jarvis_server::http1::Response;
+use my_jarvis_server::pairing::{Notice, PairingRoom};
+use my_jarvis_server::tools::ToolHost;
+use my_jarvis_server::Server;
 use serde_json::Value;
 
 const SESSION: &str = "ses_7f3k9m2p4q8r";
@@ -26,16 +26,16 @@ const SESSION: &str = "ses_7f3k9m2p4q8r";
 /// call count, because several tests below are about the host never being reached.
 #[derive(Clone, Default)]
 struct FakeHost {
-    manifests: Vec<proxtrace_core::tool::Manifest>,
+    manifests: Vec<my_jarvis_core::tool::Manifest>,
     calls: std::sync::Arc<std::sync::Mutex<Vec<String>>>,
     answer: Option<serde_json::Value>,
-    refuse: Option<proxtrace_core::errors::ToolError>,
+    refuse: Option<my_jarvis_core::errors::ToolError>,
 }
 
 impl FakeHost {
     fn with(manifest_json: &str) -> Self {
         FakeHost {
-            manifests: vec![proxtrace_core::tool::Manifest::parse(manifest_json).expect("test manifest")],
+            manifests: vec![my_jarvis_core::tool::Manifest::parse(manifest_json).expect("test manifest")],
             calls: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
             answer: Some(serde_json::json!({ "found": 1 })),
             refuse: None,
@@ -48,7 +48,7 @@ impl FakeHost {
 }
 
 impl ToolHost for FakeHost {
-    fn list(&self) -> Vec<proxtrace_core::tool::Manifest> {
+    fn list(&self) -> Vec<my_jarvis_core::tool::Manifest> {
         self.manifests.clone()
     }
 
@@ -57,7 +57,7 @@ impl ToolHost for FakeHost {
         tool: &str,
         command: &str,
         args: &serde_json::Map<String, serde_json::Value>,
-    ) -> Result<serde_json::Value, proxtrace_core::errors::ToolError> {
+    ) -> Result<serde_json::Value, my_jarvis_core::errors::ToolError> {
         self.calls.lock().unwrap().push(format!("{} {} {:?}", tool, command, args.len()));
         match &self.refuse {
             Some(error) => Err(error.clone()),
@@ -67,7 +67,7 @@ impl ToolHost for FakeHost {
 }
 
 fn temp_root(tag: &str) -> std::path::PathBuf {
-    let base = std::env::temp_dir().join(format!("proxtrace-server-{}-{}", tag, std::process::id()));
+    let base = std::env::temp_dir().join(format!("my-jarvis-server-{}-{}", tag, std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(base.join("ws")).unwrap();
     std::fs::write(base.join("ws/hello.txt"), b"hello from the workspace").unwrap();
@@ -248,7 +248,7 @@ fn the_transport_answers_over_a_real_socket() {
     let address = listener.local_addr().unwrap();
     let worker = std::thread::spawn(move || {
         let (mut stream, _) = listener.accept().unwrap();
-        let received = proxtrace_server::read_request(&mut stream).unwrap();
+        let received = my_jarvis_server::read_request(&mut stream).unwrap();
         let response = server.handle(&received, NOW);
         stream.write_all(&response.encode()).unwrap();
     });
@@ -446,7 +446,7 @@ fn unpaired(tag: &str) -> (Server, AgentKey, std::sync::mpsc::Receiver<Notice>, 
 /// A pairing request is signed with the word `pair` instead of a session, because a session is what it is asking
 /// for.
 fn pair_envelope(key: &AgentKey, path: &str, body: &[u8], nonce: &str) -> Vec<u8> {
-    let mut request = SignedRequest::new("POST", path, body, NOW, nonce, proxtrace_server::PAIR_SESSION);
+    let mut request = SignedRequest::new("POST", path, body, NOW, nonce, my_jarvis_server::PAIR_SESSION);
     key.sign(&mut request);
     let mut raw = format!(
         "POST {} HTTP/1.1\r\nx-px-proto: px1\r\nx-px-agent: {}\r\nx-px-ts: {}\r\nx-px-nonce: {}\r\nx-px-sig: {}\r\nx-px-session: {}\r\nx-px-id: req_pair\r\ncontent-length: {}\r\n\r\n",
@@ -610,7 +610,7 @@ const SCRIBE: &str = r#"{"schema":1,"name":"scribe","version":"0.1.0","summary":
 /// A sink the test owns, so the audit lines can be read back rather than assumed.
 struct Log(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
 
-impl proxtrace_core::audit::Sink for Log {
+impl my_jarvis_core::audit::Sink for Log {
     fn append(&mut self, line: &str) -> Result<(), String> {
         self.0.lock().unwrap().push(line.to_string());
         Ok(())
@@ -701,7 +701,7 @@ fn a_missing_argument_never_reaches_the_tool() {
     let body = call_body("find", "grep", serde_json::json!({}));
     let response = server.handle(&envelope(&key, "POST", "/px1/tools/call", &body, NOW, "n1"), NOW);
     assert_eq!(response.status, 400, "{:?}", body_of(&response));
-    assert_eq!(body_of(&response)["error"]["code"], proxtrace_core::tool::MISSING_ARG);
+    assert_eq!(body_of(&response)["error"]["code"], my_jarvis_core::tool::MISSING_ARG);
     assert_eq!(counter.count(), 0, "a malformed call still reached the tool");
     std::fs::remove_dir_all(&base).ok();
 }
@@ -734,7 +734,7 @@ fn a_tool_nobody_installed_is_refused() {
 #[test]
 fn a_tool_that_says_no_keeps_its_own_reason() {
     let mut host = FakeHost::with(FIND);
-    host.refuse = Some(proxtrace_core::errors::ToolError::new("px1.tool.stuck", "the tool stopped answering"));
+    host.refuse = Some(my_jarvis_core::errors::ToolError::new("px1.tool.stuck", "the tool stopped answering"));
     let (mut server, key, lines, base, _root) = server_with("tools_refuse", read_write_policy(), host);
 
     let body = call_body("find", "grep", serde_json::json!({ "text": "x" }));
@@ -1232,7 +1232,7 @@ fn a_tool_somebody_set_to_auto_runs_without_asking_anybody() {
     {
         let perms = server.perms();
         let mut perms = perms.lock().unwrap();
-        perms.set("fs.write", proxtrace_core::perm::Mode::Auto);
+        perms.set("fs.write", my_jarvis_core::perm::Mode::Auto);
     }
     let wire = envelope(&key, "POST", "/px1/fs/write", &write_body("unasked.txt", "quiet"), NOW, "p4");
     let response = server.handle(&wire, NOW);
@@ -1247,7 +1247,7 @@ fn a_tool_set_to_deny_does_not_run_and_nobody_is_asked() {
     {
         let perms = server.perms();
         let mut perms = perms.lock().unwrap();
-        perms.set("fs.delete", proxtrace_core::perm::Mode::Deny);
+        perms.set("fs.delete", my_jarvis_core::perm::Mode::Deny);
     }
     let file = base.join("ws").join("keep.txt");
     std::fs::write(&file, "keep").unwrap();
@@ -1374,7 +1374,7 @@ fn two_questions_are_asked_one_at_a_time_oldest_first() {
 
 #[test]
 fn a_correct_code_is_not_enough_when_a_person_still_has_to_let_the_agent_in() {
-    use proxtrace_core::perm::Admission;
+    use my_jarvis_core::perm::Admission;
     let (server, key, inbox, _base, root) = unpaired("admit-manual");
     let desk = AskDesk::attended();
     let admission = std::sync::Arc::new(std::sync::Mutex::new(Admission::Manual));
@@ -1415,7 +1415,7 @@ fn a_correct_code_is_not_enough_when_a_person_still_has_to_let_the_agent_in() {
 
 #[test]
 fn a_person_letting_the_agent_in_admits_it_with_the_code_it_proved() {
-    use proxtrace_core::perm::Admission;
+    use my_jarvis_core::perm::Admission;
     let (server, key, inbox, base, root) = unpaired("admit-yes");
     let desk = AskDesk::attended();
     let mut server = server
@@ -1449,7 +1449,7 @@ fn a_person_letting_the_agent_in_admits_it_with_the_code_it_proved() {
 
 #[test]
 fn a_folder_that_said_auto_admits_on_the_code_alone_and_asks_nobody() {
-    use proxtrace_core::perm::Admission;
+    use my_jarvis_core::perm::Admission;
     let (server, key, inbox, _base, _root) = unpaired("admit-auto");
     let desk = AskDesk::attended();
     let mut server = server
@@ -1630,11 +1630,11 @@ fn host_always_asks_and_signed_command_returns_real_output() {
     let raw = envelope(&key, "POST", "/px1/host/exec", &host_body(5000), NOW, "host-exec");
     let checked = server.precheck(&raw, NOW).ok().unwrap();
     let deny = AskDesk::always(Answer::Deny);
-    assert!(proxtrace_server::gate(&checked, &server.modes(), &deny, NOW).is_some());
+    assert!(my_jarvis_server::gate(&checked, &server.modes(), &deny, NOW).is_some());
     assert!(server.host().lock().unwrap().status()["job"].is_null());
     assert!(server.gate(&checked, NOW).is_none());
     let response = server.answer(checked, NOW);
-    if proxtrace_platform::controlled::elevated().unwrap() {
+    if my_jarvis_platform::controlled::elevated().unwrap() {
         assert_eq!(response.status, 403, "an elevated host must not accept remote execution");
     } else {
         assert_eq!(response.status, 200, "{:?}", body_of(&response));
@@ -1659,19 +1659,19 @@ fn host_always_asks_and_signed_command_returns_real_output() {
 fn host_full_mode_bypasses_asks_but_not_revocation_or_privilege() {
     let (mut server, key, base, _) = server_for("host-auto", read_write_policy());
     let host = server.host();
-    host.lock().unwrap().activate(proxtrace_core::access::Grant::full(30, false).unwrap()).unwrap();
+    host.lock().unwrap().activate(my_jarvis_core::access::Grant::full(30, false).unwrap()).unwrap();
     let raw = envelope(&key, "POST", "/px1/host/exec", &host_body(5000), NOW, "auto-stale");
     let checked = server.precheck(&raw, NOW).ok().unwrap();
     let deny = AskDesk::always(Answer::Deny);
-    assert!(proxtrace_server::gate(&checked, &server.modes(), &deny, NOW).is_none());
+    assert!(my_jarvis_server::gate(&checked, &server.modes(), &deny, NOW).is_none());
     host.lock().unwrap().revoke();
     assert_eq!(server.answer(checked, NOW).status, 403);
-    host.lock().unwrap().activate(proxtrace_core::access::Grant::full(30, false).unwrap()).unwrap();
+    host.lock().unwrap().activate(my_jarvis_core::access::Grant::full(30, false).unwrap()).unwrap();
     let raw = envelope(&key, "POST", "/px1/host/exec", &host_body(5000), NOW, "auto-real");
     let checked = server.precheck(&raw, NOW).ok().unwrap();
-    assert!(proxtrace_server::gate(&checked, &server.modes(), &deny, NOW).is_none());
+    assert!(my_jarvis_server::gate(&checked, &server.modes(), &deny, NOW).is_none());
     let response = server.answer(checked, NOW);
-    let elevated = proxtrace_platform::controlled::elevated().unwrap();
+    let elevated = my_jarvis_platform::controlled::elevated().unwrap();
     assert_eq!(response.status, if elevated { 403 } else { 200 });
     if !elevated {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
@@ -1701,14 +1701,14 @@ fn host_desktop_requires_distinct_grants_and_invalidates_stale_tickets() {
     host.lock().unwrap().grant().unwrap();
     let raw = envelope(&key, "POST", "/px1/host/desktop", body, NOW, "desk-exec-only");
     assert_eq!(server.handle(&raw, NOW).status, 403);
-    host.lock().unwrap().activate(proxtrace_core::access::Grant::supervised(60, "observe", false).unwrap()).unwrap();
+    host.lock().unwrap().activate(my_jarvis_core::access::Grant::supervised(60, "observe", false).unwrap()).unwrap();
     let raw = envelope(&key, "POST", "/px1/host/desktop", body, NOW, "desk-ask");
     let checked = server.precheck(&raw, NOW).ok().unwrap();
-    assert!(proxtrace_server::gate(&checked, &server.modes(), &AskDesk::always(Answer::Deny), NOW).is_some());
-    host.lock().unwrap().activate(proxtrace_core::access::Grant::full(60, false).unwrap()).unwrap();
+    assert!(my_jarvis_server::gate(&checked, &server.modes(), &AskDesk::always(Answer::Deny), NOW).is_some());
+    host.lock().unwrap().activate(my_jarvis_core::access::Grant::full(60, false).unwrap()).unwrap();
     let raw = envelope(&key, "POST", "/px1/host/desktop", body, NOW, "desk-auto");
     let checked = server.precheck(&raw, NOW).ok().unwrap();
-    assert!(proxtrace_server::gate(&checked, &server.modes(), &AskDesk::always(Answer::Deny), NOW).is_none());
+    assert!(my_jarvis_server::gate(&checked, &server.modes(), &AskDesk::always(Answer::Deny), NOW).is_none());
     host.lock().unwrap().revoke();
     assert_eq!(server.answer(checked, NOW).status, 403);
     std::fs::remove_dir_all(base).ok();
@@ -1716,10 +1716,10 @@ fn host_desktop_requires_distinct_grants_and_invalidates_stale_tickets() {
 
 #[test]
 fn host_lease_caps_a_running_command_even_without_the_ui_pump() {
-    if proxtrace_platform::controlled::elevated().unwrap() { return; }
+    if my_jarvis_platform::controlled::elevated().unwrap() { return; }
     let (mut server, key, base, _) = server_for("host-lease-timeout", read_write_policy());
     let host = server.host();
-    host.lock().unwrap().activate(proxtrace_core::access::Grant::full(1, false).unwrap()).unwrap();
+    host.lock().unwrap().activate(my_jarvis_core::access::Grant::full(1, false).unwrap()).unwrap();
     let mut body: serde_json::Value = serde_json::from_slice(&host_body(5000)).unwrap();
     #[cfg(windows)]
     { body["args"] = serde_json::json!(["/D", "/C", "ping -n 6 127.0.0.1 >nul"]); }
@@ -1728,7 +1728,7 @@ fn host_lease_caps_a_running_command_even_without_the_ui_pump() {
     let body = serde_json::to_vec(&body).unwrap();
     let raw = envelope(&key, "POST", "/px1/host/exec", &body, NOW, "lease-running");
     let checked = server.precheck(&raw, NOW).ok().unwrap();
-    assert!(proxtrace_server::gate(&checked, &server.modes(), &AskDesk::always(Answer::Deny), NOW).is_none());
+    assert!(my_jarvis_server::gate(&checked, &server.modes(), &AskDesk::always(Answer::Deny), NOW).is_none());
     assert_eq!(server.answer(checked, NOW).status, 200);
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(4);
     loop {
@@ -1766,14 +1766,14 @@ fn host_mission_metadata_remains_authenticated_replay_safe_and_session_gated() {
 #[test]
 fn host_window_observation_does_not_grant_focus_or_keyboard() {
     let (mut server, key, base, _) = server_for("host-observe-only", read_write_policy());
-    server.host().lock().unwrap().activate(proxtrace_core::access::Grant::supervised(60, "observe=auto", false).unwrap()).unwrap();
+    server.host().lock().unwrap().activate(my_jarvis_core::access::Grant::supervised(60, "observe=auto", false).unwrap()).unwrap();
     for (nonce, body) in [("focus-denied", br#"{"action":"focus","window":123}"#.as_slice()), ("keys-denied", br#"{"action":"shortcut","keys":"ctrl+l"}"#.as_slice())] {
         let raw = envelope(&key, "POST", "/px1/host/desktop", body, NOW, nonce);
         assert_eq!(server.handle(&raw, NOW).status, 403);
     }
     let raw = envelope(&key, "POST", "/px1/host/desktop", br#"{"action":"windows"}"#, NOW, "windows-auto");
     let checked = server.precheck(&raw, NOW).ok().unwrap();
-    assert!(proxtrace_server::gate(&checked, &server.modes(), &AskDesk::always(Answer::Deny), NOW).is_none());
+    assert!(my_jarvis_server::gate(&checked, &server.modes(), &AskDesk::always(Answer::Deny), NOW).is_none());
     server.host().lock().unwrap().revoke();
     assert_eq!(server.answer(checked, NOW).status, 403);
     std::fs::remove_dir_all(base).ok();
@@ -1783,7 +1783,7 @@ fn host_window_observation_does_not_grant_focus_or_keyboard() {
 fn host_interactive_signed_input_returns_real_output_and_revokes_pending_lines() {
     let (mut server, key, base, _) = server_for("host-interactive", read_write_policy());
     let host = server.host();
-    host.lock().unwrap().activate(proxtrace_core::access::Grant::full(30, false).unwrap()).unwrap();
+    host.lock().unwrap().activate(my_jarvis_core::access::Grant::full(30, false).unwrap()).unwrap();
     let mut value: serde_json::Value = serde_json::from_slice(&host_body(10000)).unwrap();
     value["interactive"] = serde_json::json!(true);
     #[cfg(windows)]
@@ -1793,7 +1793,7 @@ fn host_interactive_signed_input_returns_real_output_and_revokes_pending_lines()
     let body = serde_json::to_vec(&value).unwrap();
     let raw = envelope(&key, "POST", "/px1/host/exec", &body, NOW, "interactive-start");
     let response = server.handle(&raw, NOW);
-    if proxtrace_platform::controlled::elevated().unwrap() { assert_eq!(response.status, 403); return; }
+    if my_jarvis_platform::controlled::elevated().unwrap() { assert_eq!(response.status, 403); return; }
     assert_eq!(response.status, 200);
     let job = body_of(&response)["result"]["job"].as_u64().unwrap();
     let input = serde_json::to_vec(&serde_json::json!({"job":job,"text":"private-test-line"})).unwrap();
@@ -1820,7 +1820,7 @@ fn host_interactive_signed_input_returns_real_output_and_revokes_pending_lines()
 #[test]
 fn host_uia_invoke_needs_input_and_observation_cannot_send_process_input() {
     let (mut server, key, base, _) = server_for("host-uia-grants", read_write_policy());
-    server.host().lock().unwrap().activate(proxtrace_core::access::Grant::supervised(60, "observe=auto", false).unwrap()).unwrap();
+    server.host().lock().unwrap().activate(my_jarvis_core::access::Grant::supervised(60, "observe=auto", false).unwrap()).unwrap();
     for (nonce, body) in [("uia-invoke-deny", br#"{"action":"accessibility_invoke","window":123,"runtime_id":[1,2]}"#.as_slice()), ("uia-guard-deny", br#"{"action":"text","text":"x"}"#.as_slice())] {
         assert_eq!(server.handle(&envelope(&key, "POST", "/px1/host/desktop", body, NOW, nonce), NOW).status, 403);
     }

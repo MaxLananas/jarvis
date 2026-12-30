@@ -15,7 +15,7 @@ There are exactly three hosts in the source, and two of them are GitHub.
 | --- | --- | --- | --- |
 | **Cloudflare** (`*.trycloudflare.com`) | while a session is open with a tunnel | the agent's requests and this machine's answers, in full, because that is what a tunnel is. TLS terminates at Cloudflare's edge | Yes. Run with `--port N` and no helper: an agent on the same machine talks to loopback and nothing leaves |
 | `api.github.com` | when the launcher opens, to see whether a newer release exists | a plain GET for this repository's latest release. No query string, no identifiers, no version of yours | Yes, by having no network; the check is silent on failure by design and nothing depends on it |
-| `github.com` | when a helper is fetched (`proxtrace helper add`), or when `proxtrace report --open` opens your browser | a download of Cloudflare's own release, or a page in your browser | Yes. Neither happens without being asked for. The window never fetches; `serve` asks once, and only with a terminal attached |
+| `github.com` | when a helper is fetched (`my-jarvis helper add`), or when `my-jarvis report --open` opens your browser | a download of Cloudflare's own release, or a page in your browser | Yes. Neither happens without being asked for. The window never fetches; `serve` asks once, and only with a terminal attached |
 
 `grep -rn "https://" crates --include=*.rs` lists every URL in the program; there are no others. There is no endpoint
 this program POSTs to anywhere.
@@ -26,8 +26,8 @@ alone.
 
 ## What is stored, and where
 
-Everything is under one folder — `%APPDATA%\proxtrace` on Windows, `~/.proxtrace` elsewhere, or wherever
-`PROXTRACE_APP_DIR` points.
+Everything is under one folder — `%APPDATA%\my-jarvis` on Windows, `~/.my-jarvis` elsewhere, or wherever
+`MY_JARVIS_APP_DIR` points.
 
 | file | holds | contains personal data |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ anyone who can guess the path can compute it — but it means the record never *
 record copied away from this machine does not name the folder it came from.
 
 **`%APPDATA%` on Windows is the roaming profile.** On a machine joined to a domain with roaming profiles or folder
-redirection, this folder may be synchronised to a server by Windows itself. Nothing in Proxtrace does that; it is a
+redirection, this folder may be synchronised to a server by Windows itself. Nothing in My Jarvis does that; it is a
 property of where the file lives. On a managed machine, assume the record is visible to whoever manages it.
 
 ## What the record actually contains
@@ -92,7 +92,7 @@ nobody has seen before will be written down, because the filter is a set of shap
 will touch secrets, set the policy to deny `env` and think about what the agent is running — the record is a mirror, not
 a shredder.
 
-`proxtrace settings --privacy full` turns redaction off, and says so out loud: it is going to write your user name and
+`my-jarvis settings --privacy full` turns redaction off, and says so out loud: it is going to write your user name and
 machine name into the record where a path appears.
 
 ## What the agent can learn about the machine
@@ -120,9 +120,9 @@ the clipboard in either direction, it is the text you can read on the screen, an
 machine with clipboard history enabled, that note is then in the history like any other copy — which is worth knowing
 and is not something this program can control.
 
-## `proxtrace report`, and its promise
+## `my-jarvis report`, and its promise
 
-`proxtrace report` writes a text file describing the shape of the situation — version, platform, which settings are on,
+`my-jarvis report` writes a text file describing the shape of the situation — version, platform, which settings are on,
 whether a helper and which tools exist, how many records the log holds and what kinds they are — with a sentence at the
 top stating what it does not contain, and the same sentence tested rather than asserted
 (`crates/app/src/report.rs`, `PROMISE`):
@@ -145,7 +145,7 @@ nothing in the URL.
 
 ## Removing it
 
-`proxtrace uninstall` deletes everything this program keeps — settings, the record, the helper, the pins, the
+`my-jarvis uninstall` deletes everything this program keeps — settings, the record, the helper, the pins, the
 approvals, the per-folder policies — and then the program itself. The folders you opened are not touched, because they
-are not this program's to delete. If you would rather do it by hand, deleting `%APPDATA%\proxtrace` and the `.exe` files
+are not this program's to delete. If you would rather do it by hand, deleting `%APPDATA%\my-jarvis` and the `.exe` files
 is complete: nothing else is written anywhere, which is a claim you can check with a file-watching tool of your choice.

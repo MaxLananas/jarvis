@@ -34,7 +34,7 @@ const CANONIQUES: &[(&str, &str)] = &[
     ("java", "Java"), ("kotlin", "Kotlin"), ("swift", "Swift"), ("flutter", "Flutter"),
     ("android", "Android"), ("ios", "iOS"), ("windows", "Windows"), ("linux", "Linux"),
     ("macos", "macOS"), ("cloudflare", "Cloudflare"), ("cloudflared", "cloudflared"),
-    ("proxtrace", "Proxtrace"), ("jarvis", "JARVIS"), ("mods", "Mods"), ("obs", "OBS"),
+    ("my-jarvis", "My Jarvis"), ("jarvis", "JARVIS"), ("mods", "Mods"), ("obs", "OBS"),
     ("api", "API"), ("cli", "CLI"), ("sdk", "SDK"), ("ssh", "SSH"), ("tls", "TLS"),
     ("ssl", "SSL"), ("dns", "DNS"), ("http", "HTTP"), ("https", "HTTPS"), ("json", "JSON"),
     ("yaml", "YAML"), ("toml", "TOML"), ("csv", "CSV"), ("html", "HTML"), ("css", "CSS"),
@@ -76,7 +76,7 @@ impl Lexicon {
             ("cloud flared", "cloudflared"), ("post gre", "PostgreSQL"), ("post gres", "PostgreSQL"),
             ("type script", "TypeScript"), ("java script", "JavaScript"), ("node js", "Node.js"),
             ("power shell", "PowerShell"), ("my sequel", "MySQL"), ("kuber netes", "Kubernetes"),
-            ("dockeur", "Docker"), ("jarvis", "JARVIS"), ("prox trace", "Proxtrace"),
+            ("dockeur", "Docker"), ("jarvis", "JARVIS"), ("prox trace", "My Jarvis"),
             ("obs studio", "OBS Studio"), ("no code", "no-code"),
         ] {
             joins.insert(coupe.to_string(), exact.to_string());
@@ -104,7 +104,7 @@ impl Lexicon {
     }
 
     /// Recopie le vocabulaire d'un corpus : les mots qui apparaissent au moins deux fois avec une
-    /// majuscule interne ou un point (« Proxtrace », « Node.js ») sont retenus.
+    /// majuscule interne ou un point (« My Jarvis », « Node.js ») sont retenus.
     pub fn learn(&mut self, corpus: &[String]) {
         let mut counts: BTreeMap<String, (usize, String)> = BTreeMap::new();
         for text in corpus {

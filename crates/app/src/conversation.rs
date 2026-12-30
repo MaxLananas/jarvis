@@ -1,7 +1,7 @@
 //! Conversation-first panel, retaining the existing permission and audit screens.
 use crate::live::Live;
-use proxtrace_screen::{cells, Frame, Key, Panel, Screen, Size, Tab};
-use proxtrace_server::chat::{Chat, TEXT_LIMIT};
+use my_jarvis_screen::{cells, Frame, Key, Panel, Screen, Size, Tab};
+use my_jarvis_server::chat::{Chat, TEXT_LIMIT};
 use std::sync::{Arc, Mutex};
 
 const COMMANDS: &[&str] = &["/help", "/setup", "/dashboard", "/recap", "/status", "/folder", "/pair", "/permissions", "/journal", "/clear", "/quit", "/panels", "/access", "/agents", "/revoke-agent", "/tasks", "/toolsets", "/mode", "/context", "/compact", "/stop"];
@@ -126,7 +126,7 @@ pub struct Conversation<'a> {
     dashboard: bool,
     setup: Option<bool>,
     pending_execution: bool,
-    pending_profile: Option<proxtrace_core::access::Grant>,
+    pending_profile: Option<my_jarvis_core::access::Grant>,
     approval_scroll: usize,
     approval_id: Option<u64>,
     pending_pairing: Option<String>,
@@ -189,8 +189,8 @@ fn task_state(kind: &str) -> &'static str {
 }
 
 /// The profile behind a status string, so `/mode` can speak in ladder labels rather than wire values.
-fn profile_of(name: &str) -> proxtrace_core::access::Profile {
-    use proxtrace_core::access::Profile;
+fn profile_of(name: &str) -> my_jarvis_core::access::Profile {
+    use my_jarvis_core::access::Profile;
     match name { "supervised" => Profile::Supervised, "full" => Profile::Full, _ => Profile::Folder }
 }
 
@@ -312,7 +312,7 @@ fn pairing_status_line(pending: Option<&str>) -> String {
 
 fn pairing_expired(since_ms: u64, now_ms: u64) -> bool {
     since_ms != 0
-        && now_ms > since_ms.saturating_add(proxtrace_core::pairing::DEFAULT_TTL_MS)
+        && now_ms > since_ms.saturating_add(my_jarvis_core::pairing::DEFAULT_TTL_MS)
 }
 
 /// Which overlay a back key (`Q`, `Échap`, `Ctrl-C`) closes first. The conversation is the home view: overlays
@@ -362,14 +362,14 @@ fn folder_setup_done(agent: Option<&str>) -> String {
 
 /// `/access full SECONDES` or `/access supervised SECONDES [regles…]`, where supervised rules may be one
 /// comma-separated word or several space-separated words (joined back with commas for the core parser).
-fn parse_access_grant(words: &[&str]) -> Result<proxtrace_core::access::Grant, String> {
+fn parse_access_grant(words: &[&str]) -> Result<my_jarvis_core::access::Grant, String> {
     let seconds: u64 = words
         .get(2)
         .and_then(|n| n.parse().ok())
         .ok_or_else(|| "Indiquez une durée en secondes (1 à 14400), par exemple /access supervised 900.".to_string())?;
     match words.get(1).copied() {
         Some("full") if words.len() == 3 => {
-            proxtrace_core::access::Grant::full(seconds, false).map_err(str::to_string)
+            my_jarvis_core::access::Grant::full(seconds, false).map_err(str::to_string)
         }
         Some("full") => Err("Le profil automatique ne prend aucune règle : /access full SECONDES.".to_string()),
         Some("supervised") => {
@@ -380,10 +380,10 @@ fn parse_access_grant(words: &[&str]) -> Result<proxtrace_core::access::Grant, S
             } else {
                 "exec,observe,input".to_string()
             };
-            proxtrace_core::access::Grant::supervised(seconds, &rules, false).map_err(str::to_string)
+            my_jarvis_core::access::Grant::supervised(seconds, &rules, false).map_err(str::to_string)
         }
         Some("preset") if words.len() == 4 => {
-            proxtrace_core::access::Grant::preset(seconds, words[3], false).map_err(str::to_string)
+            my_jarvis_core::access::Grant::preset(seconds, words[3], false).map_err(str::to_string)
         }
         Some("preset") => Err("Utilisation : /access preset SECONDES coding|lecture|bureau|discret (voir /toolsets).".to_string()),
         _ => Err("Commande /access inconnue.".to_string()),
@@ -395,7 +395,7 @@ impl<'a> Conversation<'a> {
         let chat = live.server.lock().unwrap_or_else(|p| p.into_inner()).chat();
         let history = live.editor_history();
         Self { live, chat, editor: Editor { history, ..Editor::default() }, lines: vec![
-            "Proxtrace — conversation sécurisée et actions distantes".into(),
+            "My Jarvis — conversation sécurisée et actions distantes".into(),
             "Système · Aucun modèle intégré. L’agent doit utiliser chat-v1 (poll/send).".into(),
             "Bienvenue · /setup pour démarrer pas à pas ; /dashboard pour suivre la session. Ctrl-X arrêt. Ne saisissez aucun secret.".into(),
         ], scroll: 0, panels: false, dashboard: false, setup: None, pending_execution: false, pending_profile: None, approval_scroll: 0, approval_id: None, pending_pairing: None, pending_since_ms: 0, seen_feed: Vec::new(), seen_host_job: String::new() }
@@ -451,7 +451,7 @@ impl<'a> Conversation<'a> {
                 let snapshot = self.live.host.lock().unwrap_or_else(|p| p.into_inner()).mission();
                 let audited = self.live.kernel.lock().unwrap_or_else(|p| p.into_inner()).note(crate::now_ms(), "mission.export.intent", "explicit local metadata export; path and content omitted").is_ok();
                 if !audited { self.say("Export refusé : journal indisponible.".into()); return; }
-                self.say(match proxtrace_server::mission::export_snapshot(&snapshot, std::path::Path::new(path)) {
+                self.say(match my_jarvis_server::mission::export_snapshot(&snapshot, std::path::Path::new(path)) {
                     Ok(()) => "Carnet exporté en JSON par création exclusive. Aucun écrasement ; aucun contenu de capture/frappe/sortie. Gardez ce fichier dans un emplacement privé.".into(),
                     Err(_) => "Export impossible : indiquez un chemin absolu privé dans un dossier existant et un nom neuf. Vérifiez les droits et l’espace disque ; un fichier partiel peut subsister si l’écriture a échoué.".into(),
                 });
@@ -476,7 +476,7 @@ impl<'a> Conversation<'a> {
                 let grant = parse_access_grant(&words);
                 match grant {
                     Ok(grant) => {
-                        let automatic = grant.profile == proxtrace_core::access::Profile::Full;
+                        let automatic = grant.profile == my_jarvis_core::access::Profile::Full;
                         self.pending_profile = Some(grant);
                         self.say(format!("DANGER · droits du compte hors dossier : fichiers accessibles (secrets compris), création, écrasement, suppression, sessions, réseau et programmes arbitraires. Ce n’est pas une sandbox. Aucun retour arrière garanti. Mode {}. Vérifiez les règles avec /access après activation. Temporaire, non enregistré ; UAC non implémenté ; bureau Windows seulement. Tapez /access confirm-profile pour activer, /access revoke pour annuler.", if automatic { "FULL AUTO : AUCUNE confirmation par commande (chaque action est journalisée ; Ctrl-R révoque)" } else { "SUPERVISÉ : règles ask/auto/deny sélectionnées" }));
                     }
@@ -489,9 +489,9 @@ impl<'a> Conversation<'a> {
                 let grant = self.pending_profile.clone();
                 let result: Result<(), String> = (|| {
                     let grant = grant.ok_or("Choisissez d’abord /access full SECONDES ou /access supervised SECONDES.")?;
-                    if proxtrace_platform::controlled::elevated()? { return Err("Relancez sans administrateur ; UAC non implémenté.".into()); }
+                    if my_jarvis_platform::controlled::elevated()? { return Err("Relancez sans administrateur ; UAC non implémenté.".into()); }
                     let mut kernel = self.live.kernel.lock().unwrap_or_else(|p| p.into_inner());
-                    if kernel.state() != proxtrace_core::session::State::Admitted { return Err(ADMISSION_FIRST.into()); }
+                    if kernel.state() != my_jarvis_core::session::State::Admitted { return Err(ADMISSION_FIRST.into()); }
                     kernel.note(crate::now_ms(), "host.access.grant-intent", &format!("profile={}; seconds={}; volatile; standard user", grant.profile.name(), grant.seconds)).map_err(|e| format!("audit: {:?}", e))?;
                     self.live.host.lock().unwrap_or_else(|p| p.into_inner()).activate(grant).map_err(str::to_string)
                 })();
@@ -508,9 +508,9 @@ impl<'a> Conversation<'a> {
             "/access confirm-execution" => {
                 let result: Result<(), String> = (|| {
                     if !self.pending_execution { return Err("Demandez d’abord /access request-execution et lisez l’avertissement.".into()); }
-                    if proxtrace_platform::controlled::elevated()? { return Err("Relancez Proxtrace sans administrateur. L’élévation UAC n’est pas implémentée.".into()); }
+                    if my_jarvis_platform::controlled::elevated()? { return Err("Relancez My Jarvis sans administrateur. L’élévation UAC n’est pas implémentée.".into()); }
                     let mut kernel = self.live.kernel.lock().unwrap_or_else(|p| p.into_inner());
-                    if kernel.state() != proxtrace_core::session::State::Admitted { return Err(ADMISSION_FIRST.into()); }
+                    if kernel.state() != my_jarvis_core::session::State::Admitted { return Err(ADMISSION_FIRST.into()); }
                     kernel.note(crate::now_ms(), "host.access.grant-intent", "session only; current-user execution; always ask").map_err(|e| format!("audit: {:?}", e))?;
                     self.live.host.lock().unwrap_or_else(|p| p.into_inner()).grant().map_err(str::to_string)
                 })();
@@ -569,8 +569,8 @@ impl<'a> Conversation<'a> {
                 }
             }
             "/toolsets" => {
-                let lines: Vec<String> = proxtrace_core::access::PRESET_NAMES.iter()
-                    .map(|n| format!("{} : {}", n, proxtrace_core::access::preset_rules(n).unwrap_or_default()))
+                let lines: Vec<String> = my_jarvis_core::access::PRESET_NAMES.iter()
+                    .map(|n| format!("{} : {}", n, my_jarvis_core::access::preset_rules(n).unwrap_or_default()))
                     .collect();
                 self.say(format!("Toolsets · {}\nChaque preset est un profil supervisé abrégé. Activer : /access preset SECONDES <nom>, puis /access confirm-profile. /toolsets lui-même ne donne aucun droit.", lines.join("\n")));
             }
@@ -633,7 +633,7 @@ impl Panel for Conversation<'_> {
                 (host.status(), host.mission())
             }; // Release Host before view() inspects Kernel.
             let v = self.live.view();
-            f.set(0, " PROXTRACE · POSTE DE CONTRÔLE · Ctrl-X ARRÊT");
+            f.set(0, " MY-JARVIS · POSTE DE CONTRÔLE · Ctrl-X ARRÊT");
             f.set(1, &authority_banner(&status));
             f.set(2, &format!(" Agent {} · session {} · tunnel {} · agents {}", safe(v.agent.as_deref().unwrap_or("absent")), safe(&v.state), safe(&v.tunnel), self.live.agents.len()));
             f.set(3, &format!(" Règles exec={} observation={} saisie={}", status["rules"]["exec"], status["rules"]["observe"], status["rules"]["input"]));
@@ -652,7 +652,7 @@ impl Panel for Conversation<'_> {
         }
         if self.panels || self.live.typing.is_some() {
             let view = self.live.view();
-            let mut f = proxtrace_screen::render::render(&view, size, tick);
+            let mut f = my_jarvis_screen::render::render(&view, size, tick);
             let host = self.live.host.lock().unwrap_or_else(|p| p.into_inner()).status();
             f.set(1, &authority_banner(&host));
             if f.height() > 0 { let last = f.height() - 1; let old = f.line(last).to_string(); f.set(last, &format!("Q/Échap retour conversation · Ctrl-X ARRÊT | {}", old)); }
@@ -666,7 +666,7 @@ impl Panel for Conversation<'_> {
         // Title line carries the whole session at a glance — state, agent, budget, roster, mode — with a
         // spinner only while work is actually in flight, so stillness and activity read differently.
         let busy = !host["job"].is_null() || self.pending_pairing.is_some();
-        f.set(0, &format!("\x1b[38;5;173m Proxtrace\x1b[0m  {} · {} · budget {} · agents {} · {}{}", safe(&v.state), safe(v.agent.as_deref().unwrap_or("en attente d’agent")), safe(&v.budget), self.live.agents.len(), mode_short(&host), if busy { format!(" {}", spinner(tick)) } else { String::new() }));
+        f.set(0, &format!("\x1b[38;5;173m My Jarvis\x1b[0m  {} · {} · budget {} · agents {} · {}{}", safe(&v.state), safe(v.agent.as_deref().unwrap_or("en attente d’agent")), safe(&v.budget), self.live.agents.len(), mode_short(&host), if busy { format!(" {}", spinner(tick)) } else { String::new() }));
         f.set(1, &format!(" {} · tunnel {}", safe(&v.workspace), safe(&v.tunnel)));
         f.set(2, &authority_banner(&host));
         let rows: Vec<_> = self.lines.iter().flat_map(|line| wrap(line, w.saturating_sub(2))).collect();
@@ -854,7 +854,7 @@ mod tests {
 
     #[test]
     fn access_grants_and_setup_words_say_what_happens_next() {
-        use proxtrace_core::access::{Capability, Profile, Rule};
+        use my_jarvis_core::access::{Capability, Profile, Rule};
         let full = parse_access_grant(&["/access", "full", "900"]).unwrap();
         assert_eq!(full.profile, Profile::Full);
         assert_eq!(full.rule(Capability::Execute), Rule::Auto);
@@ -1043,7 +1043,7 @@ mod tests {
         assert_eq!(agent_role("WORKER-2"), "exécutant");
         assert_eq!(agent_role("Agent Arena"), "agent");
         // Presets parse like supervised grants and expand to their named rules.
-        use proxtrace_core::access::{Capability, Profile, Rule};
+        use my_jarvis_core::access::{Capability, Profile, Rule};
         let coding = parse_access_grant(&["/access", "preset", "900", "coding"]).unwrap();
         assert_eq!(coding.profile, Profile::Supervised);
         assert_eq!(coding.rule(Capability::Observe), Rule::Auto);

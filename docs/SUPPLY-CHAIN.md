@@ -19,7 +19,7 @@ Toutes les actions GitHub sont épinglées à un SHA de commit, comme dans `ci.y
 minisign -Vm jarvis-setup.exe -P <clé-publique>
 ```
 
-`release.yml` conserve volontairement son flux existant : la machine CI **ne signe pas** et `cargo run --example sign_manifest` produit `latest.json` hors-ligne avec la clé de release, que `proxtrace update` vérifie avant de télécharger l'exécutable. `scripts/sign-release.sh` est un complément libre optionnel pour signer aussi les artefacts externes avec minisign ; il n'introduit aucun secret dans le dépôt ni ne modifie le flux de release actuel (limite connue : la clé minisign doit être publiée manuellement avec la release).
+`release.yml` conserve volontairement son flux existant : la machine CI **ne signe pas** et `cargo run --example sign_manifest` produit `latest.json` hors-ligne avec la clé de release, que `my-jarvis update` vérifie avant de télécharger l'exécutable. `scripts/sign-release.sh` est un complément libre optionnel pour signer aussi les artefacts externes avec minisign ; il n'introduit aucun secret dans le dépôt ni ne modifie le flux de release actuel (limite connue : la clé minisign doit être publiée manuellement avec la release).
 
 ## Reproductibilité
 

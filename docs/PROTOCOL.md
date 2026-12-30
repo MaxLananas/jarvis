@@ -6,10 +6,10 @@
 
 Everything an agent does, it does by making an HTTP request to the machine's local server through the tunnel. There is
 no SDK required, no handshake beyond pairing, and no hidden channel: if it is not in this document, the server does not
-do it. The same protocol in prose-but-shorter form is printed by `proxtrace guide`, and the same thing as code is
-`clients/proxtrace_agent.py`.
+do it. The same protocol in prose-but-shorter form is printed by `my-jarvis guide`, and the same thing as code is
+`clients/my_jarvis_agent.py`.
 
-An agent reading this instead of `proxtrace guide` is not missing anything. `guide` is for the agent that is about to
+An agent reading this instead of `my-jarvis guide` is not missing anything. `guide` is for the agent that is about to
 connect; this page is for the person reviewing what the connection is.
 
 ## Envelope
@@ -177,4 +177,4 @@ not an OS sandbox. Workspace filesystem routes are unchanged.
 
 ## Autorité multi-agents optionnelle
 
-Le scheduler `proxtrace multi` utilise un port/service distinct et le namespace `/pxm1/`, sans ouvrir les grants du serveur `/px1/` à plusieurs identités. Même canonicalisation de signatures et headers px1 ; session aléatoire propre par démarrage et nonces contrôlés. Le client `multi` conserve `.multi-session`, séparée de la session historique. Les routes sont POST JSON : pair/begin, pair/prove, pair/resume, hello, poll, claim, result, read, create, message, propose. Les routes administratives ne sont pas exposées sur le réseau : la console locale seule accorde/révoque et applique un plan. Les codes ne circulent jamais dans les réponses. Voir le parcours multi-agents, décrit dans spec/PROXTRACE-SPEC.md pour les corps exacts, bornes, retries et limites. Aucun endpoint exec/desktop/browser n’est exposé par ce namespace.
+Le scheduler `my-jarvis multi` utilise un port/service distinct et le namespace `/pxm1/`, sans ouvrir les grants du serveur `/px1/` à plusieurs identités. Même canonicalisation de signatures et headers px1 ; session aléatoire propre par démarrage et nonces contrôlés. Le client `multi` conserve `.multi-session`, séparée de la session historique. Les routes sont POST JSON : pair/begin, pair/prove, pair/resume, hello, poll, claim, result, read, create, message, propose. Les routes administratives ne sont pas exposées sur le réseau : la console locale seule accorde/révoque et applique un plan. Les codes ne circulent jamais dans les réponses. Voir le parcours multi-agents, décrit dans spec/MY-JARVIS-SPEC.md pour les corps exacts, bornes, retries et limites. Aucun endpoint exec/desktop/browser n’est exposé par ce namespace.

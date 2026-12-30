@@ -2,8 +2,8 @@
 //! be used to join the fleet; redeeming consumes it immediately, and guessing is rate-limited.
 
 use crate::identity::{NodeId, NodeIdentity};
-use proxtrace_core::pairing::RateLimiter;
-use proxtrace_core::time::Clock;
+use my_jarvis_core::pairing::RateLimiter;
+use my_jarvis_core::time::Clock;
 use std::collections::BTreeMap;
 
 pub const CODE_TTL_MS: u64 = 300_000;
@@ -40,14 +40,14 @@ impl EnrollmentDesk {
     }
 
     /// Issue a fresh one-time code. `rng` is supplied so tests are deterministic.
-    pub fn issue(&mut self, clock: &dyn Clock, rng: &dyn proxtrace_core::rng::Rng) -> Result<String, EnrollError> {
+    pub fn issue(&mut self, clock: &dyn Clock, rng: &dyn my_jarvis_core::rng::Rng) -> Result<String, EnrollError> {
         let now = clock.now_ms();
         if let Some(limiter) = &mut self.limiter { limiter.allow(now).map_err(EnrollError::rate_from)?; }
         self.codes.retain(|_, c| c.expires_ms > now);
         if self.codes.len() >= MAX_PENDING { return Err(EnrollError::Full); }
         let mut bytes = [0u8; 12];
         rng.fill(&mut bytes);
-        let code = proxtrace_core::ids::encode(&bytes, 20);
+        let code = my_jarvis_core::ids::encode(&bytes, 20);
         let tag = blake3::hash(format!("px1enroll-v1|{}", code).as_bytes()).to_hex().to_string();
         self.codes.insert(tag.clone(), Code { expires_ms: now + CODE_TTL_MS });
         Ok(code)
@@ -75,9 +75,9 @@ impl EnrollmentDesk {
 }
 
 impl EnrollError {
-    fn rate_from(e: proxtrace_core::pairing::PairError) -> Self {
+    fn rate_from(e: my_jarvis_core::pairing::PairError) -> Self {
         match e {
-            proxtrace_core::pairing::PairError::RateLimited(ms) => EnrollError::RateLimited(ms),
+            my_jarvis_core::pairing::PairError::RateLimited(ms) => EnrollError::RateLimited(ms),
             _ => EnrollError::RateLimited(1_000),
         }
     }
@@ -86,8 +86,8 @@ impl EnrollError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proxtrace_core::rng::SeededRng;
-    use proxtrace_core::time::FakeClock;
+    use my_jarvis_core::rng::SeededRng;
+    use my_jarvis_core::time::FakeClock;
 
     #[test]
     fn a_code_is_single_use_and_bound_to_the_redeeming_key() {

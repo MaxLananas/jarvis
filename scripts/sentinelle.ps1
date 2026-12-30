@@ -2,7 +2,7 @@
 # Lancee par la tache planifiee "JARVIS sentinelle" (voir installer-sentinelle.cmd).
 $ErrorActionPreference = 'SilentlyContinue'
 $mods = Split-Path -Parent $PSScriptRoot
-$exe  = Join-Path $mods 'target\release\proxtrace-jarvis.exe'
+$exe  = Join-Path $mods 'target\release\my-jarvis.exe'
 $log  = Join-Path $mods 'notes\sentinelle.log'
 $lock = Join-Path $mods 'notes\maj-en-cours.lock'
 function Note($m) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')  $m" | Add-Content -Path $log }
@@ -11,7 +11,7 @@ $redemarrages = @()
 while ($true) {
     Start-Sleep -Seconds 20
     if (Test-Path $lock) { continue }
-    $vivant = Get-Process -Name 'proxtrace-jarvis' -ErrorAction SilentlyContinue
+    $vivant = Get-Process -Name 'my-jarvis' -ErrorAction SilentlyContinue
     if ($vivant) { continue }
     # plus de trois relances en une heure : on s'arrete plutot que de boucler
     $maintenant = Get-Date

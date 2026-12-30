@@ -584,7 +584,7 @@ fn decorate_request(
         let key = auth.clone().unwrap_or_else(|| "0000000000".to_string());
         request
             .header("apikey", key)
-            .header("Client-Agent", format!("ProxtraceJarvis:{VERSION}:local"))
+            .header("Client-Agent", format!("MyJarvis:{VERSION}:local"))
     } else if !target.keyless && !base.contains("localhost") && !base.contains("127.0.0.1") {
         if let Some(key) = auth {
             return request.bearer_auth(key);
@@ -1045,7 +1045,7 @@ async fn fetch_models_target(state: &Arc<AppState>, target: &ProviderTarget) -> 
         let anon = key.clone().unwrap_or_else(|| "0000000000".to_string());
         request = request
             .header("apikey", anon)
-            .header("Client-Agent", format!("ProxtraceJarvis:{VERSION}:local"));
+            .header("Client-Agent", format!("MyJarvis:{VERSION}:local"));
     } else if let Some(key) = key.clone() {
         request = request.bearer_auth(key);
     }

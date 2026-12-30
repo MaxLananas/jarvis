@@ -1,19 +1,19 @@
 //! Live smoke tests — `#[ignore]`d, run manually with real keys:
 //!
 //! ```sh
-//! ANTHROPIC_API_KEY=… cargo test -p proxtrace-harness --test smoke -- --ignored --nocapture
+//! ANTHROPIC_API_KEY=… cargo test -p my-jarvis-harness --test smoke -- --ignored --nocapture
 //! OPENAI_COMPAT_BASE_URL=http://localhost:3001/v1 OPENAI_COMPAT_MODEL=auto \
-//!   cargo test -p proxtrace-harness --test smoke -- --ignored --nocapture
+//!   cargo test -p my-jarvis-harness --test smoke -- --ignored --nocapture
 //! OLLAMA_BASE_URL=http://localhost:11434/v1 OLLAMA_MODEL=llama3.1 \
-//!   cargo test -p proxtrace-harness --test smoke -- --ignored --nocapture
+//!   cargo test -p my-jarvis-harness --test smoke -- --ignored --nocapture
 //! ```
 //!
 //! They are listed in the PR body and never run without keys: each test
 //! returns early (pass) when its env is absent, so even `--ignored`
 //! without keys is safe on a keyless machine.
 
-use proxtrace_harness::provider::{CompletionRequest, LlmProvider, Message};
-use proxtrace_harness::real::{env_api_key, AnthropicProvider, OpenAiCompatProvider};
+use my_jarvis_harness::provider::{CompletionRequest, LlmProvider, Message};
+use my_jarvis_harness::real::{env_api_key, AnthropicProvider, OpenAiCompatProvider};
 use std::time::Duration;
 
 fn ping_req(model: &str) -> CompletionRequest {

@@ -453,7 +453,7 @@ pub fn starter_skills() -> Vec<Skill> {
             &["build", "windows", "cargo"],
             r#"## Étapes
 1. Charger l'environnement MSVC : `call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"`.
-2. Compiler en **dev** avec un target-dir séparé : `cargo build -p proxtrace-jarvis --target-dir target-night`. Ne jamais prendre `--release` par défaut : ~6 minutes contre ~20 secondes en dev, pour le même comportement.
+2. Compiler en **dev** avec un target-dir séparé : `cargo build -p my-jarvis --target-dir target-night`. Ne jamais prendre `--release` par défaut : ~6 minutes contre ~20 secondes en dev, pour le même comportement.
 3. Copier le binaire vers `Jarvis-Nuit-vXX.exe` et vérifier taille + SHA256 (`certutil -hashfile`).
 4. Ne jamais tuer le exe en cours d'exécution pour builder : le tunnel px1 tourne à chaque lancement (nouvelle URL, nouveau code d'appairage).
 "#,
@@ -465,7 +465,7 @@ pub fn starter_skills() -> Vec<Skill> {
             r#"## Étapes
 1. **Rouge prouvé** : écrire le test qui échoue sur l'ancien code et le lancer — un RED sans preuve ne prouve rien.
 2. **Vert minimal** : le plus petit changement qui fait passer le test, rien de plus.
-3. **Suite complète** : `cargo test -p proxtrace-jarvis --lib` (vcvars64 chargé) — zéro régression tolérée.
+3. **Suite complète** : `cargo test -p my-jarvis --lib` (vcvars64 chargé) — zéro régression tolérée.
 4. Journaliser avant d'agir, livrer en Forge : issue + PR ouverte, jamais de merge sans ordre humain explicite.
 "#,
         ),

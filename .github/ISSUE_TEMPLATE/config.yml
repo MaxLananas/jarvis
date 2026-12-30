@@ -3,8 +3,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: A security problem, reported privately
-    url: https://github.com/goldggs/Proxtrace/security/advisories/new
+    url: https://github.com/MaxLananas/jarvis/security/advisories/new
     about: Do not open an issue with an exploit in it. SECURITY.md says what to send, and what not to send.
   - name: Read the documents first
-    url: https://github.com/goldggs/Proxtrace/blob/main/docs/README.md
+    url: https://github.com/MaxLananas/jarvis/blob/main/docs/README.md
     about: Architecture, the wire, the tools, the folder line, privacy, what is actually tested, and the trust page.

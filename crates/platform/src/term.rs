@@ -9,7 +9,7 @@
 //! stream, a console that refuses to enter raw mode. Every function returns an error or a fallback rather than
 //! panicking, because a person who pipes the output somewhere should get text, not a crash.
 
-use proxtrace_core::errors::ToolError;
+use my_jarvis_core::errors::ToolError;
 
 /// Columns and rows, in cells.
 pub fn size() -> Option<(u16, u16)> {
@@ -35,7 +35,7 @@ impl Raw {
     ///
     /// SIGINT is deliberately left alone. A person who cannot remember how to leave should still have the one key
     /// that always works.
-    #[allow(clippy::result_large_err)] // ToolError imposé par proxtrace-core, hors zone
+    #[allow(clippy::result_large_err)] // ToolError imposé par my-jarvis-core, hors zone
     pub fn enter() -> Result<Raw, ToolError> {
         #[cfg(unix)]
         {

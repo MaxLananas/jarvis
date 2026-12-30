@@ -286,7 +286,7 @@ fn every_tool_that_is_built_is_described_in_the_tools_document() {
 /// The fingerprint the documents tell a person to read out loud is the one the program carries.
 #[test]
 fn the_release_key_fingerprint_in_the_documents_is_the_one_in_the_binary() {
-    let carried = proxtrace_app_trust::fingerprint_here();
+    let carried = my_jarvis_cli_trust::fingerprint_here();
     let mut wrong = Vec::new();
     for document in documents() {
         let text = text_of(&document);
@@ -298,19 +298,19 @@ fn the_release_key_fingerprint_in_the_documents_is_the_one_in_the_binary() {
 }
 
 /// A small shim so the test can ask the binary's own answer without the crate being a library. The fingerprint is
-/// printed by `proxtrace key`, so the test runs it — one process, for one line, and it cannot drift from the code.
-mod proxtrace_app_trust {
+/// printed by `my-jarvis key`, so the test runs it — one process, for one line, and it cannot drift from the code.
+mod my_jarvis_cli_trust {
     pub fn fingerprint_here() -> String {
         // The binary keeps its state under the app-data folder and refuses to start without one. A test shell
         // (CI, a service session, an agent's job) may not carry APPDATA even though a desktop login always does,
         // so give the child a scratch one instead of inheriting whatever the runner happened to have.
-        let scratch = std::env::temp_dir().join(format!("proxtrace-docs-key-{}", std::process::id()));
+        let scratch = std::env::temp_dir().join(format!("my-jarvis-docs-key-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&scratch);
-        let out = std::process::Command::new(env!("CARGO_BIN_EXE_proxtrace"))
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_my-jarvis-cli"))
             .arg("key")
             .env("APPDATA", &scratch)
             .output()
-            .expect("proxtrace key should run");
+            .expect("my-jarvis key should run");
         let text = String::from_utf8_lossy(&out.stdout).to_string();
         // The line reads `release key: 04A9 0356 ...`; the fingerprint is the two groups of four hex digits.
         for line in text.lines() {
@@ -326,6 +326,6 @@ mod proxtrace_app_trust {
                 }
             }
         }
-        panic!("`proxtrace key` printed no fingerprint:\n{}", text);
+        panic!("`my-jarvis key` printed no fingerprint:\n{}", text);
     }
 }

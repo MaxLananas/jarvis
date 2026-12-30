@@ -6,7 +6,7 @@
 
 ## Activation exacte depuis le terminal
 
-1. Démarrer Proxtrace **sans administrateur**, partager le dossier voulu et appairer/admettre normalement le client. Aucune nouvelle autorité PC au démarrage.
+1. Démarrer My Jarvis **sans administrateur**, partager le dossier voulu et appairer/admettre normalement le client. Aucune nouvelle autorité PC au démarrage.
 2. Entrer `/access` pour les capacités et l’état.
 3. Choisir **un** profil temporaire :
    * `/access full 900` : quinze minutes d’exécution et d’actions bureau automatiques ;
@@ -62,23 +62,23 @@ Python 3.8+, `python -m pip install blake3`. Les exemples PowerShell suivants su
 
 ```powershell
 $addr = 'https://VOTRE-ADRESSE-DE-TUNNEL'
-python clients/proxtrace_agent.py keygen --key agent.key
-python clients/proxtrace_agent.py pair --address $addr --key agent.key --name mon-agent
-# Saisir le code affiché au terminal Proxtrace ; admettre localement.
-python clients/proxtrace_agent.py hello --address $addr --key agent.key --path /px1/self
-# Côté Proxtrace : /access full 900 puis /access confirm-profile.
-python clients/proxtrace_agent.py host status --address $addr --key agent.key
-python clients/proxtrace_agent.py host exec --address $addr --key agent.key --program 'C:\Windows\System32\cmd.exe' --cwd 'C:\Users\Alice' --args-json '["/D","/C","echo host-ok & exit 7"]' --explain 'Phrase et code de test'
-python clients/proxtrace_agent.py host status --address $addr --key agent.key
+python clients/my_jarvis_agent.py keygen --key agent.key
+python clients/my_jarvis_agent.py pair --address $addr --key agent.key --name mon-agent
+# Saisir le code affiché au terminal My Jarvis ; admettre localement.
+python clients/my_jarvis_agent.py hello --address $addr --key agent.key --path /px1/self
+# Côté My Jarvis : /access full 900 puis /access confirm-profile.
+python clients/my_jarvis_agent.py host status --address $addr --key agent.key
+python clients/my_jarvis_agent.py host exec --address $addr --key agent.key --program 'C:\Windows\System32\cmd.exe' --cwd 'C:\Users\Alice' --args-json '["/D","/C","echo host-ok & exit 7"]' --explain 'Phrase et code de test'
+python clients/my_jarvis_agent.py host status --address $addr --key agent.key
 # Répéter host status jusqu’à state=finished ; vérifier code=7 et stdout.
-python clients/proxtrace_agent.py desktop capture --address $addr --key agent.key --output bureau.bmp
+python clients/my_jarvis_agent.py desktop capture --address $addr --key agent.key --output bureau.bmp
 # Le fichier local est créé exclusivement : changer de nom pour la capture suivante.
 # Après analyse de l’image, choisir les coordonnées originales d’un champ voulu :
-python clients/proxtrace_agent.py desktop click --address $addr --key agent.key --x 300 --y 200
-python clients/proxtrace_agent.py desktop text --address $addr --key agent.key --text 'Bonjour'
-python clients/proxtrace_agent.py desktop key --address $addr --key agent.key --press enter
-python clients/proxtrace_agent.py host cancel --address $addr --key agent.key
-# Côté Proxtrace : Ctrl-R, puis vérifier que host exec/desktop sont refusés.
+python clients/my_jarvis_agent.py desktop click --address $addr --key agent.key --x 300 --y 200
+python clients/my_jarvis_agent.py desktop text --address $addr --key agent.key --text 'Bonjour'
+python clients/my_jarvis_agent.py desktop key --address $addr --key agent.key --press enter
+python clients/my_jarvis_agent.py host cancel --address $addr --key agent.key
+# Côté My Jarvis : Ctrl-R, puis vérifier que host exec/desktop sont refusés.
 ```
 
 L’intégrateur doit séquencer les jobs, conserver les résultats, gérer erreurs/expiration et refaire une capture pour vérifier les effets. Ne pas cliquer aveuglément les coordonnées d’exemple. Les commandes ne sont pas approuvées individuellement en `full`. Cet exemple décrit le chemin réel, **pas une validation manuelle effectuée sur un bureau Windows pendant ce développement**.

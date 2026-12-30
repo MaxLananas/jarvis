@@ -13,8 +13,8 @@ use crate::frame::Frame;
 use crate::layout::Size;
 use crate::render::render;
 use crate::view::View;
-use proxtrace_core::errors::ToolError;
-use proxtrace_platform::term;
+use my_jarvis_core::errors::ToolError;
+use my_jarvis_platform::term;
 use std::io::Write;
 use std::time::Duration;
 

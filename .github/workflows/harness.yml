@@ -57,12 +57,12 @@ jobs:
           RUSTFLAGS: -D warnings
         run: |
           set -o pipefail
-          cargo build -p proxtrace-harness --all-targets --locked 2>&1 | tee harness-build.log
+          cargo build -p my-jarvis-harness --all-targets --locked 2>&1 | tee harness-build.log
 
       - name: test harness
         run: |
           set +e
-          cargo test -p proxtrace-harness --locked > harness-test.log 2>&1
+          cargo test -p my-jarvis-harness --locked > harness-test.log 2>&1
           status=$?
           tail -n 60 harness-test.log
           echo "status=$status" >> "$GITHUB_OUTPUT"
@@ -71,7 +71,7 @@ jobs:
 
       - name: eval gate (planner vs naive baseline, blocking)
         if: steps.test.outputs.status == '0'
-        run: cargo run -p proxtrace-harness --example eval_demo --locked
+        run: cargo run -p my-jarvis-harness --example eval_demo --locked
 
       # TODO(diag): remove before merge — the dev sandbox cannot read
       # Actions log blobs (egress proxy), so failures are echoed as a PR
@@ -81,7 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cargo build -p proxtrace-harness --all-targets > lockfix.log 2>&1 || true
+          cargo build -p my-jarvis-harness --all-targets > lockfix.log 2>&1 || true
           git diff Cargo.lock > lock.diff || true
           {
             echo "### harness CI failure (temporary diag)"

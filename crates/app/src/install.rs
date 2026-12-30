@@ -13,7 +13,7 @@
 //! What installing a helper does not promise, said here rather than in a footnote: a verified helper is the file
 //! we chose, not a file that behaves. It runs with the user's rights, and the pin says nothing about that.
 
-use proxtrace_tunnel::verify::{hash, verify, Pin, VerifyError};
+use my_jarvis_tunnel::verify::{hash, verify, Pin, VerifyError};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -199,8 +199,8 @@ pub fn read_record(app_dir: &Path) -> Option<Installed> {
 mod tests {
     use super::*;
     use ed25519_dalek::{Signer, SigningKey};
-    use proxtrace_core::auth::b64_encode;
-    use proxtrace_tunnel::verify::statement;
+    use my_jarvis_core::auth::b64_encode;
+    use my_jarvis_tunnel::verify::statement;
 
     const HELPER: &[u8] = b"pretend this is a forty megabyte tunnel helper";
 
@@ -219,7 +219,7 @@ mod tests {
     }
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("proxtrace-install-{}-{}", name, std::process::id()));
+        let dir = std::env::temp_dir().join(format!("my-jarvis-install-{}-{}", name, std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

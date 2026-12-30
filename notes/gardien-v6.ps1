@@ -1,4 +1,4 @@
-$racine='C:\Users\MAXENCE\Documents\Proxtrace\Mods'
+$racine='C:\Users\MAXENCE\Documents\My Jarvis\Mods'
 $tk=$null;$er=$null
 [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $racine 'scripts\gardien.ps1'),[ref]$tk,[ref]$er)
 if ($er -and $er.Count -gt 0) { 'SYNTAXE KO'; $er | Select-Object -First 3 | ForEach-Object { '  ligne ' + $_.Extent.StartLineNumber + ' : ' + $_.Message } } else { 'SYNTAXE OK' }

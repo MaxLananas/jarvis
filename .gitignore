@@ -7,7 +7,7 @@
 /notes/pasted-log.md
 /notes/raw-dump.md
 
-# Everything the app writes at runtime lives under %APPDATA%\proxtrace, never here. If any of it turns up in a
+# Everything the app writes at runtime lives under %APPDATA%\my-jarvis, never here. If any of it turns up in a
 # working copy, it is a bug and it should not be committed on the way past.
 /audit
 /journal

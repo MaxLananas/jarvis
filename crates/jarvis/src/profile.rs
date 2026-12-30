@@ -32,7 +32,7 @@ pub const PROFILE_FACTS: &[&str] = &[
     "Projet Révise : outil de révision scolaire par génération de flashcards/quiz depuis les documents de l'élève ; vérifier son état actuel avant d'affirmer ce qui est développé.",
     "Projet SIGNAL : collectif numérique de jeunes autour du numérique, de l'IA et de la création ; vérifier le statut actuel avant de le considérer actif.",
     "Projets Rust type TerraGen : génération/optimisation de données et de terrains, avec benchmarks réels et mesures plutôt que des optimisations supposées.",
-    "Proxtrace : protocole d'agents autorisés sur son PC (fichiers, exécution, bureau) ; la distinction action exécutée vs action annoncée est centrale pour lui.",
+    "My Jarvis : protocole d'agents autorisés sur son PC (fichiers, exécution, bureau) ; la distinction action exécutée vs action annoncée est centrale pour lui.",
     "Design : sensibilité forte (Awwwards, GSAP, Bauhaus, design suisse, néoplasticisme) ; les interfaces doivent avoir une vraie direction artistique, pas un rendu générique généré.",
     "Il aime les technologies expérimentales, les petits projets GitHub peu connus et les architectures issues d'autres domaines (neurosciences, systèmes distribués, robotique).",
     "Environnement principal : Windows, PowerShell, Git, VS Code, Node.js, Python, Rust, Java ; machine de référence Intel i5-1235U / Iris Xe (à revérifier avant toute décision lourde, pas d'infrastructure GPU importante supposée).",
