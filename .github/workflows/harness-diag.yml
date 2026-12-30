@@ -22,14 +22,13 @@ jobs:
       - name: build and test harness
         id: test
         run: |
-          set +e
-          RUSTFLAGS="-D warnings" cargo build --workspace --all-targets --locked > harness-test.log 2>&1
-          build_exit=$?
-          echo "build_exit=$build_exit" >> harness-test.log
-          if [ $build_exit -eq 0 ]; then
-            cargo test --workspace --locked >> harness-test.log 2>&1
+          status=0
+          RUSTFLAGS="-D warnings" cargo build --workspace --all-targets --locked > harness-test.log 2>&1 || status=1
+          echo "build_exit_status=$status" >> harness-test.log
+          if [ "$status" -eq 0 ]; then
+            cargo test --workspace --locked >> harness-test.log 2>&1 || status=1
           fi
-          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          echo "exit=$status" >> "$GITHUB_OUTPUT"
           tail -n 300 harness-test.log
       - name: report as PR comment
         if: steps.test.outputs.exit != '0'
@@ -37,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "### harness-diag: cargo test failed (last 300 lines)"
+            echo "### harness-diag: workspace build/test failed (last 300 lines)"
             echo '```'
             tail -n 300 harness-test.log
             echo '```'
