@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { fetchComputerUseEvals, triggerEmergencyStop } from "../lib/computerUseApi";
 import { UiBadge, UiButton, UiProgress, UiTabs } from "./ui/DesignSystem";
 
 interface Mark {
@@ -24,6 +25,17 @@ export function UnifiedMissionControl() {
   const [demoMode, setDemoMode] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [scrubber, setScrubber] = useState(1);
+  const [backendLive, setBackendLive] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchComputerUseEvals().then((res) => {
+      if (mounted) setBackendLive(res.live);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   return (
     <div className="p-6 space-y-5 text-zinc-100">
@@ -35,11 +47,19 @@ export function UnifiedMissionControl() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <UiBadge tone={demoMode ? "warn" : "ok"}>{demoMode ? "DEMO MODE" : "LIVE"}</UiBadge>
+          <UiBadge tone={demoMode ? "warn" : backendLive ? "ok" : "neutral"}>
+            {demoMode ? "DEMO MODE" : backendLive ? "LIVE BACKEND" : "OFFLINE FALLBACK"}
+          </UiBadge>
           <UiButton variant="secondary" onClick={() => setDemoMode((d) => !d)}>
             Toggle Demo
           </UiButton>
-          <UiButton variant="danger" onClick={() => setStopped(true)}>
+          <UiButton
+            variant="danger"
+            onClick={() => {
+              setStopped(true);
+              void triggerEmergencyStop();
+            }}
+          >
             STOP (Esc x2)
           </UiButton>
         </div>
