@@ -15,6 +15,7 @@
 
 pub mod clipboard;
 pub mod computer_use;
+pub mod computer_use_os;
 pub mod desktop;
 pub mod inspect;
 pub mod limits;
