@@ -45,6 +45,10 @@ pub mod telegram;
 pub mod tools;
 pub mod verifier;
 
+/// The agent harness core, re-exported for desktop wiring
+/// (planner-executor, skills engine, team runner, offline evals).
+pub use proxtrace_harness as harness;
+
 use base64::Engine;
 use notes::Notes;
 use serde_json::{json, Map, Value};
