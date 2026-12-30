@@ -679,6 +679,8 @@ pub fn run() {
             nightengine::night_recover,
             nightengine::night_integrate,
             nightengine::night_consolidate,
+            nightengine::night_proposals,
+            nightengine::night_proposal_decide,
             nightengine::night_skillscan,
             nightengine::night_delete_job,
             nightengine::night_provider_pool,
