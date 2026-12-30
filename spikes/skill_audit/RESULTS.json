@@ -1,0 +1,37 @@
+{
+  "spike": "skill_audit",
+  "date_utc": "2026-12-30T03:37:52Z",
+  "max_score": 100,
+  "elapsed_ms": 0.933,
+  "results": [
+    {
+      "file": "ponytail.SKILL.md",
+      "score": 100,
+      "checks": {
+        "frontmatter_nom_desc": 15,
+        "trigger_etroit": 15,
+        "etapes_concretes": 20,
+        "limites_explicites": 15,
+        "verification": 20,
+        "budget_tokens": 15
+      },
+      "words": 592,
+      "est_tokens": 787
+    },
+    {
+      "file": "vague.SKILL.md",
+      "score": 30,
+      "checks": {
+        "frontmatter_nom_desc": 15,
+        "trigger_etroit": 0,
+        "etapes_concretes": 0,
+        "limites_explicites": 0,
+        "verification": 0,
+        "budget_tokens": 15
+      },
+      "words": 42,
+      "est_tokens": 56
+    }
+  ],
+  "verdict": "ADOPTER (porte de tri pour skills/<nom>/SKILL.md)"
+}

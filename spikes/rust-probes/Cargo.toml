@@ -1,0 +1,9 @@
+[package]
+name = "rust-probes"
+version = "0.2.0"
+edition = "2021"
+description = "R2 spike: real HTTP status probes and real dedup/stats over scan logs. std only, no crates.io deps."
+
+[dependencies]
+
+[workspace]

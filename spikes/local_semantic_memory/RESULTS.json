@@ -1,0 +1,26 @@
+{
+  "spike": "local_semantic_memory",
+  "date_utc": "2026-12-30T03:37:50Z",
+  "sqlite_vec": "v0.1.9",
+  "measurements": [
+    {
+      "vectors": 10000,
+      "dim": 384,
+      "ingest_ms": 175.1,
+      "p50_knn_ms": 8.93,
+      "p95_knn_ms": 10.09,
+      "mean_recall_at_10": 1.0,
+      "db_size_mb": 16.3
+    },
+    {
+      "vectors": 50000,
+      "dim": 384,
+      "ingest_ms": 1076.0,
+      "p50_knn_ms": 46.08,
+      "p95_knn_ms": 50.83,
+      "mean_recall_at_10": 1.0,
+      "db_size_mb": 80.0
+    }
+  ],
+  "verdict": "ADOPTER (shortcut: full scan pre-1.0, <200k vecteurs)"
+}
