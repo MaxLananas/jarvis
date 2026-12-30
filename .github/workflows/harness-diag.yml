@@ -23,7 +23,12 @@ jobs:
         id: test
         run: |
           set +e
-          cargo test -p proxtrace-harness --locked > harness-test.log 2>&1
+          RUSTFLAGS="-D warnings" cargo build --workspace --all-targets --locked > harness-test.log 2>&1
+          build_exit=$?
+          echo "build_exit=$build_exit" >> harness-test.log
+          if [ $build_exit -eq 0 ]; then
+            cargo test --workspace --locked >> harness-test.log 2>&1
+          fi
           echo "exit=$?" >> "$GITHUB_OUTPUT"
           tail -n 300 harness-test.log
       - name: report as PR comment
