@@ -19,6 +19,7 @@ pub mod computer_use;
 pub mod computer_use_os;
 pub mod desktop;
 pub mod ocr_tesseract;
+pub mod openai_provider;
 pub mod token_brain;
 pub mod inspect;
 pub mod limits;
