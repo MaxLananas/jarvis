@@ -1,5 +1,7 @@
 name: verify-titanesque
 on:
+  push:
+    branches: [arena/072211d3-jarvis]
   workflow_dispatch:
 permissions:
   contents: read
