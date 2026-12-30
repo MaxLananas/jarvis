@@ -97,7 +97,7 @@ impl UiaNode {
         let keywords: Vec<&str> = goal_lc.split_whitespace().collect();
         let mut scored = Vec::new();
         self.collect_scored(&keywords, 0, max_depth, &mut scored);
-        scored.sort_by(|a, b| b.0.cmp(&a.0));
+        scored.sort_by_key(|item| std::cmp::Reverse(item.0));
         scored.truncate(max_nodes);
         scored
     }
