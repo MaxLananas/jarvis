@@ -259,6 +259,34 @@ export function ComputerUse() {
           </div>
         </div>
       </div>
+
+      {/* Token Brain Panel (Mock-labeled until live backend connected) */}
+      <div className="p-4 rounded-lg border border-white/10 bg-white/5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-medium">Token Brain — Bandit Router, Cache &amp; Skills</h2>
+          <span className="text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/30">
+            Mock Metrics (connect backend for live)
+          </span>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <div className="p-3 rounded bg-black/30">
+            <div className="text-zinc-400">Task Budget (Fail-Closed)</div>
+            <div className="text-base font-semibold text-emerald-300">45 / 100 tok</div>
+          </div>
+          <div className="p-3 rounded bg-black/30">
+            <div className="text-zinc-400">Semantic Cache Hit-Rate</div>
+            <div className="text-base font-semibold text-sky-300">68% (1,420 saved)</div>
+          </div>
+          <div className="p-3 rounded bg-black/30">
+            <div className="text-zinc-400">Context Compression</div>
+            <div className="text-base font-semibold text-amber-300">12.4x (10k nodes)</div>
+          </div>
+          <div className="p-3 rounded bg-black/30">
+            <div className="text-zinc-400">Learned Skills (0-tok)</div>
+            <div className="text-base font-semibold text-purple-300">2 active (0 demoted)</div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
