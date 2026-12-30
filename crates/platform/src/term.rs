@@ -35,6 +35,7 @@ impl Raw {
     ///
     /// SIGINT is deliberately left alone. A person who cannot remember how to leave should still have the one key
     /// that always works.
+    #[allow(clippy::result_large_err)] // ToolError imposé par proxtrace-core, hors zone
     pub fn enter() -> Result<Raw, ToolError> {
         #[cfg(unix)]
         {

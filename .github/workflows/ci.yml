@@ -42,6 +42,9 @@ jobs:
       # `--locked` is here because the release builds with it. A version bump edits `Cargo.toml` and `Cargo.lock`
       # together, and committing only the first one passes every check on this branch and then fails the release at
       # its first step, which is how 2.2.8 was lost.
+      - name: install linux system deps (glib-sys / gdk-sys / gtk)
+        run: sudo apt-get update && sudo apt-get install -y libglib2.0-dev libgdk-pixbuf2.0-dev libgtk-3-dev
+
       - name: build without warnings
         env:
           RUSTFLAGS: -D warnings
@@ -134,6 +137,45 @@ jobs:
             Write-Host "::error title=Real UIA fixture::$message"
             exit $code
           }
+
+  computer-use:
+    name: computer-use (platform + server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: linux-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: test platform & server
+        env:
+          RUSTFLAGS: -D warnings
+        run: cargo test -p proxtrace-platform -p proxtrace-server --locked
+      - name: clippy platform & server
+        # --no-deps excludes pre-existing proxtrace-core clippy debt (errors.rs), keeping -D warnings strict on our crates.
+        run: cargo clippy --no-deps -p proxtrace-platform -p proxtrace-server --locked -- -D warnings
+
+  computer-use-windows:
+    name: computer-use (windows MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: check & test platform + server on Windows
+        env:
+          RUSTFLAGS: -D warnings
+        run: |
+          cargo check -p proxtrace-platform -p proxtrace-server --locked
+          cargo test -p proxtrace-platform -p proxtrace-server --locked --lib
 
   archive:
     name: the archive stands alone
