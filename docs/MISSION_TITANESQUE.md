@@ -63,4 +63,4 @@ session without breaking the green-tests-per-tranche rule.
 - Rust toolchain is not installed in the sandbox and `static.rust-lang.org` is unreachable. Compilation and tests ran on
   GitHub Actions (`verify-titanesque`, Ubuntu, with Tauri system deps and `desktop` built first).
 - Result on the final commit: 288 passed, 3 failed (the 3 pre-existing failures above). The new tests pass.
-- Build warnings: the lib test build compiled with no new warnings.
+- Not verified: `RUSTFLAGS=-D warnings` build of the whole workspace and the desktop TypeScript build for the new API entries. Run `ci` on the PR before merging.
