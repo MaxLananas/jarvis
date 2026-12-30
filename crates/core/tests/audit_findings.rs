@@ -63,9 +63,14 @@ fn t2_base64_decoder_rejects_misplaced_padding() {
     assert!(b64_decode("AA=AA===").is_none(), "non-canonical base64 was accepted");
 }
 
-/// T10 : tronquer la queue du journal (effacer les dernières actions) n'est pas détecté.
+/// T10 (parade) : tronquer la queue du journal est détecté par les ancres Merkle signées,
+/// alors que `verify` seul l'acceptait (EC2).
 #[test]
 fn t10_audit_verify_detects_suffix_truncation() {
+    use ed25519_dalek::SigningKey;
+    use proxtrace_core::audit::{anchor_batch, verify_with_anchors};
+    let seed = [11u8; 32];
+    let public = SigningKey::from_bytes(&seed).verifying_key().to_bytes();
     let sink = Collect::default();
     let mut chain = Chain::new(Box::new(sink.clone()));
     for i in 0..5 {
@@ -73,7 +78,11 @@ fn t10_audit_verify_detects_suffix_truncation() {
     }
     let lines = sink.0.lock().unwrap().clone();
     assert_eq!(lines.len(), 5);
-    assert!(verify(&lines[..3]).is_err(), "truncating the last two records went undetected");
+    // la baseline acceptait cette troncature :
+    assert_eq!(verify(&lines[..3]), Ok(()));
+    let anchors = vec![anchor_batch(&lines, 0, 2, &seed).unwrap(), anchor_batch(&lines, 3, 4, &seed).unwrap()];
+    assert!(verify_with_anchors(&lines[..3], &anchors, &public, None).is_err(), "truncation went undetected");
+    assert!(verify_with_anchors(&lines, &anchors, &public, None).is_ok());
 }
 
 /// T9 : un inconnu peut appeler `begin` autant qu'il veut avec des clés fraîches, sans limiteur.
