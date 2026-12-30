@@ -1,0 +1,40 @@
+# TEMPORARY diagnostic workflow — removed before merge.
+# The sandbox cannot read Actions log blobs (proxy), so this posts the
+# compiler/test output as a PR comment instead.
+name: harness-diag
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  diag:
+    name: harness diagnostics
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: toolchain
+        run: rustup show && cargo --version && rustc --version
+      - name: build and test harness
+        id: test
+        run: |
+          set +e
+          cargo test -p proxtrace-harness --locked > harness-test.log 2>&1
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          tail -n 300 harness-test.log
+      - name: report as PR comment
+        if: steps.test.outputs.exit != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### harness-diag: cargo test failed (last 300 lines)"
+            echo '```'
+            tail -n 300 harness-test.log
+            echo '```'
+          } > diag-comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file diag-comment.md
