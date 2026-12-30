@@ -15,7 +15,7 @@ serde_json = "1"
 # versions already locked for the desktop crate — no new crates.io entries.
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
 # Durable run/event storage in the app database (harness_* tables).
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 # The folder line (lexical jail) is reused, not reimplemented: `Jail::admit`
 # in proxtrace-core already refuses every spelling of an escape.
 proxtrace-core = { path = "../core" }

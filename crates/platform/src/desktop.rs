@@ -59,6 +59,8 @@ pub fn perform_checked(action: &Action, expected_window: Option<u64>) -> Result<
 #[cfg(windows)]
 mod native {
     use super::*;
+    // windows-sys 0.61 moved the Win32 BOOL alias into the shared core module.
+    use windows_sys::core::BOOL;
     use windows_sys::Win32::{
         Foundation::*,
         Graphics::Gdi::*,

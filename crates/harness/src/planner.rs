@@ -21,7 +21,7 @@ use crate::provider::{
     complete_json, elapsed_ms, CompletionRequest, CostLedger, LlmProvider, Message,
     ModelRouter, TaskKind,
 };
-use crate::context::{MemoryHook, SharedHook};
+use crate::context::SharedHook;
 use crate::store::{idempotency_key, RunStore};
 use std::sync::atomic::AtomicU64;
 use crate::tools::{Registry, ToolCall};

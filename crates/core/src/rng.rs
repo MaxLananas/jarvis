@@ -9,7 +9,7 @@ pub struct OsRng;
 
 impl Rng for OsRng {
     fn fill(&self, out: &mut [u8]) {
-        if getrandom::getrandom(out).is_err() {
+        if getrandom::fill(out).is_err() {
             // Fail closed rather than hand out predictable bytes for a pairing code.
             out.fill(0);
         }

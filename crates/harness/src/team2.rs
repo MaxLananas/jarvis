@@ -18,10 +18,9 @@
 
 use crate::codetools::{production_registry, run_bounded};
 use crate::journal::{Journal, JournalEvent};
-use crate::planner::{Budget, Executor, Plan, RunState, Step};
+use crate::planner::{Budget, Executor, Plan, RunState};
 use crate::team::{SharedBudget, TeamBudget, WorkerSpec};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -73,9 +72,14 @@ impl Blackboard {
         journal.record(JournalEvent::BlackboardPost {
             run_id: run_id.to_string(),
             worker: worker.to_string(),
-            kind: kind.as_str().to_string(),
+            note_kind: kind.as_str().to_string(),
             text,
-            ts: journal.now_ms(),
+            // ponytail: the journal owns no clock (callers stamp with
+            // theirs); blackboard notes take wall-clock millis.
+            ts: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as i64)
+                .unwrap_or(0),
         });
     }
 
@@ -166,8 +170,8 @@ pub fn collect_patch(worktree: &Path) -> Result<String, String> {
     let mut patch = tracked.stdout;
     if untracked.code == Some(0) {
         for f in untracked.stdout.lines().filter(|l| !l.trim().is_empty()) {
-            patch.push_str(&format!("\n--- /dev/null\n+++ b/{f}\n"));
             if let Ok(text) = std::fs::read_to_string(worktree.join(f)) {
+                patch.push_str(&format!("\n--- /dev/null\n+++ b/{f}\n@@ -0,0 +1,{} @@\n", text.lines().count()));
                 for line in text.lines() {
                     patch.push_str(&format!("+{line}\n"));
                 }
@@ -219,8 +223,9 @@ pub fn review_patch(repo: &Path, worker: &str, patch: &str, test_command: &[Stri
         return result;
     }
     result.applies = true;
+    let empty_program = String::new();
     let empty: Vec<String> = Vec::new();
-    let (program, args) = test_command.split_first().unwrap_or((&String::new(), &empty));
+    let (program, args) = test_command.split_first().unwrap_or((&empty_program, &empty));
     let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     let out = run_bounded(program, &arg_refs, &scratch, timeout_ms, 4 * 1024 * 1024);
     result.tests_pass = out.code == Some(0) && !out.timed_out;
@@ -259,7 +264,7 @@ pub struct WorkerOutcome {
 /// (decompose with the model tiers, or scripted in tests). This function
 /// owns what must not be forgotten: blackboard injection, failure notes,
 /// and shared-budget settle.
-pub fn run_worker(
+pub(crate) fn run_worker(
     spec: &WorkerSpec,
     plan: Plan,
     parent_budget: &Budget,
@@ -269,7 +274,10 @@ pub fn run_worker(
     blackboard: &Blackboard,
     team_budget: &SharedBudget,
 ) -> WorkerOutcome {
-    let clock_ms = journal.now_ms();
+    let clock_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
     let run_id = format!("{}-{}", spec.name, clock_ms);
     let mut state = RunState {
         run_id: run_id.clone(),
@@ -465,9 +473,9 @@ pub fn scoped_executor(spec: &WorkerSpec, workdir: &Path, journal: Arc<Journal>,
 mod tests {
     use super::*;
     use crate::clock::FakeClock;
+    use crate::planner::Step;
     use crate::tools::ToolCall;
     use serde_json::json;
-    use std::sync::atomic::AtomicBool;
 
     fn git(dir: &Path, args: &[&str]) -> bool {
         run_bounded("git", args, dir, 15_000, 64 * 1024).code == Some(0)
@@ -509,7 +517,7 @@ mod tests {
     #[test]
     fn parallel_team_builds_patches_in_worktrees_and_reviews() {
         let Some(repo) = make_repo("par") else { return };
-        let journal = Arc::new(Journal::with_clock(Arc::new(FakeClock::new(1_700_000_000_000)), Arc::new(AtomicBool::new(false))));
+        let journal = Arc::new(Journal::in_memory());
         let spec = WorkerSpec { name: "worker-1".into(), task: "add the fixed module".into(), scope: vec!["src".into()], model: None };
         let plans: HashMap<String, Plan> = HashMap::from([("worker-1".to_string(), plan_write_fixed())]);
         let report = run_team_parallel(

@@ -680,7 +680,7 @@ mod tests {
         assert_eq!(seen, "Hello world");
         assert_eq!(r.tool_calls.len(), 1);
         assert_eq!(r.tool_calls[0].name, "fs_read");
-        assert_eq!(r.tool_calls[0].args["path"], "a.txt");
+        assert_eq!(r.tool_calls[0].args["path"], "a.txt", "fixture args accumulated: {:?}", r.tool_calls[0].args);
         assert_eq!(r.input_tokens, 42);
         assert_eq!(r.output_tokens, 7);
     }
