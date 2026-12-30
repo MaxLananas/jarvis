@@ -7,7 +7,7 @@ edition = "2021"
 rust-version = "1.92"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/MaxLananas/jarvis"
-version = "2.2.9"
+version = "2.3.0"
 
 # Iteration speed is a feature: the dev profile drops debug symbols (the link step, not the code, is what
 # made a one-file change take minutes) and fans codegen out per crate. `cargo check` with a warm target is

@@ -2031,7 +2031,7 @@ dependencies = [
 
 [[package]]
 name = "my-jarvis-cli"
-version = "2.2.9"
+version = "2.3.0"
 dependencies = [
  "ed25519-dalek",
  "my-jarvis-core",
@@ -2047,7 +2047,7 @@ dependencies = [
 
 [[package]]
 name = "my-jarvis-core"
-version = "2.2.9"
+version = "2.3.0"
 dependencies = [
  "blake3",
  "ed25519-dalek",
@@ -2058,7 +2058,7 @@ dependencies = [
 
 [[package]]
 name = "my-jarvis-fleet"
-version = "2.2.9"
+version = "2.3.0"
 dependencies = [
  "blake3",
  "ed25519-dalek",
@@ -2082,7 +2082,7 @@ dependencies = [
 
 [[package]]
 name = "my-jarvis-platform"
-version = "2.2.9"
+version = "2.3.0"
 dependencies = [
  "libc",
  "my-jarvis-core",
@@ -2091,7 +2091,7 @@ dependencies = [
 
 [[package]]
 name = "my-jarvis-screen"
-version = "2.2.9"
+version = "2.3.0"
 dependencies = [
  "my-jarvis-core",
  "my-jarvis-platform",
@@ -2099,7 +2099,7 @@ dependencies = [
 
 [[package]]
 name = "my-jarvis-server"
-version = "2.2.9"
+version = "2.3.0"
 dependencies = [
  "ed25519-dalek",
  "my-jarvis-core",
@@ -2109,7 +2109,7 @@ dependencies = [
 
 [[package]]
 name = "my-jarvis-tools"
-version = "2.2.9"
+version = "2.3.0"
 dependencies = [
  "my-jarvis-core",
  "my-jarvis-tunnel",
@@ -2119,7 +2119,7 @@ dependencies = [
 
 [[package]]
 name = "my-jarvis-tunnel"
-version = "2.2.9"
+version = "2.3.0"
 dependencies = [
  "blake3",
  "ed25519-dalek",
