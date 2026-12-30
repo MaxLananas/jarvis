@@ -30,15 +30,21 @@ jobs:
           fi
           echo "exit=$status" >> "$GITHUB_OUTPUT"
           tail -n 300 harness-test.log
+      - name: eval demo (metrics for the PR body)
+        run: cargo run -p proxtrace-harness --example eval_demo --locked > eval-demo.log 2>&1 || true
       - name: report as PR comment
-        if: steps.test.outputs.exit != '0'
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "### harness-diag: workspace build/test failed (last 300 lines)"
+            echo "### harness-diag (exit=${{ steps.test.outputs.exit }})"
             echo '```'
-            tail -n 300 harness-test.log
+            grep -E "^test result|running [0-9]+ test" harness-test.log | tail -20
+            echo '--- eval_demo ---'
+            cat eval-demo.log
+            echo '--- last 120 lines of build/test log ---'
+            tail -n 120 harness-test.log
             echo '```'
           } > diag-comment.md
           gh pr comment ${{ github.event.pull_request.number }} --body-file diag-comment.md

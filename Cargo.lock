@@ -2642,6 +2642,7 @@ dependencies = [
  "ed25519-dalek",
  "futures-util",
  "proxtrace-core",
+ "proxtrace-harness",
  "proxtrace-platform",
  "proxtrace-server",
  "proxtrace-tunnel",
