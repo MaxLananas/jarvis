@@ -247,8 +247,7 @@ mod tests {
         use crate::secrets::Secret;
         let j = Journal::in_memory();
         j.register_secret("sk-ant-api03-secretsecret");
-        let mut seen = Vec::new();
-        let seen2 = std::sync::Arc::new(std::sync::Mutex::new(&mut seen));
+        let seen2: std::sync::Arc<std::sync::Mutex<Vec<String>>> = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let seen3 = seen2.clone();
         j.set_hook(std::sync::Arc::new(move |ev| {
             seen3.lock().unwrap().push(format!("{ev:?}"));
