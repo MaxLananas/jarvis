@@ -138,6 +138,25 @@ jobs:
             exit $code
           }
 
+  computer-use:
+    name: computer-use (platform + server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: linux-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: test platform & server
+        env:
+          RUSTFLAGS: -D warnings
+        run: cargo test -p proxtrace-platform -p proxtrace-server --locked
+      - name: clippy platform & server
+        run: cargo clippy -p proxtrace-platform -p proxtrace-server --locked -- -D warnings
+
   archive:
     name: the archive stands alone
     runs-on: ubuntu-latest
