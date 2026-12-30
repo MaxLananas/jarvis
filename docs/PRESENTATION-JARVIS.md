@@ -307,7 +307,7 @@ Jarvis peut être piloté à distance par un agent extérieur — c'est ainsi qu
 |---|---|
 | `agenda.rs` | Échéances et agenda |
 | `agentloop.rs` | Boucle de décision de l'agent (cycles, historique) |
-| `atelier.rs` | L'atelier de triage : capture → notes/tâches, planning hebdomadaire, export ICS, graphe |
+| `atelier.rs` | L'atelier de triage : capture → notes et tâches, planning hebdomadaire, export ICS, graphe |
 | `automation.rs` / `autoplan.rs` | Workflows automatisés et planification automatique |
 | `capture.rs` | Capture rapide universelle (`todo …` → tâche) |
 | `commands.rs` | **115 commandes Tauri** exposées au frontend (§E) |

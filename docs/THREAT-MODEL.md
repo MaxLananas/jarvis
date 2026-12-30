@@ -144,7 +144,7 @@ allégation, pas une parade.
   par lots Merkle signé par l'autorité (`audit::Anchor`) + outil offline indépendant
   `crates/fleet/src/bin/audit-verify.rs` (`audit-verify`) qui vérifie chaîne, ancres, continuité des lots et tête attendue.
 - **Audit avant correction** : `audit::verify` accepte une queue tronquée sans ancre
-  (`crates/core/tests/audit_findings.rs::t10_audit_verify_detects_suffix_truncation` échoue avant correctif).
+  (`crates/core/tests/audit_findings.rs`, test `t10_audit_verify_detects_suffix_truncation`, échoue avant correctif).
 - **Test** : `crates/core/src/audit.rs::tests::*`, `crates/fleet/tests/audit_tool.rs`.
 
 ## 3. Hypothèses et limites
