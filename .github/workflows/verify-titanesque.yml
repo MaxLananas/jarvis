@@ -8,13 +8,14 @@ permissions:
 jobs:
   rust:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: cargo test jarvis lib
         shell: bash
         run: |
+          set +e
           cargo test -p proxtrace-jarvis --lib --locked > /tmp/titan.log 2>&1
           s=$?
-          tail -n 80 /tmp/titan.log | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "::error title=cargo-test-tail::%s\n", $0}'
+          grep -E "^error|panicked|FAILED|test result|failures:" /tmp/titan.log | head -60 | while IFS= read -r l; do echo "::error title=log::$(echo "$l" | cut -c1-400)"; done
           exit $s
