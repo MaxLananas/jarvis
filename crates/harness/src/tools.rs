@@ -357,7 +357,6 @@ impl Tool for FsList {
         let mut entries = Vec::new();
         let rd = std::fs::read_dir(&dir).map_err(|e| format!("cannot list {}: {e}", dir.display()))?;
         for entry in rd.flatten() {
-            let p = entry.path();
             let name = entry.file_name().to_string_lossy().to_string();
             let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
             entries.push(json!({"name": name, "dir": is_dir}));

@@ -202,7 +202,7 @@ pub fn run_team(
     let shared = Arc::new(SharedBudget::new(budget));
     let reports: Arc<Mutex<BTreeMap<usize, WorkerReport>>> = Arc::new(Mutex::new(BTreeMap::new()));
 
-    let mut handles = Vec::new();
+    std::thread::scope(|scope| {
     for (idx, spec) in specs.iter().enumerate() {
         if idx >= MAX_WORKERS {
             conflicts.push(format!("worker \"{}\" exceeds MAX_WORKERS ({MAX_WORKERS})", spec.name));
@@ -240,8 +240,7 @@ pub fn run_team(
         let reports = reports.clone();
         let spec = spec.clone();
         let router = router.clone();
-        let run_id = run_id.to_string();
-        let handle = std::thread::spawn(move || {
+        scope.spawn(move || {
             let t0 = clock.now_ms();
             let mut report = WorkerReport {
                 name: spec.name.clone(),
@@ -298,11 +297,8 @@ pub fn run_team(
             report.ms = (clock.now_ms() - t0).max(0) as u64;
             reports.lock().expect("reports poisoned").insert(idx, report);
         });
-        handles.push(handle);
     }
-    for h in handles {
-        let _ = h.join();
-    }
+    });
 
     let map = reports.lock().expect("reports poisoned").clone();
     let workers: Vec<WorkerReport> = (0..specs.len()).filter_map(|i| map.get(&i).cloned()).collect();
@@ -331,8 +327,6 @@ pub fn run_team(
             }
         }
     }
-    let total_cost: i64 = workers.iter().map(|w| w.cost_millicents).sum();
-
     let mut merged = String::new();
     for w in &workers {
         if w.ok {
