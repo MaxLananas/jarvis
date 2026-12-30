@@ -55,7 +55,9 @@ jobs:
       - name: build without warnings
         env:
           RUSTFLAGS: -D warnings
-        run: cargo build -p proxtrace-harness --all-targets --locked
+        run: |
+          set -o pipefail
+          cargo build -p proxtrace-harness --all-targets --locked 2>&1 | tee harness-build.log
 
       - name: test harness
         run: |
@@ -82,7 +84,8 @@ jobs:
           {
             echo "### harness CI failure (temporary diag)"
             echo '```'
-            tail -n 300 harness-test.log 2>/dev/null || echo "(no test log — build step failed)"
+            tail -n 300 harness-build.log 2>/dev/null || true
+            tail -n 300 harness-test.log 2>/dev/null || true
             echo '```'
           } > harness-diag-comment.md
           gh pr comment ${{ github.event.pull_request.number }} --body-file harness-diag-comment.md || true
