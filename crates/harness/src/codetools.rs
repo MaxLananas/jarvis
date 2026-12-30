@@ -10,7 +10,7 @@
 use crate::context::{compress_output, repo_map_entries};
 use crate::tools::{enforce_write_scope, jailed_path, obj_schema, Risk, Tool, ToolCtx};
 use serde_json::{json, Value};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -444,6 +444,7 @@ impl Tool for TestRun {
 
 /// Register all production code tools into `registry`.
 pub fn register_code_tools(registry: &mut crate::tools::Registry) -> Result<(), String> {
+    use std::path::PathBuf;
     use std::sync::Arc;
     for tool in [
         Arc::new(CodeGrep) as Arc<dyn Tool>,
