@@ -98,17 +98,22 @@ pub struct Response {
     pub status: u16,
     pub reason: &'static str,
     pub body: Vec<u8>,
+    /// Correlation id shared by px1 requests, jobs and audit records.
+    pub correlation: Option<String>,
 }
 
 impl Response {
     pub fn json(status: u16, reason: &'static str, body: Vec<u8>) -> Self {
-        Response { status, reason, body }
+        Response { status, reason, body, correlation: None }
     }
 
     /// Bytes on the wire. Always closes, so an intermediary never has to guess where one request ends.
     pub fn encode(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(self.body.len() + 128);
         out.extend_from_slice(format!("HTTP/1.1 {} {}\r\n", self.status, self.reason).as_bytes());
+        if let Some(id) = &self.correlation {
+            out.extend_from_slice(format!("{}: {}\r\n", crate::CORRELATION_HEADER, id).as_bytes());
+        }
         out.extend_from_slice(b"content-type: application/json\r\n");
         out.extend_from_slice(format!("content-length: {}\r\n", self.body.len()).as_bytes());
         out.extend_from_slice(b"cache-control: no-store\r\nconnection: close\r\n\r\n");

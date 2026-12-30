@@ -26,6 +26,9 @@ use ask::{Answer, AskDesk};
 use http1::{ParseError, Parsed, Response};
 use proxtrace_core::auth::{self, NonceCache, SignedRequest};
 use proxtrace_core::capabilities::{request_hash, Authority as CapabilityAuthority, Capability};
+use proxtrace_core::jobs::{fingerprint, Idempotency, IdempotencyCache, InFlight, JobLedger};
+use proxtrace_core::observe::{correlation_of, span_json, CORRELATION_HEADER, Metrics};
+use proxtrace_core::auth::SkewTracker;
 use proxtrace_core::rng::{OsRng, Rng};
 use proxtrace_core::kernel::{Kernel, KernelError};
 use proxtrace_core::perm::{Admission, Mode, ToolPerms};
@@ -77,7 +80,13 @@ pub struct Server {
     room: PairingRoom,
     session_id: String,
     skew_ms: u64,
+    skew: SkewTracker,
     nonces: NonceCache,
+    in_flight: InFlight,
+    jobs: JobLedger,
+    idempotency: IdempotencyCache,
+    metrics: Metrics,
+    nonces_journal: Option<std::path::PathBuf>,
     /// Where the screen is told what happened. The app owns the other end.
     notices: Sender<Notice>,
     /// The tools this session may call. The server asks, it never starts anything itself.
@@ -149,7 +158,13 @@ impl Server {
             room,
             session_id: session_id.to_string(),
             skew_ms: auth::DEFAULT_SKEW_MS,
+            skew: SkewTracker::default(),
             nonces: NonceCache::new(),
+            in_flight: InFlight::default(),
+            jobs: JobLedger::default(),
+            idempotency: IdempotencyCache::new(proxtrace_core::jobs::DEFAULT_IDEMPOTENCY_TTL_MS),
+            metrics: Metrics::default(),
+            nonces_journal: None,
             notices,
             tools,
             perms: Arc::new(Mutex::new(ToolPerms::new())),
@@ -166,6 +181,26 @@ impl Server {
         }
         server
     }
+
+    /// Persist accepted nonces to an append-only journal so a process restart cannot reopen a
+    /// signed request for replay. Missing/corrupt lines only lose those entries, never grant access.
+    pub fn with_nonce_journal(mut self, path: impl Into<std::path::PathBuf>) -> Self {
+        let path = path.into();
+        let lines = std::fs::read_to_string(&path).unwrap_or_default();
+        let lines: Vec<String> = lines.lines().map(str::to_string).collect();
+        self.nonces = NonceCache::from_lines(&lines);
+        self.nonces_journal = Some(path);
+        self
+    }
+
+    /// Fill from an externally supplied nonce journal (used by online/offline persistence adapters).
+    pub fn load_nonces(&mut self, lines: &[String]) {
+        self.nonces = NonceCache::from_lines(lines);
+    }
+
+    pub fn skew_tracker(&self) -> &SkewTracker { &self.skew }
+    pub fn metrics(&self) -> &Metrics { &self.metrics }
+    pub fn jobs(&self) -> &JobLedger { &self.jobs }
 
     pub fn host(&self) -> Arc<Mutex<host::Host>> { self.host.clone() }
 
@@ -241,14 +276,25 @@ impl Server {
     /// permission list says to, and answers. A socket uses the two halves separately — see [`Server::precheck`] and
     /// [`Server::answer`] — so that the waiting can happen without this lock held.
     pub fn handle(&mut self, raw: &[u8], now_ms: u64) -> Response {
+        let started = std::time::Instant::now();
         let checked = match self.precheck(raw, now_ms) {
             Ok(checked) => checked,
-            Err(refusal) => return refusal,
+            Err(refusal) => {
+                self.metrics.count("px1.refused");
+                self.metrics.latency_us(started.elapsed().as_micros() as u64);
+                return refusal;
+            }
         };
         if let Some(refusal) = self.gate(&checked, now_ms) {
+            self.in_flight.leave();
+            self.metrics.count("px1.refused");
+            self.metrics.latency_us(started.elapsed().as_micros() as u64);
             return refusal;
         }
-        self.answer(checked, now_ms)
+        let response = self.answer(checked, now_ms);
+        self.metrics.count("px1.handled");
+        self.metrics.latency_us(started.elapsed().as_micros() as u64);
+        response
     }
 
     /// The half that decides whether the request is even a request: parse, version, pairing, signature.
@@ -280,6 +326,19 @@ impl Server {
         }
         if let Err(refusal) = self.check_capability(&parsed, now_ms) {
             return Err(refusal);
+        }
+        if let Some(key) = parsed.header("x-px-idempotency") {
+            let fp = fingerprint(&parsed.method, &parsed.target, &self.session_id, &parsed.body);
+            match self.idempotency.check(key, fp, now_ms) {
+                Idempotency::Fresh => {}
+                Idempotency::Replay(bytes) => {
+                    self.metrics.count("px1.idempotent_replay");
+                    return Err(Response::json(200, "OK", bytes));
+                }
+                Idempotency::Conflict => {
+                    return Err(plain(409, "Conflict", codes::BAD_REQUEST, now_ms));
+                }
+            }
         }
 
         let host_ticket = if parsed.method == "POST" && parsed.target == "/px1/host/exec" {
@@ -317,12 +376,33 @@ impl Server {
             let ticket = host.ticket().ok_or_else(|| plain(403, "Forbidden", codes::POLICY_DENIED, now_ms))?;
             Some((ticket, job, text.to_owned(), host.rule() == proxtrace_core::access::Rule::Auto))
         } else { None };
+        if !self.in_flight.enter() {
+            return Err(plain(429, "Too Many Requests", "px1.session.busy", now_ms));
+        }
         Ok(Prechecked { parsed, id, host_ticket, desktop_ticket, input_ticket })
     }
 
     /// The second half: do the thing. It trusts the request, because it was checked in [`Server::precheck`] and the
     /// gate has already been asked about it.
     pub fn answer(&mut self, checked: Prechecked, now_ms: u64) -> Response {
+        let correlation = correlation_of(&checked.id, checked.parsed.header(CORRELATION_HEADER));
+        let started_ms = now_ms;
+        let idempotency_key = checked.parsed.header("x-px-idempotency").map(str::to_string);
+        let fingerprint = idempotency_key.as_ref().map(|_| {
+            let p = &checked.parsed;
+            fingerprint(&p.method, &p.target, &self.session_id, &p.body)
+        });
+        let mut response = self.answer_inner(checked, now_ms);
+        response.correlation = Some(correlation.clone());
+        let _ = span_json(&correlation, "px1.request", started_ms, 0, response.status < 400);
+        if let (Some(key), Some(fp)) = (idempotency_key, fingerprint) {
+            self.idempotency.remember(&key, fp, response.body.clone(), now_ms);
+        }
+        self.in_flight.leave();
+        response
+    }
+
+    fn answer_inner(&mut self, checked: Prechecked, now_ms: u64) -> Response {
         if let Some((ticket, job, text, _)) = checked.input_ticket {
             let mut kernel = self.kernel();
             if let Err(error) = kernel.begin_host_execution(now_ms) { return kernel_refusal(error, &checked.id, now_ms); }
@@ -427,8 +507,17 @@ impl Server {
         let mut request = SignedRequest::new(&parsed.method, &parsed.target, &parsed.body, ts_ms, nonce, session);
         request.sig = sig.to_string();
 
+        self.skew.observe(now_ms, request.ts_ms);
+        self.skew_ms = self.skew.skew_ms;
         match auth::verify(&verifying, &self.session_id, &request, now_ms, self.skew_ms, &mut self.nonces) {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                if let Some(path) = &self.nonces_journal {
+                    let _ = std::fs::OpenOptions::new().create(true).append(true)
+                        .open(path)
+                        .and_then(|mut f| std::io::Write::write_all(&mut f, format!("{}\n", NonceCache::journal_line(&request.nonce, now_ms)).as_bytes()));
+                }
+                Ok(())
+            }
             Err(_) => Err(refusal()),
         }
     }

@@ -5,6 +5,11 @@
 //! the shape already known to clients.
 
 use crate::wire::JobView;
+
+/// Request fingerprint bound to an idempotency key (method, path, session, body).
+pub fn fingerprint(method: &str, path: &str, session: &str, body: &[u8]) -> [u8; 32] {
+    blake3::hash(&[method.as_bytes(), b"|", path.as_bytes(), b"|", session.as_bytes(), b"|", body].concat()).into()
+}
 use std::collections::BTreeMap;
 
 pub const MAX_IN_FLIGHT: usize = 64;
