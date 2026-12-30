@@ -1,0 +1,21 @@
+:root {
+  --jarvis-bg: #09090b;
+  --jarvis-surface: #18181b;
+  --jarvis-border: rgba(255, 255, 255, 0.1);
+  --jarvis-accent: #f59e0b;
+  --jarvis-ok: #10b981;
+  --jarvis-danger: #f43f5e;
+  --jarvis-info: #0ea5e9;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--jarvis-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
