@@ -27,7 +27,7 @@ use http1::{ParseError, Parsed, Response};
 use proxtrace_core::auth::{self, NonceCache, SignedRequest};
 use proxtrace_core::capabilities::{request_hash, Authority as CapabilityAuthority, Capability};
 use proxtrace_core::jobs::{fingerprint, Idempotency, IdempotencyCache, InFlight, JobLedger};
-use proxtrace_core::observe::{correlation_of, span_json, CORRELATION_HEADER, Metrics};
+use proxtrace_core::observe::{correlation_of, emit_span, CORRELATION_HEADER, Metrics};
 use proxtrace_core::auth::SkewTracker;
 use proxtrace_core::rng::{OsRng, Rng};
 use proxtrace_core::kernel::{Kernel, KernelError};
@@ -394,7 +394,7 @@ impl Server {
         });
         let mut response = self.answer_inner(checked, now_ms);
         response.correlation = Some(correlation.clone());
-        let _ = span_json(&correlation, "px1.request", started_ms, 0, response.status < 400);
+        let _ = emit_span(&correlation, "px1.request", started_ms, 0, response.status < 400);
         if let (Some(key), Some(fp)) = (idempotency_key, fingerprint) {
             self.idempotency.remember(&key, fp, response.body.clone(), now_ms);
         }
@@ -1060,6 +1060,10 @@ impl Server {
                         }),
                     ),
                 )
+            }
+            "/px1/metrics" => {
+                if parsed.method != "GET" { return method_only(); }
+                json_response(200, "OK", ok(id, now_ms, self.metrics.to_json()))
             }
             "/px1/capabilities" => {
                 if parsed.method != "GET" { return method_only(); }

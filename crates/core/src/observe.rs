@@ -87,6 +87,17 @@ pub fn span_json(correlation: &str, name: &str, started_ms: u64, duration_us: u6
     }).to_string()
 }
 
+/// Optional OTLP-compatible span emission, compiled only with `otel-export`.
+#[cfg(feature = "otel-export")]
+pub fn emit_span(correlation: &str, name: &str, started_ms: u64, duration_us: u64, ok: bool) -> Option<String> {
+    Some(span_json(correlation, name, started_ms, duration_us, ok))
+}
+
+#[cfg(not(feature = "otel-export"))]
+pub fn emit_span(_correlation: &str, _name: &str, _started_ms: u64, _duration_us: u64, _ok: bool) -> Option<String> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

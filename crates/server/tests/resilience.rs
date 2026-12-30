@@ -144,6 +144,11 @@ fn load_1000_signed_requests_reports_measured_p50_p95() {
         assert_eq!(r.status, 200, "request {} refused", i);
     }
     assert_eq!(srv.metrics().counter("px1.handled"), 1_000);
+    let metrics = envelope(&key, "GET", "/px1/metrics", b"", NOW + 1_001, "N-LOAD-METRICS", "");
+    let r = srv.handle(&metrics, NOW + 1_001);
+    assert_eq!(r.status, 200);
+    assert_eq!(body_of(&r)["result"]["counters"]["px1.handled"], 1_000);
+    assert_eq!(body_of(&r)["result"]["count"], 1_000);
     let p50 = srv.metrics().p50_us();
     let p95 = srv.metrics().p95_us();
     assert!(p95 >= p50, "p95 {} < p50 {}", p95, p50);
