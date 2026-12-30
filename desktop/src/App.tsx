@@ -8,6 +8,7 @@ import AgentRuns from "./views/AgentRuns";
 import Costs from "./views/Costs";
 import Forge from "./views/Forge";
 import Goals from "./views/Goals";
+import HexSettings from "./views/HexSettings";
 import Memory from "./views/Memory";
 import NightReview from "./views/NightReview";
 import NowFleet from "./views/NowFleet";
@@ -30,6 +31,7 @@ type NavId =
   | "px1"
   | "costs"
   | "skills"
+  | "settings"
   | "wizard";
 
 const NAV_ITEMS: { id: NavId; label: string }[] = [
@@ -43,6 +45,7 @@ const NAV_ITEMS: { id: NavId; label: string }[] = [
   { id: "px1", label: "px1 Relay" },
   { id: "costs", label: "Costs & Savings" },
   { id: "skills", label: "Skills" },
+  { id: "settings", label: "Settings" },
   { id: "wizard", label: "Setup Wizard" },
 ];
 
@@ -78,6 +81,8 @@ export default function App() {
         return <Costs />;
       case "skills":
         return <Skills />;
+      case "settings":
+        return <HexSettings />;
       case "wizard":
         return (
           <OnboardingWizard
