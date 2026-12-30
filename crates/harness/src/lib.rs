@@ -43,5 +43,6 @@ pub mod shelltool;
 pub mod skills;
 pub mod store;
 pub mod team;
+pub mod team2;
 pub mod tools;
 pub mod web;

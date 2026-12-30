@@ -56,6 +56,13 @@ pub enum JournalEvent {
         skill: String,
         ts: i64,
     },
+    BlackboardPost {
+        run_id: String,
+        worker: String,
+        kind: String,
+        text: String,
+        ts: i64,
+    },
     StepVerified {
         run_id: String,
         step_id: String,
@@ -79,6 +86,7 @@ impl JournalEvent {
             | JournalEvent::ToolResult { run_id, .. }
             | JournalEvent::ProviderCall { run_id, .. }
             | JournalEvent::SkillInvoked { run_id, .. }
+            | JournalEvent::BlackboardPost { run_id, .. }
             | JournalEvent::StepVerified { run_id, .. }
             | JournalEvent::RunFinished { run_id, .. } => run_id,
         }

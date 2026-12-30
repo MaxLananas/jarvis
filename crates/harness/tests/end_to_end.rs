@@ -58,6 +58,7 @@ fn full_run_decompose_execute_journal_replay_account() {
             JournalEvent::ProviderCall { .. } => "provider",
             JournalEvent::SkillInvoked { .. } => "skill",
             JournalEvent::StepVerified { .. } => "verified",
+            JournalEvent::BlackboardPost { .. } => "blackboard",
             JournalEvent::RunFinished { .. } => "finished",
         })
         .collect();
