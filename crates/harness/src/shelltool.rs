@@ -22,7 +22,10 @@ const READ_ONLY_PREFIXES: &[&str] = &[
 
 fn is_read_only(command: &str) -> bool {
     let c = command.trim().to_lowercase();
-    READ_ONLY_PREFIXES.iter().any(|p| c == *p || c.starts_with(&format!("{p} ")))
+    READ_ONLY_PREFIXES.iter().any(|p| {
+        let p = p.trim_end();
+        c == *p || c.starts_with(&format!("{p} "))
+    })
 }
 
 struct ShellExec;
@@ -38,7 +41,7 @@ impl Tool for ShellExec {
                 "explain": {"type": "string", "description": "One sentence: what this command does and why. Required for anything beyond read-only inspection."},
                 "timeout_ms": {"type": "integer", "minimum": 100, "maximum": 600_000}
             }),
-            &["command", "explain"],
+            &["command"], // explain is enforced by the tool (typed APPROVAL_REQUIRED), not the schema
         )
     }
     fn risk(&self) -> Risk { Risk::High }

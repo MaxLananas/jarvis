@@ -88,17 +88,22 @@ pub fn fetch_page(url: &str, timeout: Duration) -> Result<FetchedPage, String> {
 /// yields partial text, never an error or panic.
 fn html_to_text(html: &str, truncated: bool) -> FetchedPage {
     let title = extract_between(html, "<title", "</title>").map(|t| decode_entities(&strip_tags(&t)).trim().to_string());
-    let mut work = html.to_lowercase();
+    // Block removal and structural replaces are ASCII case-insensitive
+    // but must NOT lowercase the document: readers need original case.
+    let mut s = html.to_string();
     for tag in ["script", "style", "noscript", "svg"] {
-        work = remove_block(&work, tag);
+        s = remove_block(&s, tag);
     }
-    // Headings/paragraphs become line breaks before tag stripping.
-    let mut s = work;
     for (open, md) in [("<h1", "\n\n# "), ("<h2", "\n\n## "), ("<h3", "\n\n### "), ("<h4", "\n\n#### "), ("<h5", "\n\n#### "), ("<h6", "\n\n#### ")] {
-        s = s.replace(&format!("{open}>"), md).replace(&format!("{open} "), md);
+        s = replace_ci(&s, &format!("{open}>"), md);
+        s = replace_ci(&s, &format!("{open} "), md);
     }
-    s = s.replace("</p>", "\n\n").replace("<br>", "\n").replace("<br/>", "\n").replace("<br />", "\n");
-    s = s.replace("</li>", "\n").replace("<li>", "\n- ");
+    s = replace_ci(&s, "</p>", "\n\n");
+    s = replace_ci(&s, "<br>", "\n");
+    s = replace_ci(&s, "<br/>", "\n");
+    s = replace_ci(&s, "<br />", "\n");
+    s = replace_ci(&s, "</li>", "\n");
+    s = replace_ci(&s, "<li>", "\n- ");
     let text = decode_entities(&strip_tags(&s));
     // Collapse 3+ blank lines and trailing spaces per line.
     let mut out_lines: Vec<String> = Vec::new();
@@ -118,11 +123,34 @@ fn html_to_text(html: &str, truncated: bool) -> FetchedPage {
     FetchedPage { title, text: out_lines.join("\n").trim().to_string(), truncated }
 }
 
+/// ASCII case-insensitive find; `needle` must be lowercase ASCII.
+/// Byte positions are valid in `haystack` because ASCII case folding
+/// never changes byte length.
+fn find_ci(haystack: &str, needle: &str) -> Option<usize> {
+    let h = haystack.as_bytes();
+    let n = needle.as_bytes();
+    if n.is_empty() || h.len() < n.len() {
+        return None;
+    }
+    (0..=h.len() - n.len()).find(|&i| h[i..i + n.len()].eq_ignore_ascii_case(n))
+}
+
+fn replace_ci(haystack: &str, needle: &str, replacement: &str) -> String {
+    let mut out = String::with_capacity(haystack.len());
+    let mut rest = haystack;
+    while let Some(i) = find_ci(rest, needle) {
+        out.push_str(&rest[..i]);
+        out.push_str(replacement);
+        rest = &rest[i + needle.len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
 fn extract_between(html: &str, open: &str, close: &str) -> Option<String> {
-    let lower = html.to_lowercase();
-    let start = lower.find(open)?;
-    let gt = lower[start..].find('>')? + start + 1;
-    let end = lower[gt..].find(close)? + gt;
+    let start = find_ci(html, open)?;
+    let gt = html[start..].find('>')? + start + 1;
+    let end = find_ci(&html[gt..], close)? + gt;
     Some(html[gt..end].to_string())
 }
 
@@ -132,76 +160,18 @@ fn remove_block(html: &str, tag: &str) -> String {
     let open = format!("<{tag}");
     let close = format!("</{tag}>");
     loop {
-        match rest.find(&open) {
+        match find_ci(rest, &open) {
             None => {
                 out.push_str(rest);
                 break;
             }
             Some(i) => {
                 out.push_str(&rest[..i]);
-                match rest[i..].find(&close) {
-                    Some(j) => rest = &rest[i + j + close.len()..],
+                let after = &rest[i + open.len()..];
+                match find_ci(after, &close) {
+                    Some(j) => rest = &after[j + close.len()..],
                     None => break, // unterminated block: drop the rest
                 }
-            }
-        }
-    }
-    out
-}
-
-fn strip_tags(html: &str) -> String {
-    let mut out = String::with_capacity(html.len());
-    let mut in_tag = false;
-    for ch in html.chars() {
-        match ch {
-            '<' => in_tag = true,
-            '>' => {
-                in_tag = false;
-                out.push(' ');
-            }
-            _ if !in_tag => out.push(ch),
-            _ => {}
-        }
-    }
-    out
-}
-
-fn decode_entities(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(i) = rest.find('&') {
-        out.push_str(&rest[..i]);
-        let tail = &rest[i..];
-        let Some(semi) = tail.find(';') else {
-            out.push_str(tail);
-            break;
-        };
-        let entity = &tail[1..semi];
-        let decoded: Option<String> = match entity {
-            "amp" => Some("&".into()),
-            "lt" => Some("<".into()),
-            "gt" => Some(">".into()),
-            "quot" => Some("\"".into()),
-            "apos" => Some("'".into()),
-            "nbsp" => Some(" ".into()),
-            _ => {
-                if let Some(num) = entity.strip_prefix("#x").or_else(|| entity.strip_prefix("#X")) {
-                    u32::from_str_radix(num, 16).ok().and_then(char::from_u32).map(|c| c.to_string())
-                } else if let Some(num) = entity.strip_prefix('#') {
-                    num.parse::<u32>().ok().and_then(char::from_u32).map(|c| c.to_string())
-                } else {
-                    None
-                }
-            }
-        };
-        match decoded {
-            Some(d) => {
-                out.push_str(&d);
-                rest = &tail[semi + 1..];
-            }
-            None => {
-                out.push('&');
-                rest = &tail[1..];
             }
         }
     }
