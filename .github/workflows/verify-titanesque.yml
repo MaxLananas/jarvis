@@ -1,0 +1,18 @@
+name: verify-titanesque
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: cargo test jarvis lib
+        shell: bash
+        run: |
+          cargo test -p proxtrace-jarvis --lib --locked > /tmp/titan.log 2>&1
+          s=$?
+          tail -n 80 /tmp/titan.log | sed 's/%/%25/g; s/\r/%0D/g' | awk '{printf "::error title=cargo-test-tail::%s\n", $0}'
+          exit $s
