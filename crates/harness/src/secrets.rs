@@ -128,7 +128,13 @@ fn redact_after_marker(input: &str, marker: &str) -> String {
         out.push_str(&rest[..pos + marker.len()]);
         rest = &rest[pos + marker.len()..];
         let token_len = rest.find(|c: char| c.is_whitespace() || c == '"' || c == ',' || c == '}').unwrap_or(rest.len());
-        out.push_str("***");
+        // Only plausible secrets are scrubbed: "bearer of good news" is
+        // prose, "Bearer <16-char token>" is a credential.
+        if token_len >= 8 {
+            out.push_str("***");
+        } else {
+            out.push_str(&rest[..token_len]);
+        }
         rest = &rest[token_len..];
     }
     out.push_str(rest);
