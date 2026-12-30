@@ -2089,7 +2089,7 @@ use crate::harness::codetools::production_registry;
 use crate::harness::journal::Journal;
 use crate::harness::mcp::{connect_all, McpServerConfig};
 use crate::harness::planner::{decompose, Budget, Executor, Plan, RunState};
-use crate::harness::provider::{CostLedger, LlmProvider, ModelRouter};
+use crate::harness::provider::{CostLedger, LlmProvider, ModelRouter, RetryPolicy, RetryProvider};
 use crate::harness::real::{AnthropicProvider, OpenAiCompatProvider};
 use crate::harness::secrets::Secret;
 use crate::harness::store::{RunStore, SqliteRunStore};
@@ -2115,15 +2115,21 @@ fn harness_provider(state: &AppState) -> Result<(Arc<dyn LlmProvider>, String), 
             .or_else(|| state.provider_key())
             .ok_or("no Anthropic API key configured — set it in Réglages")?;
         let provider = AnthropicProvider::new(Secret::new(key), model.clone()).map_err(|e| e.to_string())?;
-        Ok((Arc::new(provider), model))
+        Ok((with_retry(Arc::new(provider)), model))
     } else if state.provider_keyless() {
         let provider = OpenAiCompatProvider::new(base, model.clone()).map_err(|e| e.to_string())?;
-        Ok((Arc::new(provider), model))
+        Ok((with_retry(Arc::new(provider)), model))
     } else {
         let key = state.provider_key().ok_or("no provider API key configured — set it in Réglages")?;
         let provider = OpenAiCompatProvider::with_api_key(base, Secret::new(key), model.clone()).map_err(|e| e.to_string())?;
-        Ok((Arc::new(provider), model))
+        Ok((with_retry(Arc::new(provider)), model))
     }
+}
+
+/// Transient-failure retry with jittered exponential backoff: a 429 or
+/// a dropped connection should not kill a multi-step run.
+fn with_retry(inner: Arc<dyn LlmProvider>) -> Arc<dyn LlmProvider> {
+    Arc::new(RetryProvider::new(inner, RetryPolicy::exponential(3, 500).with_jitter(250)))
 }
 
 /// Synchronous AskDesk bridge for the harness tool layer. Same policy as

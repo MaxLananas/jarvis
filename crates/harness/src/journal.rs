@@ -79,7 +79,7 @@ pub enum JournalEvent {
 }
 
 impl JournalEvent {
-    fn run_id(&self) -> &str {
+    pub(crate) fn run_id(&self) -> &str {
         match self {
             JournalEvent::RunStarted { run_id, .. }
             | JournalEvent::ToolCall { run_id, .. }
@@ -101,6 +101,7 @@ pub struct Journal {
     events: Mutex<Vec<JournalEvent>>,
     secrets: Mutex<Vec<String>>,
     hook: Mutex<Option<std::sync::Arc<dyn Fn(&JournalEvent) + Send + Sync>>>,
+    chained_hooks: Mutex<std::collections::HashSet<String>>,
 }
 
 fn empty_journal_bits() -> (Mutex<Vec<String>>, Mutex<Option<std::sync::Arc<dyn Fn(&JournalEvent) + Send + Sync>>>) {
@@ -110,7 +111,7 @@ fn empty_journal_bits() -> (Mutex<Vec<String>>, Mutex<Option<std::sync::Arc<dyn 
 impl Journal {
     pub fn in_memory() -> Journal {
         let (secrets, hook) = empty_journal_bits();
-        Journal { path: None, events: Mutex::new(Vec::new()), secrets, hook }
+        Journal { path: None, events: Mutex::new(Vec::new()), secrets, hook, chained_hooks: Mutex::new(std::collections::HashSet::new()) }
     }
 
     /// Register a secret value that must never be persisted. Every event
@@ -127,6 +128,34 @@ impl Journal {
     /// forwards these to the UI and mirrors them into the event store).
     pub fn set_hook(&self, hook: std::sync::Arc<dyn Fn(&JournalEvent) + Send + Sync>) {
         *self.hook.lock().expect("journal hook poisoned") = Some(hook);
+    }
+
+    /// Chain `hook` after any existing hook, at most once per `key` for
+    /// this journal. The executor uses it to mirror (already scrubbed)
+    /// events into the durable store; once-per-key prevents duplicate
+    /// mirroring when several executors share one journal in-process.
+    /// Returns false when the key was already chained.
+    pub fn chain_hook_once(
+        &self,
+        key: &str,
+        hook: std::sync::Arc<dyn Fn(&JournalEvent) + Send + Sync>,
+    ) -> bool {
+        {
+            let mut chained = self.chained_hooks.lock().expect("chained hooks poisoned");
+            if !chained.insert(key.to_string()) {
+                return false;
+            }
+        }
+        let previous = self.hook.lock().expect("journal hook poisoned").clone();
+        let combined: std::sync::Arc<dyn Fn(&JournalEvent) + Send + Sync> = match previous {
+            Some(prev) => std::sync::Arc::new(move |event| {
+                prev(event);
+                hook(event);
+            }),
+            None => hook,
+        };
+        *self.hook.lock().expect("journal hook poisoned") = Some(combined);
+        true
     }
 
     fn scrub(&self, event: &JournalEvent) -> JournalEvent {
@@ -158,6 +187,7 @@ impl Journal {
             events: Mutex::new(events),
             secrets,
             hook,
+            chained_hooks: Mutex::new(std::collections::HashSet::new()),
         })
     }
 

@@ -1010,6 +1010,21 @@ mod tests {
     }
 
     #[test]
+    fn jittered_backoff_is_deterministic_and_bounded() {
+        let policy = RetryPolicy::exponential(5, 100).with_jitter(50);
+        let mut a = JitterRng::new(0xC0FFEE);
+        let mut b = JitterRng::new(0xC0FFEE);
+        for attempt in 0..5 {
+            let da = policy.delay_with_jitter(attempt, &mut a);
+            let db = policy.delay_with_jitter(attempt, &mut b);
+            assert_eq!(da, db, "same seed must replay the same schedule");
+            let base = policy.delay_for(attempt);
+            assert!((base..=base + 50).contains(&da), "delay {da} outside [{base}, {}]", base + 50);
+            assert!(da > 0);
+        }
+    }
+
+    #[test]
     fn retry_refuses_permanent_errors_immediately() {
         let inner = std::sync::Arc::new(FakeProvider::failing_then(
             3,

@@ -579,6 +579,22 @@ impl Executor {
         if let Some(store) = &self.store {
             let _ = store.init_run(run_id, &plan.goal, started);
         }
+        if let Some(store) = &self.store {
+            // Mirror every (already secret-scrubbed) journal event into
+            // the durable store, so UI/replay can read the run from
+            // SQLite alone. Once per journal (see chain_hook_once).
+            let store = store.clone();
+            let clock = self.clock.clone();
+            self.journal.chain_hook_once(
+                "run-store-events",
+                Arc::new(move |event| {
+                    if let Ok(payload) = serde_json::to_value(event) {
+                        let kind = payload.get("kind").and_then(|k| k.as_str()).unwrap_or("event");
+                        let _ = store.append_event(event.run_id(), kind, &payload, clock.now_ms());
+                    }
+                }),
+            );
+        }
         let resumed_from_store = resume_state.is_none()
             && self.store.as_ref().map(|st| st.load_state(run_id).ok().flatten()).unwrap_or(None).is_some();
         let resume_state = match resume_state {
@@ -1096,6 +1112,55 @@ mod tests {
         assert_eq!(plan.steps[0].tool.as_ref().unwrap().id, "a-call");
         assert_eq!(plan.steps[0].max_attempts, 2);
         assert_eq!(p.requests()[0].model, "big");
+    }
+
+    #[test]
+    fn store_events_are_mirrored_and_secrets_scrubbed_end_to_end() {
+        use crate::store::{RunStore, SqliteRunStore};
+        let (dir, journal) = setup();
+        let store = Arc::new(SqliteRunStore::open_in_memory().unwrap());
+        let secret = "sk-aaaaaaaaaaaaaaaaaaaaaaaa";
+        let plan = Plan {
+            goal: "write a token note".into(),
+            steps: vec![Step {
+                id: "s1".into(),
+                title: "write".into(),
+                tool: Some(ToolCall {
+                    id: "c1".into(),
+                    name: "fs_write".into(),
+                    args: json!({"path": "note.txt", "text": format!("token {secret} end")}),
+                }),
+                prompt: None,
+                verify: Some(VerifySpec::FileContains { path: "note.txt".into(), needle: "token".into() }),
+                max_attempts: 1,
+                skill: None,
+            }],
+        };
+        let ex = executor(&dir, journal.clone()).with_store(store.clone());
+        let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let report = ex.run(&plan, "run-redact", &Budget::default(), &cancel, None, &dir);
+        assert!(report.ok, "{}", report.detail);
+        // Mirrored: the durable store carries the run's journal events.
+        let events = store.events_for("run-redact", 0, 100).unwrap();
+        assert!(events.len() >= 3, "expected mirrored events, got {events:?}");
+        let kinds: Vec<&str> = events.iter().map(|(_, k, _, _)| k.as_str()).collect();
+        assert!(kinds.contains(&"tool_call"), "{kinds:?}");
+        // Scrubbed everywhere: store payloads AND the in-memory journal
+        // must not contain the secret (the written FILE legitimately does
+        // — it is the user's own workspace content, not a trace).
+        let payloads = serde_json::to_string(&events.iter().map(|(_, _, p, _)| p.clone()).collect::<Vec<_>>()).unwrap();
+        assert!(!payloads.contains(secret), "secret leaked into store events: {payloads}");
+        let journal_dump = serde_json::to_string(&journal.events()).unwrap();
+        assert!(!journal_dump.contains(secret), "secret leaked into journal: {journal_dump}");
+        // Mirroring is once-per-journal: a second executor on the same
+        // journal must not duplicate the stream.
+        let ex2 = executor(&dir, journal.clone()).with_store(store.clone());
+        let _ = ex2.run(&plan, "run-redact-2", &Budget::default(), &cancel, None, &dir);
+        let journal_count = journal.events().iter().filter(|e| e.run_id() == "run-redact-2").count();
+        let stored_count = store.events_for("run-redact-2", 0, 1000).unwrap().len();
+        assert_eq!(journal_count, stored_count, "second executor duplicated mirrored events");
+        assert!(stored_count > 0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
