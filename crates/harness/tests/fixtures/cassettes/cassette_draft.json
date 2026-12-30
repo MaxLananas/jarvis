@@ -1,0 +1,7 @@
+{
+  "name": "cassette_draft (sanitized synthetic recording)",
+  "responses": [
+    {"text": "rough first draft", "input_tokens": 40, "output_tokens": 5, "model": "cassette-model"},
+    {"text": "final wording from cassette", "input_tokens": 55, "output_tokens": 6, "model": "cassette-model"}
+  ]
+}

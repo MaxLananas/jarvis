@@ -1,0 +1,6 @@
+{
+  "name": "cassette_single (sanitized synthetic recording)",
+  "responses": [
+    {"text": "only recorded reply", "input_tokens": 30, "output_tokens": 4, "model": "cassette-model"}
+  ]
+}

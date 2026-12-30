@@ -1,0 +1,6 @@
+{
+  "name": "cassette_json (sanitized synthetic recording)",
+  "responses": [
+    {"text": "{\"status\":\"cassette-ok\",\"value\":7}", "input_tokens": 111, "output_tokens": 7, "model": "cassette-model"}
+  ]
+}
