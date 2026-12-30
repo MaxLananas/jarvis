@@ -223,8 +223,9 @@ pub fn review_patch(repo: &Path, worker: &str, patch: &str, test_command: &[Stri
         return result;
     }
     result.applies = true;
+    let empty_program = String::new();
     let empty: Vec<String> = Vec::new();
-    let (program, args) = test_command.split_first().unwrap_or((&String::new(), &empty));
+    let (program, args) = test_command.split_first().unwrap_or((&empty_program, &empty));
     let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     let out = run_bounded(program, &arg_refs, &scratch, timeout_ms, 4 * 1024 * 1024);
     result.tests_pass = out.code == Some(0) && !out.timed_out;
